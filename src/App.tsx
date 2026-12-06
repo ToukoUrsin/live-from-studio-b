@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { AudioEngine } from './audio';
+import { AudioEngine, prefetch } from './audio';
 import { Show, EPISODE, ALL_GAGS, type ShowEvent, type CueResult } from './show';
 import { PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
 import { Studio } from './studio3d';
@@ -82,6 +82,7 @@ export default function App() {
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
     requestAnimationFrame(() => requestAnimationFrame(ready));
+    prefetch(Show.audioKeys().map(k => k[1]));
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);

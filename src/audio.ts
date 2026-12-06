@@ -1,5 +1,8 @@
 // Web Audio engine: one context, buses, buffers, beds, press-to-audio-clock mapping.
 export type Buf = AudioBuffer;
+// the show's audio starts downloading while the title is up, so pressing Go on the air rarely waits
+const pre = new Map<string, Promise<ArrayBuffer>>();
+export function prefetch(urls: string[]) { for (const u of urls) if (!pre.has(u)) pre.set(u, fetch(u).then(r => { if (!r.ok) throw new Error('audio ' + u + ' ' + r.status); return r.arrayBuffer(); })); }
 export class AudioEngine {
   ctx: AudioContext;
   master: GainNode;
@@ -29,8 +32,9 @@ export class AudioEngine {
   async resume() { if (this.ctx.state !== 'running') await this.ctx.resume(); }
   async load(key: string, url: string) {
     if (this.bufs.has(key)) return this.bufs.get(key)!;
-    const r = await fetch(url); if (!r.ok) throw new Error('audio ' + url + ' ' + r.status);
-    const b = await this.ctx.decodeAudioData(await r.arrayBuffer());
+    prefetch([url]); let raw: ArrayBuffer;
+    try { raw = (await pre.get(url)!).slice(0); } catch { pre.delete(url); const r = await fetch(url); if (!r.ok) throw new Error('audio ' + url + ' ' + r.status); raw = await r.arrayBuffer(); }
+    const b = await this.ctx.decodeAudioData(raw);
     this.bufs.set(key, b); return b;
   }
   /** Map a DOM event timestamp (performance.now() clock) to the audio clock. */

@@ -41,6 +41,22 @@ const signTex = (txt: string, fg: string, bg: string) => canvasTex(512, 128, g =
 const grilleTex = () => canvasTex(128, 256, g => { g.fillStyle = '#ccc'; g.fillRect(0, 0, 128, 256); g.fillStyle = '#222'; for (let y = 6; y < 256; y += 8) g.fillRect(8, y, 112, 3); });
 
 // silhouettes: one figure per character, read by outline (hat, hair, coat), never a face
+// shade a black silhouette: warm dark body with a lit upper-left edge from the cast spot
+function shadeFig(g: CanvasRenderingContext2D, who: string) {
+  const c = g.canvas, w = c.width, h = c.height;
+  const m = document.createElement('canvas'); m.width = w; m.height = h; m.getContext('2d')!.drawImage(c, 0, 0);
+  const tint = (fill: string | CanvasGradient, dx = 0, dy = 0) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d')!; tg.drawImage(m, dx, dy); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = fill; tg.fillRect(0, 0, w, h); return t; };
+  const coat: Record<string, [string, string]> = { BESS: ['#5a3a2e', '#1d130e'], MARY: ['#4a3a4e', '#18121a'], JIM: ['#4a4630', '#16140c'], JERRY: ['#3e4250', '#121318'], SHERIFF: ['#55402a', '#1a130c'], THIEF: ['#3a3a3a', '#101010'], ANNOUNCER: ['#3a3440', '#121016'], DIRECTOR: ['#303438', '#0e1012'] };
+  const [top, bot] = coat[who] ?? ['#3a2e24', '#120c08'];
+  const gr = g.createLinearGradient(0, 60, 0, h); gr.addColorStop(0, top); gr.addColorStop(0.55, bot); gr.addColorStop(1, '#0a0706');
+  g.clearRect(0, 0, w, h);
+  g.drawImage(tint('#f0c890', -3, -3), 0, 0);
+  g.drawImage(tint(gr), 0, 0);
+}
+function glowOf(src: THREE.Texture) {
+  const c = src.image as HTMLCanvasElement;
+  return canvasTex(c.width, c.height, g => { g.filter = 'blur(7px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb060'; g.fillRect(0, 0, c.width, c.height); });
+}
 function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
   return canvasTex(256, 512, g => {
     g.fillStyle = '#000'; const cx = 128; const lean = pose === 'lean' ? 10 : 0;
@@ -65,6 +81,7 @@ function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
       case 'ANNOUNCER': body(66, 150); head(hx, 112, 29); g.fillRect(hx - 30, 80, 60, 10); /* slick hair */ g.beginPath(); g.moveTo(cx - 6, 150); g.lineTo(cx + 6, 150); g.lineTo(cx, 168); g.fill(); break;
       case 'DIRECTOR': body(70, 150); head(hx, 112, 30); g.lineWidth = 8; g.strokeStyle = '#000'; g.beginPath(); g.arc(hx, 112, 38, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillRect(hx - 44, 104, 14, 24); g.fillRect(hx + 30, 104, 14, 24); break;
     }
+    shadeFig(g, who);
   });
 }
 function directorTex(m: Mood) {
@@ -86,7 +103,7 @@ function directorTex(m: Mood) {
 export class Studio {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; comp: EffectComposer;
   props = new Map<PropId, PropRig>(); hits: THREE.Mesh[] = [];
-  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture } }>();
+  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture } }>();
   speaker: string | null = null; present = new Set<string>(['ANNOUNCER']);
   dir!: { m: THREE.Mesh; tex: Record<Mood, THREE.Texture>; mood: Mood; until: number };
   onair!: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight; on: boolean };
@@ -135,44 +152,44 @@ export class Studio {
     for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.2, 40, 1), this.mat('#ffffff', 0.9, 0, ct)); const pos = c.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 9) * 0.06); c.geometry.computeVertexNormals(); c.position.set(sx * 3.9, 2.1, -5.85); S.add(c); }
     // booth window with the director
     const frameM = this.mat('#2a1b10', 0.5);
-    const win = new THREE.Group(); win.position.set(0.9, 1.45, -5.95); S.add(win);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1), new THREE.MeshBasicMaterial({ color: '#4a6a72' })); glow.position.z = -0.25; win.add(glow);
+    const win = new THREE.Group(); win.position.set(1.5, 1.72, -5.65); S.add(win);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1), new THREE.MeshBasicMaterial({ color: '#5f8590' })); glow.position.z = -0.25; win.add(glow);
     for (const [w, h, x, y] of [[2.9, 0.14, 0, 0.62], [2.9, 0.14, 0, -0.62], [0.14, 1.36, -1.38, 0], [0.14, 1.36, 1.38, 0], [0.06, 1.2, 0, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), frameM); b.position.set(x, y, 0); win.add(b); }
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.15), new THREE.MeshStandardMaterial({ color: '#9fc0c8', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.12 })); win.add(glass);
     const dtex = { calm: directorTex('calm'), happy: directorTex('happy'), despair: directorTex('despair'), cue: directorTex('cue') } as Record<Mood, THREE.Texture>;
-    const dm = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: dtex.calm, transparent: true, color: '#0b0a09' })); dm.position.set(0.4, -0.15, -0.15); win.add(dm);
+    const dm = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: dtex.calm, transparent: true, color: '#0b0a09' })); dm.position.set(-0.6, -0.08, -0.15); win.add(dm);
     const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 0.2), this.mat('#1c120a')); desk.position.set(0, -0.45, -0.1); win.add(desk);
     this.dir = { m: dm, tex: dtex, mood: 'calm', until: 0 };
     // ON AIR sign
     const om = new THREE.MeshStandardMaterial({ color: '#200604', emissive: '#ff2a14', emissiveIntensity: 0.05, emissiveMap: signTex('ON AIR', '#fff', '#300'), map: signTex('ON AIR', '#5a3a30', '#1a0806') });
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.08), [frameM, frameM, frameM, frameM, om, frameM]); sign.position.set(0.9, 2.3, -5.9); S.add(sign);
-    const ol = new THREE.PointLight('#ff3a20', 0, 3.5, 2); ol.position.set(0.9, 2.25, -5.6); S.add(ol);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.08), [frameM, frameM, frameM, frameM, om, frameM]); sign.position.set(0.95, 2.5, -5.6); sign.scale.setScalar(0.8); S.add(sign);
+    const ol = new THREE.PointLight('#ff3a20', 0, 3.5, 2); ol.position.set(0.95, 2.45, -5.6); S.add(ol);
     this.onair = { mat: om, light: ol, on: false };
     // the cyc behind the cast: a warm wash so the actors read as figures, not puppets
     const cyc = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3), new THREE.MeshBasicMaterial({ color: '#c88a4a', transparent: true, opacity: 0.0 })); cyc.position.set(-1.3, 1.5, -4.4); S.add(cyc);
     const screenTex = canvasTex(512, 256, g => { const gr = g.createRadialGradient(256, 150, 20, 256, 140, 300); gr.addColorStop(0, '#f2c98a'); gr.addColorStop(0.5, '#a2683a'); gr.addColorStop(1, '#2a180c'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256); });
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.6), new THREE.MeshBasicMaterial({ map: screenTex })); screen.position.set(-0.2, 1.45, -4.2); S.add(screen);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshBasicMaterial({ map: screenTex })); screen.position.set(-1.4, 1.45, -4.2); S.add(screen);
     // mics: ribbon mic for the cast, a second for the announcer
     this.mic = this.ribbonMic(); this.mic.position.set(-0.25, 0, -3.0); S.add(this.mic);
     const am = this.ribbonMic(); am.position.set(1.55, 0, -2.9); am.scale.setScalar(0.9); S.add(am);
     // cast silhouettes
     const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3] };
     for (const who of CAST) {
-      const tex = { stand: figure(who), lean: figure(who, 'lean') };
-      const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#0a0705', depthWrite: false });
+      const st = figure(who), le = figure(who, 'lean'); const tex = { stand: st, lean: le, standG: glowOf(st), leanG: glowOf(le) };
+      const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false });
       const h = who === 'MARY' || who === 'BESS' ? 1.72 : 1.85;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), mat);
       const [x, z] = homes[who]; const home = new THREE.Vector3(x, h / 2, z);
       m.position.copy(home); m.visible = who === 'ANNOUNCER'; S.add(m);
-      const rim = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.52, h * 1.01), new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffb060', opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-      rim.position.set(0.012, 0.004, -0.01); m.add(rim);
+      const rim = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), new THREE.MeshBasicMaterial({ map: tex.standG, transparent: true, color: '#ffffff', opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      rim.position.set(0, 0, -0.01); rim.scale.setScalar(1.04); m.add(rim);
       this.cast.set(who, { m, home, at: home.clone(), mat, rim, tex });
     }
     // lights: a key over the table, a warm pool on the cast, a cool booth, practicals
     S.add(new THREE.HemisphereLight('#ffe2b8', '#1a0e06', 0.35));
     const key = new THREE.SpotLight('#ffd7a0', 26, 7, 0.75, 0.6, 1.6); key.position.set(0.3, 3.1, 1.9); key.target.position.set(0, 0.8, 0.25); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; S.add(key, key.target);
     const castL = new THREE.SpotLight('#ffbf80', 14, 9, 0.6, 0.7, 1.4); castL.position.set(-0.2, 3.6, -1.0); castL.target.position.set(-0.2, 0.5, -3.6); S.add(castL, castL.target);
-    const booth = new THREE.PointLight('#8fb8c8', 3, 3, 2); booth.position.set(0.9, 1.9, -6.6); S.add(booth);
+    const booth = new THREE.PointLight('#8fb8c8', 3, 3, 2); booth.position.set(1.5, 2.1, -6.6); S.add(booth);
     // the foley table
     const tw = woodTex('#7a5232', '#2c1a0c', 11);
     const tm = this.mat('#ffffff', 0.55, 0, tw);
@@ -252,8 +269,8 @@ export class Studio {
     make('cellophane', 0.16, 0.56, (g, p) => { const ge = new THREE.IcosahedronGeometry(0.055, 2); const pos = ge.attributes.position; const rr = rnd(4); for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pos, i).multiplyScalar(0.75 + rr() * 0.45); pos.setXYZ(i, v.x, v.y, v.z); } ge.computeVertexNormals(); const c = new THREE.Mesh(ge, cello); c.position.y = 0.05; g.add(c); p.c = c; },
       (t, r) => { const j = t < 1.2 ? 1 + Math.sin(t * 60) * 0.08 : 1; r.parts.c.scale.set(j, 2 - j, j); r.parts.c.rotation.y = t < 1.2 ? t * 2 : 0; }, [0.16, 0.14, 0.14]);
     // floor stands at the table's ends: thunder sheet (right), wind machine (left)
-    make('thunder', 1.25, -1.3, (g, p) => { g.add(B(0.04, 2.0, 0.04, dk, -0.4, 0)); g.add(B(0.04, 2.0, 0.04, dk, 0.4, 0)); g.add(B(0.84, 0.04, 0.04, dk, 0, 2.0)); const sh = new THREE.Group(); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.95, 12, 20), new THREE.MeshStandardMaterial({ color: '#4c5155', metalness: 0.85, roughness: 0.45, side: THREE.DoubleSide })); m.position.y = -0.52; m.castShadow = true; sh.add(m); sh.position.set(0, 1.95, 0); g.add(sh); p.sh = sh; p.m = m; },
-      (t, r) => { r.parts.sh.rotation.x = t < 2.4 ? spring(t, 9, 1.6) * 0.18 : 0; r.parts.sh.rotation.z = t < 2.4 ? spring(t, 13, 2) * 0.05 : 0; }, [0.9, 2.1, 0.3], 0, -0.25);
+    make('thunder', 1.3, -0.75, (g, p) => { g.add(B(0.04, 1.4, 0.04, dk, -0.32, 0)); g.add(B(0.04, 1.4, 0.04, dk, 0.32, 0)); g.add(B(0.68, 0.04, 0.04, dk, 0, 1.4)); const sh = new THREE.Group(); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.74, 12, 20), new THREE.MeshStandardMaterial({ color: '#5d656a', metalness: 0.7, roughness: 0.38, side: THREE.DoubleSide })); m.position.y = -0.4; m.castShadow = true; sh.add(m); sh.position.set(0, 1.36, 0); g.add(sh); p.sh = sh; p.m = m; },
+      (t, r) => { r.parts.sh.rotation.x = t < 2.4 ? spring(t, 9, 1.6) * 0.18 : 0; r.parts.sh.rotation.z = t < 2.4 ? spring(t, 13, 2) * 0.05 : 0; }, [0.72, 1.5, 0.3], 0, -0.25);
     make('wind', -1.12, -0.35, (g, p) => { g.add(B(0.05, 0.9, 0.05, dk, -0.25, 0)); g.add(B(0.05, 0.9, 0.05, dk, 0.25, 0)); const drum = new THREE.Group(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const sl = B(0.5, 0.025, 0.04, oak, 0, 0, 0); sl.position.set(0, Math.sin(a) * 0.2, Math.cos(a) * 0.2); sl.rotation.x = -a; drum.add(sl); } drum.position.y = 1.0; g.add(drum); const cv = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.46, 24, 1, true, -0.4, 2.6), new THREE.MeshStandardMaterial({ color: '#d8c8a0', roughness: 0.95, side: THREE.DoubleSide })); cv.rotation.z = Math.PI / 2; cv.position.y = 1.0; g.add(cv); const c = new THREE.Group(); c.add(B(0.02, 0.18, 0.02, steel)); c.position.set(0.29, 1.0, 0); g.add(c); p.drum = drum; p.c = c; },
       (t, r) => { const a = t < 2.4 ? t * 6 * (1 - t / 4.8) : 0; r.parts.drum.rotation.x = a; r.parts.c.rotation.x = a; }, [0.7, 1.3, 0.5], 0, 0.6);
     // labels
@@ -341,8 +358,8 @@ export class Studio {
       const sway = this.reduced ? 0 : Math.sin(T * 1.3 + who.length) * 0.004;
       c.m.rotation.z = sway + (speaking ? -0.02 : 0);
       c.mat.map = speaking ? c.tex.lean : c.tex.stand;
-      (c.rim.material as THREE.MeshBasicMaterial).map = c.mat.map;
-      (c.rim.material as THREE.MeshBasicMaterial).opacity = ease((c.rim.material as THREE.MeshBasicMaterial).opacity, speaking ? 0.55 : 0.12, 6);
+      (c.rim.material as THREE.MeshBasicMaterial).map = speaking ? c.tex.leanG : c.tex.standG;
+      (c.rim.material as THREE.MeshBasicMaterial).opacity = ease((c.rim.material as THREE.MeshBasicMaterial).opacity, speaking ? 0.9 : 0.15, 6);
     }
     void slot;
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
