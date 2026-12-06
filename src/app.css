@@ -17,7 +17,6 @@ body{font-family:Georgia,'Times New Roman',serif}
 .tag{font-size:20px;opacity:.85;margin:0}
 .small{opacity:.6;font-size:14px}
 .rotate{display:none}
-@media (orientation:portrait) and (max-width:700px){.rotate{display:block;opacity:.9;color:#ffd88a}.script{left:8px;right:8px;width:auto;top:44px;bottom:auto;height:40vh}}
 .go{font:inherit;font-size:22px;padding:14px 28px;border-radius:6px;border:2px solid #f3e6cc;background:#7a1c14;color:#fff;cursor:pointer}
 .go:hover{background:#9a241a}
 .onair{position:absolute;top:16px;right:20px;font-weight:700;letter-spacing:.2em;padding:6px 14px;border:2px solid #5a1a14;border-radius:4px;color:#5a1a14;background:#2a120e}
@@ -76,3 +75,5 @@ body{font-family:Georgia,'Times New Roman',serif}
 .tg{font:inherit;font-size:13px;background:#1a120cdd;color:#e8d8b8;border:1px solid #6a5238;border-radius:3px;padding:4px 8px;cursor:pointer}
 .tg.on{border-color:#ffae3a;color:#ffd88a}
 @media (max-height:520px){.sheet{font-size:12px;padding:12px 12px 50vh;line-height:1.35}.script{top:40px;width:min(330px,40vw)}.scene{top:10px;font-size:13px}.onair,.standby{top:8px;font-size:12px;padding:3px 8px}.standby{right:120px}.toggles{top:40px}.tg{font-size:11px;padding:2px 6px}.plabel span{display:none}.plabel kbd{font-size:11px}.end{top:4vh;max-height:92vh;padding:12px 14px}.end h2{font-size:20px}}
+/* portrait phones: script across the top, table below (after the base .script rule so it wins) */
+@media (orientation:portrait) and (max-width:700px){.rotate{display:block;opacity:.9;color:#ffd88a}.script{left:8px;right:8px;width:auto;top:44px;bottom:auto;height:38vh}.sheet{font-size:13px;line-height:1.35;padding:12px 12px 30vh}.toggles{top:auto;bottom:10px;right:10px;flex-direction:row}.standby{right:120px}.scene{display:none}.plabel span{display:none!important}.standby{right:116px}}

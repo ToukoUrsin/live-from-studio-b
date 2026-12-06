@@ -316,14 +316,16 @@ export class Studio {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;
     this.r.setSize(w, h, false); this.comp.setSize(w, h);
     const portrait = h > w;
-    this.cam.aspect = w / h; this.cam.fov = portrait ? 66 : 50;
+    // portrait: widen the lens until the whole table fits across the phone
+    this.cam.aspect = w / h; this.cam.fov = portrait ? Math.min(100, Math.max(66, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(24)) / (w / h)) * 180 / Math.PI)) : 50;
     // camera: the sound man's eye over the table, looking up the studio to the cast and the booth
-    if (portrait) { this.cam.position.set(0, 2.15, 2.3); this.cam.lookAt(0, 0.9, -0.9); }
+    if (portrait) { this.cam.position.set(0, 2.25, 2.2); this.cam.lookAt(0, 0.8, -0.6); }
     else { this.cam.position.set(0, 2.05, 2.35); this.cam.lookAt(0, 0.98, -0.75); }
     // in landscape the script sheet covers the left; shift the picture right
     const shift = portrait ? 0 : Math.min(0.4, 500 / w) * 0.5;
     this.viewShift = shift;
-    if (shift) this.cam.setViewOffset(w, h, -w * shift, 0, w, h); else this.cam.clearViewOffset();
+    // in portrait the script sits on top: push the picture down so the table fills the lower half
+    if (shift) this.cam.setViewOffset(w, h, -w * shift, 0, w, h); else if (portrait) this.cam.setViewOffset(w, h, 0, -h * 0.16, w, h); else this.cam.clearViewOffset();
     this.cam.updateProjectionMatrix();
   }
 
