@@ -9,8 +9,8 @@
    0.5
   ],
   "hangup": [
-   "Old candlestick telephone receiver placed back on its hook, a single metallic clunk, close, dry",
-   0.6
+   "Loud metallic clack of an old telephone receiver dropped onto its hook cradle, close microphone",
+   0.8
   ],
   "door_slam": [
    "A wooden door slammed shut hard, single loud bang with a latch rattle, dry room",
@@ -61,8 +61,8 @@
    1.8
   ],
   "punch": [
-   "A single hard punch to the jaw, a meaty smack, cartoon radio-drama style, close",
-   0.6
+   "Loud hard punch sound effect, fist hitting a jaw, heavy meaty thwack, close microphone, movie fight",
+   0.8
   ],
   "gunshot": [
    "A single pistol shot, sharp crack with short echo outdoors",
@@ -97,7 +97,7 @@
    10
   ],
   "onair": [
-   "A heavy toggle switch clicked on, single click",
+   "Loud heavy mechanical toggle switch snapping on, close microphone, sharp click",
    0.5
   ],
   "buzzer": [

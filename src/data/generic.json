@@ -1,0 +1,82 @@
+{
+ "bell": {
+  "JIM": "Was that the telephone? Let it ring.",
+  "BESS": "Was that the telephone? Oh, let it ring."
+ },
+ "phone": {
+  "JIM": "Line's dead. Never mind.",
+  "BESS": "Hello? Hello? Line's dead."
+ },
+ "door_slam": {
+  "JIM": "Who's slammin' doors around here?",
+  "BESS": "Who's slamming doors around here?"
+ },
+ "door_open": {
+  "JIM": "Door's blown open again.",
+  "BESS": "That door's blown open again."
+ },
+ "knock": {
+  "JIM": "Somebody knockin'? Nobody there.",
+  "BESS": "Somebody knocking? Nobody there."
+ },
+ "motor": {
+  "JIM": "Is that the truck? Who started the truck?",
+  "BESS": "Is somebody starting the truck?"
+ },
+ "motor_up": {
+  "JIM": "Easy on that engine!",
+  "BESS": "Goodness, what a racket!"
+ },
+ "motor_stop": {
+  "JIM": "Engine quit on us.",
+  "BESS": "Did the truck stop?"
+ },
+ "gears": {
+  "JIM": "Somebody's grindin' gears out there.",
+  "BESS": "What's that grinding?"
+ },
+ "siren": {
+  "JIM": "A siren? There's no fire, is there?",
+  "BESS": "A siren! Is there a fire?"
+ },
+ "horn": {
+  "JIM": "Who's honkin' that horn?",
+  "BESS": "Who's honking that horn?"
+ },
+ "squeal": {
+  "JIM": "What was that screechin'?",
+  "BESS": "Goodness, what was that screech?"
+ },
+ "punch": {
+  "JIM": "Ow! Who hit who?",
+  "BESS": "Oh! Who hit who?"
+ },
+ "gunshot": {
+  "JIM": "Was that a shot?",
+  "BESS": "Was that a shot?"
+ },
+ "cowbell": {
+  "JIM": "Was that a cow? Somebody let the cow in again.",
+  "BESS": "Was that a cow? In my kitchen?"
+ },
+ "coconuts": {
+  "JIM": "Is somebody ridin' a horse through here?",
+  "BESS": "Is that a horse on the porch?"
+ },
+ "thunder": {
+  "JIM": "Listen to that thunder. Storm's comin' up.",
+  "BESS": "My, listen to that thunder."
+ },
+ "wind": {
+  "JIM": "Wind's sure kickin' up out there.",
+  "BESS": "My, the wind's come up."
+ },
+ "bird": {
+  "JIM": "That darn bird again. Every spring.",
+  "BESS": "Listen to that little bird."
+ },
+ "cellophane": {
+  "JIM": "Do I smell somethin' burnin'?",
+  "BESS": "Do I smell something burning? Oh, mercy me, my rolls!"
+ }
+}

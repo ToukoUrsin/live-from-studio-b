@@ -1,0 +1,42 @@
+// Headless playthrough: node tools/play.mjs <mode> [outdir]; modes: perfect | miss | wrong | human
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import { chromium } from 'playwright';
+const mode = process.argv[2] || 'perfect'; const out = process.argv[3] || 'test-out/' + mode;
+fs.mkdirSync(out, { recursive: true });
+const root = path.resolve('site');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.glb': 'model/gltf-binary' };
+const srv = http.createServer((q, s) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(p, (e, d) => { if (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); s.end(d); }); }).listen(0);
+const port = srv.address().port;
+const KEY = { bell: '1', phone: '2', door_slam: '3', door_open: '4', knock: '5', motor: '6', motor_stop: '6', motor_up: '7', gears: '8', siren: '9', horn: '0', squeal: 'q', punch: 'w', gunshot: 'e', cowbell: 'a', coconuts: 's', thunder: 'd', wind: 'f', bird: 'g', cellophane: 'h' };
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = []; page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push(String(e)));
+const t0 = Date.now();
+await page.goto('http://127.0.0.1:' + port + '/index.html?test=1');
+await page.screenshot({ path: out + '/0-title.png' });
+await page.click('button.go');
+await page.waitForFunction(() => window.__sb, null, { timeout: 60000 });
+const shots = [20, 60, 120, 200]; let si = 0; let done = false; let seen = new Set(); let k = 0;
+const human = () => { const u = Math.random(); return (u < 0.5 ? 1 : -1) * Math.pow(Math.random(), 1.5) * 0.12 + 0.03; };
+while (!done) {
+  const st = await page.evaluate(() => { const s = window.__sb; const p = s.show.pending; const ended = s.log.some(e => e.t === 'end'); return { now: s.eng.now, p: p ? { id: p.step.id, mark: p.mark, prop: p.step.prop } : null, ended }; });
+  if (st.ended) break;
+  if (st.p && !seen.has(st.p.id)) {
+    const target = mode === 'human' ? st.p.mark + human() : st.p.mark;
+    if (mode === 'miss') seen.add(st.p.id);
+    else if (st.now >= target - 0.012) { seen.add(st.p.id); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); }
+  }
+  const el = (Date.now() - t0) / 1000;
+  if (si < shots.length && el > shots[si]) { await page.screenshot({ path: out + '/' + (si + 1) + '-t' + shots[si] + '.png' }); si++; }
+  if (el > 900) { errors.push('timeout'); break; }
+  await page.waitForTimeout(st.p ? 4 : 30);
+}
+await page.waitForTimeout(800);
+await page.screenshot({ path: out + '/9-end.png' });
+const log = await page.evaluate(() => window.__sb.log);
+const end = log.find(e => e.t === 'end');
+fs.writeFileSync(out + '/log.json', JSON.stringify(log));
+const res = { mode, seconds: Math.round((Date.now() - t0) / 1000), errors, results: end?.results?.map(r => r.id + ':' + r.grade + (r.dms !== undefined ? '(' + r.dms + ')' : '')), gags: end?.gags?.length, noises: end?.noises };
+fs.writeFileSync(out + '/summary.json', JSON.stringify(res, null, 1));
+console.log(JSON.stringify(res));
+await browser.close(); srv.close();
