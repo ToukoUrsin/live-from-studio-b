@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine } from './audio';
 import { Show, EPISODE, ALL_GAGS, type ShowEvent, type CueResult } from './show';
-import { PROP_BY_KEY, type Action } from './props';
+import { PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
 import { Studio } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
 
-type Row = { cut?: boolean; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
+type Row = { cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
 function scriptRows(): Row[] {
   const rows: Row[] = [];
@@ -14,7 +14,7 @@ function scriptRows(): Row[] {
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
     else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id });
-    else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: 'SOUND: (' + s.label + ')', id: s.id });
+    else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: 'SOUND: (' + s.label + ')', id: s.id, prop: s.prop });
   }
   return rows;
 }
@@ -37,17 +37,21 @@ export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null); const labels = useRef<HTMLDivElement>(null);
   const studio = useRef<Studio | null>(null);
   const spk = useRef(0);
+  const [assist, setAssist] = useState(() => localStorage.getItem('sb.assist') !== null ? localStorage.getItem('sb.assist') === '1' : Number(localStorage.getItem('sb.shows') || 0) < 1);
+  const [radio, setRadio] = useState(() => localStorage.getItem('sb.radio') === '1');
+  useEffect(() => { eng.current?.setRadio(radio); localStorage.setItem('sb.radio', radio ? '1' : '0'); }, [radio]);
+  const assistRef = useRef(assist); assistRef.current = assist;
 
   const onEvent = useCallback((e: ShowEvent) => {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     const st = studio.current;
     if (st) {
       if (e.t === 'line') { st.setSpeaker(e.who); const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
-      else if (e.t === 'cue') st.setCue(true);
-      else if (e.t === 'result') { st.setCue(false); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
+      else if (e.t === 'cue') { st.setCue(true); if (assistRef.current) st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); }
+      else if (e.t === 'result') { st.setCue(false); st.hint(null); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
       else if (e.t === 'scene') st.setScene(e.id);
-      else if (e.t === 'end') { st.setOnAir(false); st.setSpeaker(null); }
+      else if (e.t === 'end') { st.setOnAir(false); st.setSpeaker(null); localStorage.setItem('sb.shows', String(Number(localStorage.getItem('sb.shows') || 0) + 1)); }
     }
     if (e.t === 'line') {
       setRows(rs => {
@@ -88,13 +92,14 @@ export default function App() {
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() === 'r' && (phase === 'live' || phase === 'end')) { setRadio(r => !r); return; }
       const p = PROP_BY_KEY.get(e.key.toLowerCase());
       if (p && phase === 'live') { e.preventDefault(); press(p.id, e.timeStamp); }
     };
     window.addEventListener('keydown', kd); return () => window.removeEventListener('keydown', kd);
   }, [phase, press]);
 
-  function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); bindAudio(eng.current); } return eng.current; }
+  function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); eng.current.setRadio(radio); bindAudio(eng.current); } return eng.current; }
   async function start() {
     const a = engine(); await a.resume();
     setPhase('loading');
@@ -134,6 +139,10 @@ export default function App() {
           <div className={'onair ' + (phase === 'live' ? 'on' : 'off')}>ON AIR</div>
           <div className={'standby ' + (standby ? 'lit' : '')}>STAND BY</div>
           <div className="scene">{scene}</div>
+          <div className="toggles">
+            <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
+            <button className={'tg' + (assist ? ' on' : '')} onClick={() => { setAssist(a => { localStorage.setItem('sb.assist', a ? '0' : '1'); return !a; }); }}>Prop hints {assist ? 'on' : 'off'}</button>
+          </div>
           <div className="script" ref={scroller}>
             <div className="sheet">
               <div className="head">{EPISODE.series.toUpperCase()} · {EPISODE.year}</div>
@@ -142,7 +151,7 @@ export default function App() {
                 const isNow = r.id === cur;
                 if (r.kind === 'scene') return <div key={r.key} className="r scene-h">{r.text}</div>;
                 if (r.kind === 'music') return <div key={r.key} className="r music">MUSIC</div>;
-                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '')}>{r.text}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
+                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '')}>{r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
                 return (
                   <div key={r.key} className={'r line ' + r.kind + (r.cut ? ' cut' : '') + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
                     <span className="who">{r.who}:</span>{r.dir && <span className="dir"> ({r.dir})</span>} {live && r.words ? words(r.text, r.words, now - r.at!) : r.text}

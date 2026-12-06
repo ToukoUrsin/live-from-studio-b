@@ -5,7 +5,7 @@ export class AudioEngine {
   master: GainNode;
   air: GainNode;      // what goes out on the air (voices, foley, music)
   room: GainNode;     // studio room tone, UI clicks
-  radio: BiquadFilterNode[] = [];
+  comp: DynamicsCompressorNode; radioIn: AudioNode; radioOn = false;
   bufs = new Map<string, Buf>();
   beds = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
   offsetMs = 0;       // player's calibration: added to press times
@@ -15,9 +15,16 @@ export class AudioEngine {
     const comp = this.ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
     comp.connect(this.master);
-    this.air = this.ctx.createGain(); this.air.connect(comp);
+    this.air = this.ctx.createGain(); this.air.connect(comp); this.comp = comp;
+    // the listener's set at home: a narrow band and a little grit, switched in on demand
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 280;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.Q.value = 0.9;
+    const sh = this.ctx.createWaveShaper(); const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } sh.curve = c;
+    const mk = this.ctx.createGain(); mk.gain.value = 1.5;
+    hp.connect(lp); lp.connect(sh); sh.connect(mk); mk.connect(comp); this.radioIn = hp;
     this.room = this.ctx.createGain(); this.room.connect(this.master);
   }
+  setRadio(on: boolean) { if (on === this.radioOn) return; this.radioOn = on; this.air.disconnect(); this.air.connect(on ? this.radioIn : this.comp); }
   get now() { return this.ctx.currentTime; }
   async resume() { if (this.ctx.state !== 'running') await this.ctx.resume(); }
   async load(key: string, url: string) {

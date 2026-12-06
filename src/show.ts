@@ -9,7 +9,7 @@ export type Who = 'ANNOUNCER' | 'BESS' | 'JIM' | 'JERRY' | 'MARY' | 'SHERIFF' | 
 type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
   | { k: 'scene'; id: string; title: string }
-  | { k: 'music'; id: string; track: string; stopBeds?: boolean }
+  | { k: 'music'; id: string; track: string; stopBeds?: boolean; under?: number }
   | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string> }
   | { k: 'cue'; id: string; prop: Action; label: string; miss: Said; wrong?: Record<string, Said> };
 export const EPISODE = EP as unknown as { id: string; title: string; series: string; year: number; source: { url: string; note: string }; steps: Step[] };
@@ -55,6 +55,7 @@ export class Show {
   private lastReaction = -99;
   private lastWho: Who | null = null;
   private skipLines = 0;
+  private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   constructor(a: AudioEngine, on: (e: ShowEvent) => void) { this.a = a; this.on = on; }
 
   static audioKeys(): [string, string][] {
@@ -129,8 +130,13 @@ export class Show {
         await this.until(t - LOOKAHEAD);
         if (s.stopBeds) a.stopAllBeds();
         const b = a.bufs.get('music:' + s.track);
-        a.play('music:' + s.track, t, { gain: 0.55 });
+        const mp = a.play('music:' + s.track, t, { gain: 0.55 });
         this.on({ t: 'music', track: s.track });
+        if (s.under && mp) {
+          // the theme plays on under the announcer, ducked, and fades before the first cue
+          mp.gain.gain.setValueAtTime(0.55, t + s.under - 0.4); mp.gain.gain.linearRampToValueAtTime(0.16, t + s.under + 0.2);
+          this.under = { gain: mp.gain, src: mp.src }; t += s.under; this.lastWho = null; continue;
+        }
         const next = steps[i + 1];
         t += (b?.duration ?? 4) - (next && next.k === 'line' ? 1.2 : 0.4);
         this.lastWho = null;
@@ -167,6 +173,7 @@ export class Show {
     const a = this.a;
     const open = mark - WIN.edge, close = mark + WIN.edge;
     await this.until(open - 0.25);
+    if (this.under) { const u = this.under; this.under = null; u.gain.gain.cancelScheduledValues(a.now); u.gain.gain.setValueAtTime(u.gain.gain.value, a.now); u.gain.gain.linearRampToValueAtTime(0, a.now + 0.5); try { u.src.stop(a.now + 0.6); } catch { /* ended */ } }
     // the cover line is scheduled now and cancelled by a press, so a miss never waits on a timer
     const missId = 'M_' + step.id;
     const missAt = close + 0.05;

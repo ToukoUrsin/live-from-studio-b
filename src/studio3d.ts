@@ -280,6 +280,7 @@ export class Studio {
     const by: Record<string, string[]> = { S1: ['ANNOUNCER', 'BESS'], S2: ['ANNOUNCER', 'JIM', 'JERRY'], S3: ['ANNOUNCER', 'JIM', 'JERRY'], S4: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY'] };
     this.present = new Set(by[id] ?? ['ANNOUNCER']);
   }
+  hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }
