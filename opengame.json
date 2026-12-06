@@ -1,0 +1,32 @@
+{
+ "$schema": "https://opengame.io/schema/opengame.json",
+ "title": "Live from Studio B",
+ "tagline": "auto",
+ "description": "Chicago, 1936. A real US Forest Service radio play goes out live, and you are the sound man. Hit each cue on the mark; miss one, or grab the cow bell instead of the door, and the cast ad-libs on air to cover for you. 63 ad-libs to find, some of which change the story.",
+ "genre": "auto",
+ "kind": "game",
+ "controls": "auto",
+ "players": "auto",
+ "leaderboards": [
+  {
+   "key": "show",
+   "label": "Show score",
+   "order": "desc",
+   "min": 0,
+   "max": 2400,
+   "format": "integer"
+  },
+  {
+   "key": "adlibs",
+   "label": "Ad-libs found",
+   "order": "desc",
+   "min": 0,
+   "max": 63,
+   "format": "integer"
+  }
+ ],
+ "build": {
+  "command": "npm run build",
+  "output": "site"
+ }
+}

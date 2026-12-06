@@ -175,13 +175,15 @@
    "label": "DOOR SLAMS",
    "miss": {
     "who": "JIM",
-    "text": "Why, Mary, you came in so quiet I never heard the door."
+    "text": "Why, Mary, you came in so quiet I never heard the door. How are you?",
+    "skip": 1
    },
    "wrong": {
     "cowbell": {
      "who": "JIM",
-     "text": "Well, look who's here. Mary, and the cow, too.",
-     "flag": "cow"
+     "text": "Well, look who's here. Mary, and the cow, too. How are you, Mary?",
+     "flag": "cow",
+     "skip": 1
     }
    }
   },
@@ -540,7 +542,7 @@
    "wrong": {
     "cowbell": {
      "who": "JERRY",
-     "text": "Outta the road, you! Moo-ve!",
+     "text": "Outta the road, cow! Shoo! Shoo!",
      "flag": "cow"
     }
    }

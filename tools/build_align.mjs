@@ -14,4 +14,5 @@ for (const f of fs.readdirSync('script/align')) {
 }
 fs.mkdirSync('src/data', { recursive: true });
 fs.writeFileSync('src/data/align.json', JSON.stringify(out));
+for (const f of ['episode1.json', 'generic.json']) fs.copyFileSync('script/' + f, 'src/data/' + f);
 console.log(Object.keys(out).length, 'lines');

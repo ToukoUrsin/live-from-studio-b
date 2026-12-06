@@ -62,6 +62,8 @@ body{font-family:Georgia,'Times New Roman',serif}
 .cols p{margin:4px 0}
 .adl{margin-top:10px!important;padding:8px;border:1px dashed #1d1810aa}
 .hint{font-size:13px;opacity:.75}
+.score{font-size:18px}
+.board{margin:8px 0;padding-left:22px;font-family:'Courier New',monospace;font-size:14px}.board li span{float:right}.board li.me{font-weight:700}
 .link{font:inherit;font-size:14px;background:none;border:none;color:#e8cf9e;text-decoration:underline;cursor:pointer;opacity:.85}
 .end .link{color:#1d1810}
 .calib{gap:10px;background:#0d0906ee}

@@ -3,6 +3,7 @@ import { AudioEngine } from './audio';
 import { Show, EPISODE, ALL_GAGS, type ShowEvent, type CueResult } from './show';
 import { PROP_BY_KEY, type Action } from './props';
 import { Studio } from './studio3d';
+import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
 
 type Row = { cut?: boolean; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
@@ -76,6 +77,7 @@ export default function App() {
     const s = new Studio(canvas.current, labels.current, (a, ts) => pressRef.current(a, ts)); studio.current = s;
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
+    requestAnimationFrame(() => requestAnimationFrame(ready));
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
@@ -92,7 +94,7 @@ export default function App() {
     window.addEventListener('keydown', kd); return () => window.removeEventListener('keydown', kd);
   }, [phase, press]);
 
-  function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); } return eng.current; }
+  function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); bindAudio(eng.current); } return eng.current; }
   async function start() {
     const a = engine(); await a.resume();
     setPhase('loading');
@@ -102,6 +104,7 @@ export default function App() {
     setRows(scriptRows()); setEnd(null); setStamp(null);
     const s = new Show(a, e => onRef.current(e)); show.current = s;
     if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, log: [] as unknown[] };
+    track('show_start', { step: 1 });
     setPhase('live'); studio.current?.setOnAir(true); studio.current?.setScene('S1');
     s.run();
   }
@@ -211,6 +214,7 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
 const ADLIB_KEY = 'sb.adlibs';
 function seenAdlibs(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(ADLIB_KEY) || '[]')); } catch { return new Set(); } }
 
+export function showScore(R: CueResult[]) { return R.reduce((s, r) => s + (r.grade === 'perfect' ? 100 : r.grade === 'good' ? 60 : r.grade === 'early' || r.grade === 'late' ? 25 : 0), 0); }
 function review(end: Extract<ShowEvent, { t: 'end' }>) {
   const R = end.results; const c = (g: string) => R.filter(r => r.grade === g).length;
   const perfect = c('perfect'), good = c('good'), miss = c('miss'), wrong = c('wrong'), off = c('early') + c('late');
@@ -231,6 +235,13 @@ function review(end: Extract<ShowEvent, { t: 'end' }>) {
 function EndCard({ end, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; onAgain: () => void }) {
   const [all] = useState(() => { const s = seenAdlibs(); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(ADLIB_KEY, JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
   const v = review(end);
+  const score = showScore(end.results);
+  const [board, setBoard] = useState<{ name: string; score: number; me: boolean }[] | null>(null);
+  useEffect(() => {
+    const acc = end.results.length ? (v.perfect + v.good) / end.results.length : 0;
+    track('show_end', { score, result: v.head.slice(0, 40), step: all.total });
+    submitScore(score, all.total, { accuracy: Math.round(acc * 1000) / 1000 }).then(setBoard).catch(() => {});
+  }, []); // eslint-disable-line
   const timed = end.results.filter(r => r.dms !== undefined && r.grade !== 'wrong');
   const mean = timed.length ? Math.round(timed.reduce((a, r) => a + Math.abs(r.dms!), 0) / timed.length) : 0;
   return (
@@ -242,8 +253,10 @@ function EndCard({ end, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; onAg
         <p><b>{v.perfect}</b> on the mark · <b>{v.good}</b> close · <b>{v.off}</b> early or late</p>
         <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong props · <b>{end.noises}</b> stray noises</p>
         {timed.length > 0 && <p>Mean {mean} ms off the mark</p>}
+        <p className="score">Show score <b>{score}</b> of {end.results.length * 100}</p>
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
       </div>
+      {board && board.length > 0 && <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>}
       <p className="hint">{all.total < ALL_GAGS.length ? 'Miss a cue, or reach for the wrong prop, and the cast covers in a new way. Some covers change the rest of the story.' : 'You have heard every ad-lib in the show.'}</p>
       <button className="go" onClick={onAgain}>Do it again</button>
     </div>
