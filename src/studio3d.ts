@@ -162,8 +162,8 @@ export class Studio {
     this.dir = { m: dm, tex: dtex, mood: 'calm', until: 0 };
     // ON AIR sign
     const om = new THREE.MeshStandardMaterial({ color: '#200604', emissive: '#ff2a14', emissiveIntensity: 0.05, emissiveMap: signTex('ON AIR', '#fff', '#300'), map: signTex('ON AIR', '#5a3a30', '#1a0806') });
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.08), [frameM, frameM, frameM, frameM, om, frameM]); sign.position.set(0.95, 2.5, -5.6); sign.scale.setScalar(0.8); S.add(sign);
-    const ol = new THREE.PointLight('#ff3a20', 0, 3.5, 2); ol.position.set(0.95, 2.45, -5.6); S.add(ol);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.08), [frameM, frameM, frameM, frameM, om, frameM]); sign.position.set(-0.75, 2.5, -4.1); sign.scale.setScalar(0.8); S.add(sign);
+    const ol = new THREE.PointLight('#ff3a20', 0, 3.5, 2); ol.position.set(-0.75, 2.42, -3.9); S.add(ol);
     this.onair = { mat: om, light: ol, on: false };
     // the cyc behind the cast: a warm wash so the actors read as figures, not puppets
     const cyc = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3), new THREE.MeshBasicMaterial({ color: '#c88a4a', transparent: true, opacity: 0.0 })); cyc.position.set(-1.3, 1.5, -4.4); S.add(cyc);
