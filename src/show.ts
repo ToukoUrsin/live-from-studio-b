@@ -6,7 +6,7 @@ import GEN from './data/generic.json';
 import ALIGN from './data/align.json';
 
 export type Who = 'ANNOUNCER' | 'BESS' | 'JIM' | 'JERRY' | 'MARY' | 'SHERIFF' | 'THIEF' | 'DIRECTOR';
-type Said = { who: Who; text: string; flag?: string };
+type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
   | { k: 'scene'; id: string; title: string }
   | { k: 'music'; id: string; track: string; stopBeds?: boolean }
@@ -22,7 +22,8 @@ export interface CueResult { id: string; label: string; expect: Action; got?: Ac
 export type ShowEvent =
   | { t: 'scene'; title: string }
   | { t: 'music'; track: string }
-  | { t: 'line'; id: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction' }
+  | { t: 'skip'; id: string }
+  | { t: 'line'; id: string; row?: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction' }
   | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action }
   | { t: 'result'; r: CueResult }
   | { t: 'sound'; action: Action; at: number; scripted: boolean }
@@ -53,6 +54,7 @@ export class Show {
   private reaction: null | { who: Who; id: string; text: string } = null;
   private lastReaction = -99;
   private lastWho: Who | null = null;
+  private skipLines = 0;
   constructor(a: AudioEngine, on: (e: ShowEvent) => void) { this.a = a; this.on = on; }
 
   static audioKeys(): [string, string][] {
@@ -65,12 +67,12 @@ export class Show {
 
   private async until(t: number) { while (!this.stopped && this.a.now < t) await new Promise(r => setTimeout(r, Math.min(40, Math.max(4, (t - this.a.now) * 1000 - 8)))); }
 
-  private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string) {
+  private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string, row?: string) {
     const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at }; }
     const dur = al.t1 - al.t0;
     const p = this.a.play('line:' + id, at, { offset: al.t0, dur });
     const start = p?.at ?? at;
-    this.on({ t: 'line', id, audio: 'line:' + id, who, text, dir, at: start, dur, words: al.w, kind });
+    this.on({ t: 'line', id, row, audio: 'line:' + id, who, text, dir, at: start, dur, words: al.w, kind });
     this.lastWho = who;
     return { start, end: start + dur, src: p?.src };
   }
@@ -143,12 +145,13 @@ export class Show {
       }
       if (s.k === 'line' || s.k === 'flagline') {
         if (s.k === 'flagline' && !this.flags.has(s.flag!)) continue;
+        if (this.skipLines > 0) { this.skipLines--; this.on({ t: 'skip', id: s.id }); continue; }
         let id = s.id, text = s.text;
         if (s.k === 'line' && s.alt) for (const [f, tx] of Object.entries(s.alt)) if (this.flags.has(f)) { id = s.id + '_' + f; text = tx; this.gags.add(id); }
         if (s.k === 'flagline') this.gags.add(s.id);
         await this.until(t - LOOKAHEAD);
         const at = t + (this.lastWho ? 0 : 0);
-        const said = this.say(id, s.who, text, at, 'script', s.dir);
+        const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene');
         t = said.end + (nx && (nx.k === 'line' || nx.k === 'flagline') ? (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : CUE_AFTER);
         continue;
@@ -183,6 +186,7 @@ export class Show {
       this.on({ t: 'line', id: missId, audio: 'line:' + missId, who: step.miss.who, text: step.miss.text, at: mp?.at ?? missAt, dur: al.t1 - al.t0, words: al.w, kind: 'adlib' });
       this.on({ t: 'result', r: this.results.at(-1)! });
       this.lastWho = step.miss.who;
+      this.skipLines = step.miss.skip ?? 0;
       return (mp?.at ?? missAt) + (al.t1 - al.t0) + GAP_OTHER;
     }
     try { mp?.src.stop(); } catch { /* not started */ }
@@ -199,7 +203,7 @@ export class Show {
     const act = r.act!;
     const sp = step.wrong?.[act];
     let id: string, who: Who, text: string;
-    if (sp) { id = 'W_' + step.id + '_' + act; who = sp.who; text = sp.text; if (sp.flag) this.flags.add(sp.flag); }
+    if (sp) { id = 'W_' + step.id + '_' + act; who = sp.who; text = sp.text; if (sp.flag) this.flags.add(sp.flag); this.skipLines = sp.skip ?? 0; }
     else { who = this.jimHere ? 'JIM' : 'BESS'; const key = act; id = 'G_' + key + '_' + who; text = GENERIC[key]?.[who] ?? ''; }
     const gag = sp ? id : 'G_' + act;
     this.gags.add(gag);

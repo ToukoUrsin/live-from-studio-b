@@ -15,7 +15,7 @@ const t0 = Date.now();
 await page.goto('http://127.0.0.1:' + port + '/index.html?test=1');
 await page.screenshot({ path: out + '/0-title.png' });
 await page.click('button.go');
-await page.waitForFunction(() => window.__sb, null, { timeout: 60000 });
+try { await page.waitForFunction(() => window.__sb, null, { timeout: 60000 }); } catch (e) { await page.screenshot({ path: out + '/err.png' }); console.log(JSON.stringify({ mode, stuck: true, errors, body: (await page.textContent('body')).slice(0, 100), dbg: await page.evaluate(() => ({ s: location.search, has: typeof window.__sb, scripts: [...document.scripts].map(s => s.src) })) })); process.exit(1); }
 const shots = [20, 60, 120, 200]; let si = 0; let done = false; let seen = new Set(); let k = 0;
 const human = () => { const u = Math.random(); return (u < 0.5 ? 1 : -1) * Math.pow(Math.random(), 1.5) * 0.12 + 0.03; };
 while (!done) {

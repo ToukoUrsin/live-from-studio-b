@@ -21,6 +21,7 @@ body{font-family:Georgia,'Times New Roman',serif}
 .who{font-weight:700}
 .dir{font-style:italic;opacity:.75}
 .line.past{opacity:.45}
+.line.cut{text-decoration:line-through;opacity:.35}
 .line.now{opacity:1}
 .lit{background:#f7d77a;box-shadow:0 0 0 2px #f7d77a}
 .cue{color:var(--red);font-weight:700;padding:4px 6px;border-left:4px solid var(--red)}

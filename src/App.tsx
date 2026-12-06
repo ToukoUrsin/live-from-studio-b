@@ -4,7 +4,7 @@ import { Show, EPISODE, ALL_GAGS, type ShowEvent, type CueResult } from './show'
 import { PROPS, PROP_BY_KEY, type Action } from './props';
 import './app.css';
 
-type Row = { key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
+type Row = { cut?: boolean; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
 function scriptRows(): Row[] {
   const rows: Row[] = [];
@@ -37,21 +37,22 @@ export default function App() {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     if (e.t === 'line') {
       setRows(rs => {
-        const i = rs.findIndex(r => r.id === e.id);
-        if (i >= 0) { const c = rs.slice(); c[i] = { ...c[i], at: e.at, dur: e.dur, words: e.words }; return c; }
+        const i = rs.findIndex(r => r.id === (e.row ?? e.id));
+        if (i >= 0) { const c = rs.slice(); c[i] = { ...c[i], text: e.text, at: e.at, dur: e.dur, words: e.words }; return c; }
         // ad-lib / reaction: insert after the current position
         const pos = rs.findIndex(r => r.key === cur);
         const row: Row = { key: e.id + ':' + e.at.toFixed(2), kind: e.kind === 'reaction' ? 'reaction' : 'adlib', who: e.who, text: e.text, id: e.id, at: e.at, dur: e.dur, words: e.words };
         const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(Math.max(pos, lastLive) + 1, 0, row); return c;
       });
-      setCur(e.id);
+      setCur(e.row ?? e.id);
     } else if (e.t === 'cue') { setCur(e.id); setStandby(true); }
     else if (e.t === 'result') {
       setStandby(false);
       setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
       const sub = e.r.grade === 'wrong' ? 'the cast covers for you' : e.r.grade === 'miss' ? 'dead air: the cast covers for you' : (e.r.dms! > 0 ? '+' : '') + e.r.dms + ' ms';
       setStamp({ txt: GRADE_TXT[e.r.grade], sub, grade: e.r.grade, n: Date.now() });
-    } else if (e.t === 'scene') setScene(e.title);
+    } else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
+    else if (e.t === 'scene') setScene(e.title);
     else if (e.t === 'sound') { setFlash(e.action + ':' + Date.now()); }
     else if (e.t === 'end') { setEnd(e); setPhase('end'); }
   }, [cur]);
@@ -112,7 +113,7 @@ export default function App() {
                 if (r.kind === 'music') return <div key={r.key} className="r music">MUSIC</div>;
                 if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '')}>{r.text}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
                 return (
-                  <div key={r.key} className={'r line ' + r.kind + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
+                  <div key={r.key} className={'r line ' + r.kind + (r.cut ? ' cut' : '') + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
                     <span className="who">{r.who}:</span>{r.dir && <span className="dir"> ({r.dir})</span>} {live && r.words ? words(r.text, r.words, now - r.at!) : r.text}
                   </div>
                 );

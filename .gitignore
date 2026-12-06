@@ -3,3 +3,4 @@ site
 .DS_Store
 *.log
 test-out
+package-lock.json
