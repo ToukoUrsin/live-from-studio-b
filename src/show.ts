@@ -14,13 +14,13 @@ type Step =
   | { k: 'cue'; id: string; prop: Action; label: string; miss: Said; wrong?: Record<string, Said> };
 export const EPISODE = EP as unknown as { id: string; title: string; series: string; year: number; source: { url: string; note: string }; steps: Step[] };
 const GENERIC = GEN as Record<string, Record<string, string>>;
-const AL = ALIGN as Record<string, { t0: number; t1: number; w: [number, number, number, number][] }>;
+const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; w: [number, number, number, number][] }>;
 
 export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35 };
 export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'miss' | 'wrong';
 export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string }
 export type ShowEvent =
-  | { t: 'scene'; title: string }
+  | { t: 'scene'; id: string; title: string }
   | { t: 'music'; track: string }
   | { t: 'skip'; id: string }
   | { t: 'line'; id: string; row?: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction' }
@@ -124,7 +124,7 @@ export class Show {
     const steps = EPISODE.steps;
     for (let i = 0; i < steps.length && !this.stopped; i++) {
       const s = steps[i];
-      if (s.k === 'scene') { await this.until(t - 0.2); this.scene = s.id; this.on({ t: 'scene', title: s.title }); continue; }
+      if (s.k === 'scene') { await this.until(t - 0.2); this.scene = s.id; this.on({ t: 'scene', id: s.id, title: s.title }); continue; }
       if (s.k === 'music') {
         await this.until(t - LOOKAHEAD);
         if (s.stopBeds) a.stopAllBeds();

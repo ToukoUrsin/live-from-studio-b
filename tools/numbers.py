@@ -1,0 +1,79 @@
+"""Every number the README, the game page and the film may state. Writes numbers.json. Run: python3 -I tools/numbers.py [baseline.json]
+Needs ffmpeg. Reads script/, public/audio/, test-out/*/summary.json."""
+import json, os, sys, glob, re, subprocess, random, statistics as st
+ep = json.load(open('script/episode1.json')); gen = json.load(open('script/generic.json'))
+steps = ep['steps']
+cues = [s for s in steps if s['k'] == 'cue']; lines = [s for s in steps if s['k'] in ('line', 'flagline')]
+gags = set()
+for s in cues:
+    gags.add('M_' + s['id'])
+    for p in (s.get('wrong') or {}): gags.add('W_%s_%s' % (s['id'], p))
+for p in gen: gags.add('G_' + p)
+for s in steps:
+    if s['k'] == 'flagline': gags.add(s['id'])
+    elif s['k'] == 'line' and s.get('alt'):
+        for f in s['alt']: gags.add(s['id'] + '_' + f)
+words = sum(len(s['text'].split()) for s in steps if s['k'] == 'line')
+flags = sorted({w.get('flag') for s in cues for w in (s.get('wrong') or {}).values() if w.get('flag')})
+# --- timestamps: with vs without ElevenLabs character timing ---
+def speech_bounds(mp3):
+    """Speech start/end from the loudness envelope: 10 ms RMS frames, edges where the level crosses peak - 35 dB."""
+    import array, math
+    raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', mp3, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout
+    a = array.array('h'); a.frombytes(raw); F = 160
+    db = []
+    for i in range(0, len(a) - F, F):
+        s = sum(x * x for x in a[i:i + F]) / F; db.append(10 * math.log10(s + 1e-9))
+    pk = max(db); on = [i for i, v in enumerate(db) if v > pk - 35]
+    return on[0] * 0.01, (on[-1] + 1) * 0.01, len(a) / 16000
+STT = json.load(open('script/stt_scribe.json'))  # ElevenLabs Scribe word times, an independent ear
+rows = []
+for f in sorted(glob.glob('script/align/*.json')):
+    a = json.load(open(f)); ch = a['chars']; idx = [i for i, c in enumerate(ch) if c.strip()]
+    w = STT[a['id']]['words']
+    rows.append({'id': a['id'], 'who': a['who'], 'n': len(a['text']), 'align_end': a['end'][idx[-1]], 'true_start': w[0][1], 'true_end': w[-1][2]})
+def loo(r, f, same_voice=False):
+    o = [x for x in rows if x['id'] != r['id'] and (not same_voice or x['who'] == r['who'])]
+    return f(o)
+for r in rows:
+    # with: the timestamp end, plus a constant offset fitted on the other lines (leave-one-out)
+    b = loo(r, lambda o: sum(x['true_end'] - x['align_end'] for x in o) / len(o))
+    r['pred_with'] = r['align_end'] + b
+    # without: the strongest fair guess from text alone, given the true start: this voice's own seconds per character, fitted on its other lines
+    rate = loo(r, lambda o: sum(x['true_end'] - x['true_start'] for x in o) / sum(x['n'] for x in o), True)
+    r['pred_without'] = r['true_start'] + rate * r['n']
+    r['err_with'] = abs(r['pred_with'] - r['true_end']) * 1000; r['err_without'] = abs(r['pred_without'] - r['true_end']) * 1000
+random.seed(7); d = [r['err_without'] - r['err_with'] for r in rows]; B = []
+for _ in range(10000):
+    s = [random.choice(d) for _ in d]; B.append(sum(s) / len(s))
+B.sort()
+ts = {'what': 'where the game puts each cue mark: the end of the line before it',
+      'with': 'ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines',
+      'without': "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
+      'truth': 'end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files',
+      'n_lines': len(rows), 'mean_err_with_ms': round(st.mean(r['err_with'] for r in rows), 1), 'median_err_with_ms': round(st.median(r['err_with'] for r in rows), 1),
+      'mean_err_without_ms': round(st.mean(r['err_without'] for r in rows), 1), 'median_err_without_ms': round(st.median(r['err_without'] for r in rows), 1),
+      'mean_diff_ms': round(sum(d) / len(d), 1), 'ci95_ms': [round(B[249], 1), round(B[9749], 1)], 'resamples': 10000,
+      'share_without_beyond_perfect_window': round(sum(1 for r in rows if r['err_without'] > 60) / len(rows), 3),
+      'share_with_beyond_perfect_window': round(sum(1 for r in rows if r['err_with'] > 60) / len(rows), 3)}
+bl = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else None
+runs = {}
+for f in glob.glob('test-out/*/summary.json'):
+    s = json.load(open(f))
+    if s.get('results'):
+        g = [x.split(':')[1].split('(')[0] for x in s['results']]
+        runs[s['mode']] = {'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or [])}
+sfx = len(glob.glob('public/audio/sfx/*.mp3')); music = len(glob.glob('public/audio/music/*.mp3')); vo = len(glob.glob('public/audio/lines/*.mp3'))
+N = {'episode': {'title': ep['title'], 'series': ep['series'], 'year': ep['year'], 'source': ep['source']['url']},
+     'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'script_words': words, 'adlibs_total': len(gags),
+     'adlibs_by_kind': {'miss_covers': len(cues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': len([g for g in gags if g.startswith('F') or re.match(r'L\d+_', g)])},
+     'branch_flags': flags, 'props': 19, 'decoy_props': 6,
+     'timing_windows_ms': {'perfect': 60, 'good': 150, 'counts': 350},
+     'audio_files': {'voice_lines': vo, 'sound_effects': sfx, 'music': music, 'voices_designed': 8},
+     'elevenlabs': {'voices': 'Voice Design (text-to-voice), 8 voices', 'lines': 'Text to Speech with timestamps, eleven_multilingual_v2', 'sfx': 'Sound Effects', 'music': 'Music'},
+     'cue_timing_with_without_timestamps': ts,
+     'dead_air': ({k: bl[k] for k in ('n', 'metric', 'method', 'baseline', 'mean_method', 'mean_baseline', 'median_baseline', 'mean_diff', 'ci95', 'resamples')} if bl else None),
+     'harness_runs': runs}
+json.dump(N, open('numbers.json', 'w'), indent=1)
+json.dump(rows, open('test-out/timestamps_rows.json', 'w'), indent=1) if os.path.isdir('test-out') else None
+print(json.dumps({'ts': ts, 'adlibs': N['adlibs_total'], 'runs': runs}, indent=1))

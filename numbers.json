@@ -1,0 +1,118 @@
+{
+ "episode": {
+  "title": "At the Pine Cone Station",
+  "series": "Uncle Sam's Forest Rangers",
+  "year": 1936,
+  "source": "https://archive.org/details/CAT11087275201"
+ },
+ "cues": 24,
+ "script_lines": 66,
+ "script_words": 810,
+ "adlibs_total": 63,
+ "adlibs_by_kind": {
+  "miss_covers": 24,
+  "wrong_prop_covers": 15,
+  "stray_noise_reactions": 20,
+  "story_branches": 4
+ },
+ "branch_flags": [
+  "cow",
+  "horse",
+  "storm"
+ ],
+ "props": 19,
+ "decoy_props": 6,
+ "timing_windows_ms": {
+  "perfect": 60,
+  "good": 150,
+  "counts": 350
+ },
+ "audio_files": {
+  "voice_lines": 149,
+  "sound_effects": 27,
+  "music": 3,
+  "voices_designed": 8
+ },
+ "elevenlabs": {
+  "voices": "Voice Design (text-to-voice), 8 voices",
+  "lines": "Text to Speech with timestamps, eleven_multilingual_v2",
+  "sfx": "Sound Effects",
+  "music": "Music"
+ },
+ "cue_timing_with_without_timestamps": {
+  "what": "where the game puts each cue mark: the end of the line before it",
+  "with": "ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines",
+  "without": "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
+  "truth": "end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files",
+  "n_lines": 149,
+  "mean_err_with_ms": 33.2,
+  "median_err_with_ms": 24.4,
+  "mean_err_without_ms": 486.1,
+  "median_err_without_ms": 322.7,
+  "mean_diff_ms": 452.9,
+  "ci95_ms": [
+   336.2,
+   603.3
+  ],
+  "resamples": 10000,
+  "share_without_beyond_perfect_window": 0.866,
+  "share_with_beyond_perfect_window": 0.161
+ },
+ "dead_air": {
+  "n": 30,
+  "metric": "dead air after a missed cue, ms from miss detection to the first audible word (both sides wait the same 200 ms late window first, not counted)",
+  "method": "pre-rendered ElevenLabs ad-lib (eleven_multilingual_v2), trimmed, scheduled on the audio clock (spike: 0-sample scheduling error)",
+  "baseline": "same line generated live at the miss with ElevenLabs streaming TTS (eleven_flash_v2_5, optimize_streaming_latency=3), dead air = time to first byte from the box (Helsinki) + leading silence in the returned audio; a lower bound (no browser decode, no proxy hop, no line writing)",
+  "mean_method": 8.7,
+  "mean_baseline": 272.8,
+  "median_baseline": 217.0,
+  "mean_diff": 264.2,
+  "ci95": [
+   205.1,
+   351.4
+  ],
+  "resamples": 10000
+ },
+ "harness_runs": {
+  "wrong": {
+   "cues": 24,
+   "perfect": 0,
+   "good": 0,
+   "miss": 0,
+   "wrong": 24,
+   "adlibs_heard": 9,
+   "seconds": 428,
+   "errors": 0
+  },
+  "perfect": {
+   "cues": 24,
+   "perfect": 24,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 355,
+   "errors": 0
+  },
+  "miss": {
+   "cues": 24,
+   "perfect": 0,
+   "good": 0,
+   "miss": 24,
+   "wrong": 0,
+   "adlibs_heard": 24,
+   "seconds": 434,
+   "errors": 0
+  },
+  "human": {
+   "cues": 24,
+   "perfect": 18,
+   "good": 6,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 354,
+   "errors": 0
+  }
+ }
+}
