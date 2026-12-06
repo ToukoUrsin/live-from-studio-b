@@ -53,7 +53,7 @@ body{font-family:Georgia,'Times New Roman',serif}
 .prop.decoy{background:#d7c9a6}
 .prop kbd{font-family:'Courier New',monospace;font-weight:700;background:#2a2118;color:#efe4c8;border-radius:3px;padding:1px 6px}
 .prop.hit{transform:translateY(3px);box-shadow:none;background:#fff1c8}
-.end{position:absolute;right:4vw;top:6vh;width:min(470px,52vw);max-height:88vh;overflow:auto;background:#ece2c6;color:#1d1810;padding:18px 22px 22px;border-radius:2px;box-shadow:0 14px 50px #000;font-family:Georgia,serif;transform:rotate(1.2deg)}
+.end{z-index:3;position:absolute;right:4vw;top:6vh;width:min(470px,52vw);max-height:88vh;overflow:auto;background:#ece2c6;color:#1d1810;padding:18px 22px 22px;border-radius:2px;box-shadow:0 14px 50px #000;font-family:Georgia,serif;transform:rotate(1.2deg)}
 .mast{font-family:'Courier New',monospace;font-weight:700;letter-spacing:.25em;border-bottom:3px double #1d1810;padding-bottom:6px;display:flex;justify-content:space-between;font-size:14px}
 .mast span{letter-spacing:.05em;font-weight:400}
 .end h2{font-size:28px;line-height:1.05;margin:12px 0 6px;text-transform:uppercase;letter-spacing:-.01em}

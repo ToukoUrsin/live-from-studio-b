@@ -261,7 +261,7 @@ function EndCard({ end, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; onAg
       <p className="deck">{v.deck}</p>
       <div className="cols">
         <p><b>{v.perfect}</b> on the mark · <b>{v.good}</b> close · <b>{v.off}</b> early or late</p>
-        <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong props · <b>{end.noises}</b> stray noises</p>
+        <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong prop{v.wrong === 1 ? '' : 's'} · <b>{end.noises}</b> stray noise{end.noises === 1 ? '' : 's'}</p>
         {timed.length > 0 && <p>Mean {mean} ms off the mark</p>}
         <p className="score">Show score <b>{score}</b> of {end.results.length * 100}</p>
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
