@@ -55,7 +55,10 @@ function shadeFig(g: CanvasRenderingContext2D, who: string) {
 }
 function glowOf(src: THREE.Texture) {
   const c = src.image as HTMLCanvasElement;
-  return canvasTex(c.width, c.height, g => { g.filter = 'blur(7px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb060'; g.fillRect(0, 0, c.width, c.height); });
+  // soft edge by down- and up-scaling (ctx.filter blur drew stripes on some GPUs)
+  const s = document.createElement('canvas'); s.width = Math.max(1, c.width >> 3); s.height = Math.max(1, c.height >> 3);
+  const sg = s.getContext('2d')!; sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, 0, s.width, s.height);
+  return canvasTex(c.width, c.height, g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb060'; g.fillRect(0, 0, c.width, c.height); });
 }
 function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
   return canvasTex(256, 512, g => {
