@@ -1,0 +1,22 @@
+{
+ "voiceSpecs": {
+  "ANNOUNCER": "A 1936 American network radio announcer in his forties: rich, polished baritone, crisp mid-Atlantic diction, warm and confident, measured pace, speaking into a ribbon microphone in a studio, clean and clear.",
+  "BESS": "A 1936 American radio drama actress in her forties playing a ranger's warm, fussy, motherly wife: bright clear alto, quick and flustered, good-humoured, crisp period diction, clean studio recording.",
+  "JIM": "A 1936 American radio drama actor in his forties playing a calm, folksy forest ranger: warm steady baritone, easy western drawl, dry humour, decisive when it counts, clean studio recording.",
+  "JERRY": "A 1936 American radio drama actor in his early twenties playing an eager, excitable young assistant ranger: light tenor, fast and breathless, boyish enthusiasm, clean studio recording.",
+  "MARY": "A 1936 American radio drama actress in her early twenties playing a sweet, earnest young postmistress: soft bright soprano, a little shy, quick to worry, clean studio recording.",
+  "SHERIFF": "A 1936 American radio drama character actor in his sixties playing a gruff small-town country sheriff: gravelly bass, slow rural drawl, blustery but kind, clean studio recording.",
+  "THIEF": "A 1936 American radio drama actor playing a snarling escaped gangster: nasal tough-guy voice, fast and menacing, big-city street accent, clean studio recording.",
+  "DIRECTOR": "A 1936 radio studio director in his fifties speaking low and urgent over the talkback to his sound man: hoarse, tense, clipped, half-whisper, clean recording."
+ },
+ "sampleText": {
+  "ANNOUNCER": "Uncle Sam's Forest Rangers! Up at the Pine Cone Station, Ranger Jim Robbins and his assistant, Jerry Quick, are preparing for their campaign against forest fires.",
+  "BESS": "Oh, dear me, that telephone, right in the middle of my baking. For goodness sakes! Hello, Pine Cone Ranger Station!",
+  "JIM": "Well, look who's here. How are you, Mary? Say, how about that fire truck I was askin' you about? We need a new one bad, Bert.",
+  "JERRY": "Okay, Jim! I hope that old bus holds together. He's gainin' on us, Jim! Gee whiz, he went down like a ton of bricks!",
+  "MARY": "Hello, Mr. Robbins. Hello, Jerry. I thought I'd bring up the mail. Oh, Jerry, you frightened me so! Do be careful, both of you.",
+  "SHERIFF": "I sure am. I gotta have your help too, Jim. It's a guy escaped out of jail, and he's headin' this way. They say he's armed.",
+  "THIEF": "Get outta the way, you punks! Whaddaya think you're doin'? Keep back! Stay where you are, or I'll plug ya!",
+  "DIRECTOR": "Door! Where's my door? Come on, come on, we're on the air, kid. Stay with the script. Eyes on the page, hands on the props."
+ }
+}

@@ -1,0 +1,831 @@
+{
+ "id": "ep1",
+ "title": "At the Pine Cone Station",
+ "series": "Uncle Sam's Forest Rangers",
+ "year": 1936,
+ "source": {
+  "url": "https://archive.org/details/CAT11087275201",
+  "note": "Written by U.S. Forest Service staff (Charles E. Randall, George A. Duthie, with contributions from others) for the NBC National Farm and Home Hour; a U.S. Government work, no copyright (17 U.S.C. 105). Abridged for the game; wording lightly modernised only where the OCR was unreadable."
+ },
+ "steps": [
+  {
+   "k": "scene",
+   "id": "S1",
+   "title": "Scene 1 · The ranger station"
+  },
+  {
+   "k": "music",
+   "id": "M1",
+   "track": "theme_open"
+  },
+  {
+   "k": "line",
+   "id": "L001",
+   "who": "ANNOUNCER",
+   "text": "Uncle Sam's Forest Rangers!"
+  },
+  {
+   "k": "line",
+   "id": "L002",
+   "who": "ANNOUNCER",
+   "text": "Up at the Pine Cone Station, Ranger Jim Robbins and his assistant, Jerry Quick, are preparing for their campaign against forest fires. At the moment, they are outside checking over the fire tools. Mrs. Robbins is alone in the station..."
+  },
+  {
+   "k": "cue",
+   "id": "C01",
+   "prop": "bell",
+   "label": "PHONE RINGS",
+   "miss": {
+    "who": "BESS",
+    "text": "Was that the telephone? I could have sworn I heard it ring. Well, it'll ring again if it wants me."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L003",
+   "who": "BESS",
+   "text": "Oh, dear me, that telephone, right in the middle of my baking.",
+   "dir": "FADING IN, TALKING TO HERSELF"
+  },
+  {
+   "k": "cue",
+   "id": "C02",
+   "prop": "bell",
+   "label": "PHONE RINGS",
+   "miss": {
+    "who": "BESS",
+    "text": "There, it's ringing, I just know it is. My ears are full of flour."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L004",
+   "who": "BESS",
+   "text": "For goodness sakes!"
+  },
+  {
+   "k": "cue",
+   "id": "C03",
+   "prop": "phone",
+   "label": "CLICK OF RECEIVER HOOK",
+   "miss": {
+    "who": "BESS",
+    "text": "I've got the receiver right here in my hand. It just didn't make a sound."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L005",
+   "who": "BESS",
+   "text": "Hello, Pine Cone Ranger Station! Yes. Oh, Mr. Ellsworth! Oh, fine, thank you. No, they're outside checking the fire tools, I think. If you'll wait just a minute, I'll call Jim. Oh, Jim!"
+  },
+  {
+   "k": "cue",
+   "id": "C04",
+   "prop": "door_slam",
+   "label": "DOOR SLAMS OFF MIKE",
+   "miss": {
+    "who": "JIM",
+    "text": "Now don't jump, Bess. I come in quiet as a church mouse. Didn't even let the door bang."
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JIM",
+     "text": "Sorry, Bess. I brought the cow in with me. She was lonesome.",
+     "flag": "cow"
+    },
+    "coconuts": {
+     "who": "JIM",
+     "text": "Whoa there, whoa. I rode the horse right in, Bess. Saves time.",
+     "flag": "horse"
+    },
+    "thunder": {
+     "who": "JIM",
+     "text": "Whew! That's some storm blowin' up out there, Bess.",
+     "flag": "storm"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L006",
+   "who": "BESS",
+   "text": "Here he is now, Mr. Ellsworth. Just a minute.",
+   "dir": "TO PHONE"
+  },
+  {
+   "k": "line",
+   "id": "L007",
+   "who": "JIM",
+   "text": "That Bert?",
+   "dir": "OFF MIKE"
+  },
+  {
+   "k": "line",
+   "id": "L008",
+   "who": "BESS",
+   "text": "Yes, he wants to talk to you."
+  },
+  {
+   "k": "line",
+   "id": "L009",
+   "who": "JIM",
+   "text": "Wonder what 'tis. Hello, Bert. Fine as frog's hair, how's yourself? Say, how about that fire truck I was askin' you about? We need a new one bad, Bert. That old rattletrap we have now oughta been turned out to grass long ago. All right, Bert. Do your best. So long.",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "cue",
+   "id": "C05",
+   "prop": "phone",
+   "label": "CLICK OF PHONE RECEIVER",
+   "miss": {
+    "who": "JIM",
+    "text": "I'll just hang this up real gentle, so's not to wake the cat."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L010",
+   "who": "JERRY",
+   "text": "Say, Jim, what did the Supervisor say about a new fire truck?"
+  },
+  {
+   "k": "line",
+   "id": "L011",
+   "who": "JIM",
+   "text": "Well, Bert says he'll do what he can. Trucks are pretty expensive."
+  },
+  {
+   "k": "line",
+   "id": "L012",
+   "who": "JERRY",
+   "text": "But how do they expect us to put out fires if we don't have the equipment?",
+   "dir": "ANGRILY"
+  },
+  {
+   "k": "line",
+   "id": "L013",
+   "who": "JIM",
+   "text": "Oh, we'll get a new truck someday."
+  },
+  {
+   "k": "cue",
+   "id": "C06",
+   "prop": "door_slam",
+   "label": "DOOR SLAMS",
+   "miss": {
+    "who": "JIM",
+    "text": "Why, Mary, you came in so quiet I never heard the door."
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JIM",
+     "text": "Well, look who's here. Mary, and the cow, too.",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L014",
+   "who": "JIM",
+   "text": "Well, look who's here. How are you, Mary?"
+  },
+  {
+   "k": "line",
+   "id": "L015",
+   "who": "MARY",
+   "text": "Hello, Mr. Robbins. Hello, Jerry. I thought I'd bring up the mail.",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "L016",
+   "who": "BESS",
+   "text": "Oh, Mary, I didn't see you, my dear. Two lovely pans of rolls, just burnt to a cinder!",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "L017",
+   "who": "JIM",
+   "text": "Maybe we oughta put up a fire tower out in the kitchen, Jerry, and post a lookout to keep Bess from burnin' the rolls.",
+   "dir": "LAUGHING"
+  },
+  {
+   "k": "line",
+   "id": "L018",
+   "who": "BESS",
+   "text": "I don't see what's so funny about it. You won't get any rolls, that's all. Just you take warning, Mary, that's the sort of thing I..."
+  },
+  {
+   "k": "cue",
+   "id": "C07",
+   "prop": "knock",
+   "label": "KNOCK ON DOOR",
+   "miss": {
+    "who": "BESS",
+    "text": "Jim, I think somebody's knocking. Either that, or the woodpecker's back."
+   },
+   "wrong": {
+    "thunder": {
+     "who": "BESS",
+     "text": "My, listen to that thunder. And somebody at the door, too, Jim.",
+     "flag": "storm"
+    },
+    "cowbell": {
+     "who": "BESS",
+     "text": "Jim, that cow is at the door again.",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L019",
+   "who": "BESS",
+   "text": "There's somebody at the door, Jim."
+  },
+  {
+   "k": "line",
+   "id": "L020",
+   "who": "JIM",
+   "text": "All right, Bess. Come in!",
+   "dir": "CALLS"
+  },
+  {
+   "k": "cue",
+   "id": "C08",
+   "prop": "door_open",
+   "label": "DOOR OPENS",
+   "miss": {
+    "who": "JIM",
+    "text": "Door's stuck again. Come on in around it, Sheriff."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L021",
+   "who": "JIM",
+   "text": "Hello, Sheriff. Lookin' for somebody, are you?"
+  },
+  {
+   "k": "flagline",
+   "id": "F01",
+   "flag": "cow",
+   "who": "SHERIFF",
+   "text": "Jim, is that a cow in your kitchen? Never mind. Never mind."
+  },
+  {
+   "k": "line",
+   "id": "L022",
+   "who": "SHERIFF",
+   "text": "I sure am. I gotta have your help too, Jim. It's a guy escaped out of jail. I just got a call from Willow Glen that he's stole a car and headin' this way. Black sedan, one man driving. They say he's armed."
+  },
+  {
+   "k": "line",
+   "id": "L023",
+   "who": "JIM",
+   "text": "Heading up Winding Creek road, eh?"
+  },
+  {
+   "k": "line",
+   "id": "L024",
+   "who": "SHERIFF",
+   "text": "Yeah. He'll be comin' by here any minute."
+  },
+  {
+   "k": "line",
+   "id": "L025",
+   "who": "BESS",
+   "text": "Jim, do you have to get into this?"
+  },
+  {
+   "k": "line",
+   "id": "L026",
+   "who": "JIM",
+   "text": "We oughta help Jake out, Bess. I've got it! Jerry! Go out and get the fire truck warmed up. We'll wanta get all the speed out of her there is.",
+   "dir": "SHARPLY"
+  },
+  {
+   "k": "line",
+   "id": "L027",
+   "who": "JERRY",
+   "text": "Okay, Jim. I hope that old bus holds together.",
+   "dir": "FADING"
+  },
+  {
+   "k": "cue",
+   "id": "C09",
+   "prop": "door_open",
+   "label": "DOOR OPENS AND CLOSES",
+   "miss": {
+    "who": "JIM",
+    "text": "Jerry left the door wide open again. Born in a barn, that boy."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L028",
+   "who": "BESS",
+   "text": "Jim, I'm afraid."
+  },
+  {
+   "k": "line",
+   "id": "L029",
+   "who": "JIM",
+   "text": "There's nothin' to be afraid of, Bess. You and Mary stick right here."
+  },
+  {
+   "k": "cue",
+   "id": "C10",
+   "prop": "motor",
+   "label": "MOTOR IN DISTANCE WARMING UP",
+   "miss": {
+    "who": "JIM",
+    "text": "Jerry's out there crankin' that truck. Don't sound like she wants to go."
+   },
+   "wrong": {
+    "coconuts": {
+     "who": "JIM",
+     "text": "Jerry's out there warmin' up the truck. Sounds more like a horse, though.",
+     "flag": "horse"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L030",
+   "who": "JIM",
+   "text": "Jerry's got the truck going."
+  },
+  {
+   "k": "line",
+   "id": "L031",
+   "who": "MARY",
+   "text": "Jerry gets so excited. I'm afraid, too."
+  },
+  {
+   "k": "line",
+   "id": "L032",
+   "who": "JIM",
+   "text": "Don't you worry, Mary. That boy can take care of himself. Come on, Jake, let's go.",
+   "dir": "FADING"
+  },
+  {
+   "k": "cue",
+   "id": "C11",
+   "prop": "door_slam",
+   "label": "DOOR CLOSES",
+   "miss": {
+    "who": "JIM",
+    "text": "Leave the door, Jake. No time."
+   }
+  },
+  {
+   "k": "music",
+   "id": "M2",
+   "track": "transition",
+   "stopBeds": true
+  },
+  {
+   "k": "scene",
+   "id": "S2",
+   "title": "Scene 2 · The old fire truck"
+  },
+  {
+   "k": "cue",
+   "id": "C12",
+   "prop": "motor",
+   "label": "MOTOR RUNNING",
+   "miss": {
+    "who": "JIM",
+    "text": "Mighty quiet engine on this old bus today, Jerry."
+   },
+   "wrong": {
+    "coconuts": {
+     "who": "JERRY",
+     "text": "She's runnin' like a horse today, Jim! Clip-clop!",
+     "flag": "horse"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L033",
+   "who": "JIM",
+   "text": "How's she runnin', Jerry?",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "L034",
+   "who": "JERRY",
+   "text": "Pretty fair, Jim. Sure needs new rings, though."
+  },
+  {
+   "k": "line",
+   "id": "L035",
+   "who": "JIM",
+   "text": "Sounds like a boiler factory. When you see him comin', we'll head out into the road as if we were goin' to a fire, see?"
+  },
+  {
+   "k": "flagline",
+   "id": "F02",
+   "flag": "storm",
+   "who": "JERRY",
+   "text": "In this rain, Jim? I can't hardly see the road!"
+  },
+  {
+   "k": "line",
+   "id": "L036",
+   "who": "SHERIFF",
+   "text": "There he is! Look at him come!",
+   "dir": "OFF MIKE"
+  },
+  {
+   "k": "line",
+   "id": "L037",
+   "who": "JERRY",
+   "text": "He's sure rippin' up the road. Look at the dust fly!"
+  },
+  {
+   "k": "line",
+   "id": "L038",
+   "who": "JIM",
+   "text": "Ease her out to the road, Jerry. Get in just ahead of him."
+  },
+  {
+   "k": "cue",
+   "id": "C13",
+   "prop": "gears",
+   "label": "GEARS SHIFTING",
+   "miss": {
+    "who": "JERRY",
+    "text": "She won't go into gear, Jim! Hold on, I'll try her again!"
+   }
+  },
+  {
+   "k": "line",
+   "id": "L039",
+   "who": "JIM",
+   "text": "All right! Give 'er the gun!",
+   "dir": "SHOUTING"
+  },
+  {
+   "k": "cue",
+   "id": "C14",
+   "prop": "motor_up",
+   "label": "MOTOR UP TO ROAR",
+   "miss": {
+    "who": "JIM",
+    "text": "Give 'er the gun, I said! Is your foot even on the pedal?"
+   }
+  },
+  {
+   "k": "line",
+   "id": "L040",
+   "who": "JIM",
+   "text": "Start your siren!",
+   "dir": "SHOUTING"
+  },
+  {
+   "k": "cue",
+   "id": "C15",
+   "prop": "siren",
+   "label": "SIREN UP",
+   "miss": {
+    "who": "JIM",
+    "text": "Siren's busted. Holler, Jerry! Holler like a siren!"
+   },
+   "wrong": {
+    "bird": {
+     "who": "JIM",
+     "text": "That's the siren? Sounds like a canary with the croup!"
+    },
+    "cowbell": {
+     "who": "JERRY",
+     "text": "Siren's busted, Jim! All I got is this cow bell!",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L041",
+   "who": "JIM",
+   "text": "Let 'er out, Jerry! Hang on, Jake!"
+  },
+  {
+   "k": "line",
+   "id": "L042",
+   "who": "JERRY",
+   "text": "He's gainin' on us, Jim!"
+  },
+  {
+   "k": "line",
+   "id": "L043",
+   "who": "JIM",
+   "text": "Keep in the middle of the road!"
+  },
+  {
+   "k": "cue",
+   "id": "C16",
+   "prop": "horn",
+   "label": "AUTO HORN",
+   "miss": {
+    "who": "JERRY",
+    "text": "Horn's dead! Get outta the road, you!"
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JERRY",
+     "text": "Outta the road, you! Moo-ve!",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L044",
+   "who": "JERRY",
+   "text": "He's tryin' to get by!"
+  },
+  {
+   "k": "cue",
+   "id": "C17",
+   "prop": "horn",
+   "label": "AUTO HORN",
+   "miss": {
+    "who": "JERRY",
+    "text": "Beep, beep! That's the best I can do, Jim!"
+   }
+  },
+  {
+   "k": "line",
+   "id": "L045",
+   "who": "JIM",
+   "text": "Head for the right side of the bridge. Now swing 'er 'round in the road and block the other side of the bridge, Jerry!"
+  },
+  {
+   "k": "cue",
+   "id": "C18",
+   "prop": "horn",
+   "label": "AUTO HORN INSISTENT",
+   "miss": {
+    "who": "JERRY",
+    "text": "I'm leanin' on the horn and nothin's comin' out!"
+   }
+  },
+  {
+   "k": "line",
+   "id": "L046",
+   "who": "JERRY",
+   "text": "Hang on, you fellas!"
+  },
+  {
+   "k": "cue",
+   "id": "C19",
+   "prop": "squeal",
+   "label": "SCREECH OF BRAKES",
+   "miss": {
+    "who": "JERRY",
+    "text": "Hang on, fellas! Brakes are mighty quiet today!"
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JERRY",
+     "text": "Whoa! There's a cow on the bridge!",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "cue",
+   "id": "C20",
+   "prop": "motor_stop",
+   "label": "MOTOR AND SIREN SLOWING",
+   "miss": {
+    "who": "JIM",
+    "text": "Easy, Jerry. You can shut her off now. Jerry? Shut her off."
+   }
+  },
+  {
+   "k": "scene",
+   "id": "S3",
+   "title": "Scene 3 · The little bridge"
+  },
+  {
+   "k": "line",
+   "id": "L047",
+   "who": "THIEF",
+   "text": "Get outta the way, you punks! Whaddaya think you're doin'?",
+   "dir": "OFF MIKE, SHOUTING"
+  },
+  {
+   "k": "line",
+   "id": "L048",
+   "who": "JIM",
+   "text": "Goin' some place, mister?",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "L049",
+   "who": "THIEF",
+   "text": "Keep back! Stay where you are! I'll plug ya!",
+   "dir": "SHARPLY"
+  },
+  {
+   "k": "line",
+   "id": "L050",
+   "who": "JERRY",
+   "text": "Look out! He's got a gun!"
+  },
+  {
+   "k": "line",
+   "id": "L051",
+   "who": "JIM",
+   "text": "Put down that gun!"
+  },
+  {
+   "k": "cue",
+   "id": "C21",
+   "prop": "punch",
+   "label": "CRACK OF FIST ON JAW",
+   "miss": {
+    "who": "JERRY",
+    "text": "Did you see that? Jim knocked him cold without a sound!"
+   },
+   "wrong": {
+    "thunder": {
+     "who": "JERRY",
+     "text": "Gee whiz, Jim, you hit him so hard it thundered!",
+     "flag": "storm"
+    },
+    "bird": {
+     "who": "SHERIFF",
+     "text": "He went down tweetin' like a little bird."
+    }
+   }
+  },
+  {
+   "k": "cue",
+   "id": "C22",
+   "prop": "gunshot",
+   "label": "PISTOL SHOT",
+   "miss": {
+    "who": "SHERIFF",
+    "text": "His gun jammed! Lucky for you, Jerry."
+   }
+  },
+  {
+   "k": "line",
+   "id": "L052",
+   "who": "SHERIFF",
+   "text": "Did he getcha, Jerry?"
+  },
+  {
+   "k": "line",
+   "id": "L053",
+   "who": "JERRY",
+   "text": "Never touched me! Gee whiz, he went down like a ton of bricks."
+  },
+  {
+   "k": "line",
+   "id": "L054",
+   "who": "SHERIFF",
+   "text": "You sure smacked him just in time, Jim."
+  },
+  {
+   "k": "line",
+   "id": "L055",
+   "who": "JIM",
+   "text": "Sheriff, take him over to the truck and tie him up before he comes to."
+  },
+  {
+   "k": "cue",
+   "id": "C23",
+   "prop": "motor",
+   "label": "MOTOR UP AND FADE INTO TRANSITION",
+   "miss": {
+    "who": "JIM",
+    "text": "Let's get him back to town. Start her up, Jerry."
+   }
+  },
+  {
+   "k": "music",
+   "id": "M3",
+   "track": "transition",
+   "stopBeds": false
+  },
+  {
+   "k": "scene",
+   "id": "S4",
+   "title": "Scene 4 · Back at the station"
+  },
+  {
+   "k": "cue",
+   "id": "C24",
+   "prop": "motor_stop",
+   "label": "MOTOR SLOWS DOWN AND STOPS",
+   "miss": {
+    "who": "JIM",
+    "text": "Well, here we are. Engine's off, I think."
+   },
+   "wrong": {
+    "horn": {
+     "who": "JIM",
+     "text": "Here we are, boys. Jerry, quit leanin' on that horn."
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "L056",
+   "who": "JIM",
+   "text": "Here we are, boys.",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "L057",
+   "who": "BESS",
+   "text": "Jim, are you all right?",
+   "dir": "FADING IN FAST"
+  },
+  {
+   "k": "line",
+   "id": "L058",
+   "who": "MARY",
+   "text": "Where's Jerry? He's not...",
+   "dir": "FADING IN FAST"
+  },
+  {
+   "k": "line",
+   "id": "L059",
+   "who": "JERRY",
+   "text": "Here I am, Mary! What's the matter? If it hadn't been for Jim, I might've been ventilated by a forty-five!",
+   "dir": "LAUGHING"
+  },
+  {
+   "k": "line",
+   "id": "L060",
+   "who": "BESS",
+   "text": "Jim Robbins, are you hurt? Good heavens, look at that hand! You come in the house this instant."
+  },
+  {
+   "k": "flagline",
+   "id": "F03",
+   "flag": "horse",
+   "who": "BESS",
+   "text": "And put that horse back in the barn where it belongs!"
+  },
+  {
+   "k": "line",
+   "id": "L061",
+   "who": "JIM",
+   "text": "Say, Jerry, it looks like there's a lot of life in that old fire truck yet, don't it? Maybe we don't need a new one.",
+   "dir": "CHUCKLES"
+  },
+  {
+   "k": "line",
+   "id": "L062",
+   "who": "JERRY",
+   "text": "Maybe not, Jim. The old crate looks good for another ten years."
+  },
+  {
+   "k": "line",
+   "id": "L063",
+   "who": "JERRY",
+   "text": "Mary, do you know you've had your arms around my neck for the last three minutes?"
+  },
+  {
+   "k": "line",
+   "id": "L064",
+   "who": "MARY",
+   "text": "Oh! And all these people... But I was so excited!",
+   "dir": "EMBARRASSED"
+  },
+  {
+   "k": "line",
+   "id": "L065",
+   "who": "JERRY",
+   "text": "I wish more guys would steal cars and come up this way.",
+   "alt": {
+    "cow": "I wish more cows would come up this way."
+   }
+  },
+  {
+   "k": "music",
+   "id": "M4",
+   "track": "theme_close"
+  },
+  {
+   "k": "line",
+   "id": "L066",
+   "who": "ANNOUNCER",
+   "text": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service."
+  }
+ ]
+}
