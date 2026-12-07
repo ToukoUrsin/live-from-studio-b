@@ -12,6 +12,73 @@
  "steps": [
   {
    "k": "scene",
+   "id": "KR0",
+   "title": "Rehearsal · thirty seconds to air",
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "KRL1",
+   "who": "DIRECTOR",
+   "text": "Thirty seconds to air. Give me a knock on the door.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "KR01",
+   "prop": "knock",
+   "label": "KNOCK ON DOOR (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The knock, kid. On the air you get one shot."
+   }
+  },
+  {
+   "k": "line",
+   "id": "KRL2",
+   "who": "DIRECTOR",
+   "text": "Now the horses.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "KR02",
+   "prop": "coconuts",
+   "label": "HORSES HOOFS (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The coconuts, kid. Those are our horses."
+   }
+  },
+  {
+   "k": "line",
+   "id": "KRL3",
+   "who": "DIRECTOR",
+   "text": "And a car door.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "KR03",
+   "prop": "door_slam",
+   "label": "CAR DOOR SHUTS (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The slam board, kid. Never mind, we're out of time."
+   }
+  },
+  {
+   "k": "line",
+   "id": "KRL4",
+   "who": "DIRECTOR",
+   "text": "Quiet, everybody. Stand by. We're on the air.",
+   "pre": true
+  },
+  {
+   "k": "scene",
    "id": "K1",
    "title": "Scene 1 · The ranger station"
   },
@@ -431,6 +498,18 @@
    }
   },
   {
+   "k": "cue",
+   "id": "KB01",
+   "prop": "thunder",
+   "label": "THUNDER (THE STORM IS BACK)",
+   "flag": "storm",
+   "miss": {
+    "who": "JERRY",
+    "text": "Clouds are pilin' up, Jim, but no thunder yet. Dolly's glad.",
+    "skip": 1
+   }
+  },
+  {
    "k": "flagline",
    "id": "KF01",
    "flag": "storm",
@@ -560,6 +639,18 @@
    "text": "Ow! That's enough!"
   },
   {
+   "k": "cue",
+   "id": "KB02",
+   "prop": "cowbell",
+   "label": "COW BELL (THE COW IS BACK)",
+   "flag": "cow",
+   "miss": {
+    "who": "KYGER",
+    "text": "At least that cow has stopped following me.",
+    "skip": 1
+   }
+  },
+  {
    "k": "flagline",
    "id": "KF02",
    "flag": "cow",
@@ -661,6 +752,18 @@
    "miss": {
     "who": "JERRY",
     "text": "Come on, give it some gas! Here we go!"
+   }
+  },
+  {
+   "k": "cue",
+   "id": "KB03",
+   "prop": "coconuts",
+   "label": "HOOFBEATS (THE CAR IS A HORSE NOW)",
+   "flag": "horse",
+   "miss": {
+    "who": "JIM",
+    "text": "Quiet as a sleepin' horse, that car. Go easy, Jerry.",
+    "skip": 1
    }
   },
   {

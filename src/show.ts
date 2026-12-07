@@ -9,10 +9,11 @@ import ALIGN from './data/align.json';
 export type Who = 'ANNOUNCER' | 'BESS' | 'JIM' | 'JERRY' | 'MARY' | 'SHERIFF' | 'THIEF' | 'DIRECTOR' | 'KYGER' | 'TOM';
 type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
-  | { k: 'scene'; id: string; title: string }
+  | { k: 'scene'; id: string; title: string; pre?: boolean }
   | { k: 'music'; id: string; track: string; stopBeds?: boolean; under?: number }
-  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string> }
-  | { k: 'cue'; id: string; prop: Action; label: string; miss: Said; wrong?: Record<string, Said> };
+  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string>; pre?: boolean }
+  /** pre: the director's rehearsal before the show (not scored); flag: a cue that is in the show only once that story branch is on */
+  | { k: 'cue'; id: string; prop: Action; label: string; miss: Said; wrong?: Record<string, Said>; pre?: boolean; flag?: string };
 export type Episode = { id: string; title: string; series: string; year: number; aired?: string; source: { url: string; note: string; broadcast?: string }; steps: Step[] };
 export const EPISODES = [EP1, EP2] as unknown as Episode[];
 export const EPISODE = EPISODES[0];
@@ -22,13 +23,14 @@ const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; e: numbe
 // early: a press this far before the mark still counts (as early), so a press as the line ends is never a miss
 export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35, early: 0.5 };
 export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'miss' | 'wrong';
-export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string }
+export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string; pre?: boolean }
 export type ShowEvent =
   | { t: 'scene'; id: string; title: string }
   | { t: 'music'; track: string }
   | { t: 'skip'; id: string }
   | { t: 'line'; id: string; row?: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction' }
-  | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action }
+  | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action; pre?: boolean; branch?: boolean }
+  | { t: 'onair' }
   | { t: 'result'; r: CueResult }
   | { t: 'sound'; action: Action; at: number; scripted: boolean }
   | { t: 'cut'; id: string; at: number }
@@ -37,7 +39,7 @@ export type ShowEvent =
 /** Every ad-lib an episode can produce: miss covers, wrong-prop covers, generic reactions, flag lines and alt lines. */
 export function gagsOf(ep: Episode): string[] {
   const g = new Set<string>();
-  for (const s of ep.steps) if (s.k === 'cue') { g.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) g.add('W_' + s.id + '_' + p); }
+  for (const s of ep.steps) if (s.k === 'cue' && !s.pre) { g.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) g.add('W_' + s.id + '_' + p); }
   for (const p of Object.keys(GENERIC)) g.add('G_' + p);
   for (const s of ep.steps) if (s.k === 'flagline') g.add(s.id); else if (s.k === 'line' && s.alt) for (const f of Object.keys(s.alt)) g.add(s.id + '_' + f);
   return [...g];
@@ -55,6 +57,8 @@ function lineIds(ep: Episode): string[] {
 
 // BEAT: a cue's mark sits this long after the speech of the line before it ends (end from the ElevenLabs timestamps)
 const GAP_SAME = 0.18, GAP_OTHER = 0.32, BEAT = 0.12, LOOKAHEAD = 0.45;
+/** Props that do the same job: a door cue takes either door, a motor cue either motor control (unless the script has a cover for that prop on that cue). */
+const FAMILY: Partial<Record<Action, string>> = { door_open: 'door', door_slam: 'door', motor: 'motor', motor_up: 'motor' };
 
 export class Show {
   a: AudioEngine;
@@ -81,7 +85,10 @@ export class Show {
   private shift = 0;
   private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; words: [number, number, number, number][]; off: number; ref?: number; toCue?: boolean } = null;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
-  constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE) { this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
+  /** play the director's rehearsal before the show */
+  rehearse: boolean;
+  private inPre = false;
+  constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE, opts: { rehearse?: boolean } = {}) { this.rehearse = opts.rehearse ?? false; this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
 
   static audioKeys(ep: Episode = EPISODE): [string, string][] {
     const k: [string, string][] = [];
@@ -111,10 +118,15 @@ export class Show {
     const expect = this.pending?.step.prop;
     if (act === 'motor') {
       const on = this.a.hasBed('motor');
-      if (expect === 'motor_stop' || (on && expect !== 'motor')) { real = 'motor_stop'; sfx = 'motor_stop'; this.a.stopBed('motor', 1.4); }
+      if (expect === 'motor_stop' || (on && expect !== 'motor' && expect !== 'motor_up')) { real = 'motor_stop'; sfx = 'motor_stop'; this.a.stopBed('motor', 1.4); }
+      else if (on && expect === 'motor_up') { this.a.bedGain('motor', 1.0, 0.8); real = 'motor_up'; sfx = ''; } // the motor control rides it up too
       else if (on) { this.a.bedGain('motor', 0.8, 0.3); sfx = ''; } // the cue wants the motor and it is already running: keep it going
       else { this.a.bed('motor', this.scene === 'S1' ? 'sfx:motor' : 'sfx:motor_run', this.scene === 'S1' ? 0.45 : 0.6, 0.25); sfx = ''; }
-    } else if (act === 'motor_up') { this.a.bedGain('motor', 1.0, 0.8); }
+    } else if (act === 'motor_up') {
+      // the volume control on a cue that starts the motor starts it, loud
+      if (expect === 'motor' && !this.a.hasBed('motor')) { this.a.bed('motor', this.scene === 'S1' ? 'sfx:motor' : 'sfx:motor_run', this.scene === 'S1' ? 0.45 : 0.6, 0.25); this.a.bedGain('motor', 1.0, 0.8); real = 'motor'; sfx = ''; }
+      else this.a.bedGain('motor', 1.0, 0.8);
+    }
     else if (act === 'phone') { sfx = this.offHook ? 'hangup' : 'phone'; this.offHook = !this.offHook; }
     else if (act === 'horn' && this.pending?.step.label.includes('INSISTENT')) sfx = 'horn_long';
     if (sfx) this.a.play('sfx:' + sfx, at, { gain: 0.9 });
@@ -133,7 +145,8 @@ export class Show {
     const p = this.pending;
     if (p && pt >= p.open && pt <= p.close + 0.02) {
       this.on({ t: 'sound', action: real, at: now, scripted: true });
-      p.resolve({ kind: real === p.step.prop ? 'hit' : 'wrong', at: pt, act: real });
+      const same = real === p.step.prop || (!!FAMILY[real] && FAMILY[real] === FAMILY[p.step.prop] && !p.step.wrong?.[real]);
+      p.resolve({ kind: same ? 'hit' : 'wrong', at: pt, act: real });
       return;
     }
     this.noises++;
@@ -141,7 +154,7 @@ export class Show {
     // an unscripted noise: somebody on mike reacts after the current line, now and then
     const key = String(real === 'motor_stop' ? 'motor_stop' : real);
     // each prop's reaction is heard once a show: the cast stops remarking on a noise it has already remarked on
-    if (!p && now - this.lastReaction > 7 && GENERIC[key] && !this.gags.has('G_' + key)) {
+    if (!p && !this.inPre && now - this.lastReaction > 7 && GENERIC[key] && !this.gags.has('G_' + key)) {
       const who: Who = this.jimHere ? 'JIM' : 'BESS';
       this.reaction = { who, id: 'G_' + key + '_' + who, text: GENERIC[key][who] };
       this.lastReaction = now;
@@ -190,6 +203,13 @@ export class Show {
   }
   hurried = 0;
 
+  /** a step that is in tonight's show: rehearsal only when rehearsing, branch lines and cues only once their story flag is on */
+  private live(s: Step) {
+    if ((s as { pre?: boolean }).pre && !this.rehearse) return false;
+    if ((s.k === 'flagline' || s.k === 'cue') && s.flag && !this.flags.has(s.flag)) return false;
+    return true;
+  }
+
   async run() {
     const a = this.a;
     let t = a.now + 0.4;
@@ -197,6 +217,12 @@ export class Show {
     const steps = this.ep.steps;
     for (let i = 0; i < steps.length && !this.stopped; i++) {
       const s = steps[i];
+      if (!this.live(s)) continue;
+      if ((s as { pre?: boolean }).pre) this.inPre = true;
+      else if (this.inPre) {
+        // the rehearsal is over: a clean table, and the ON AIR light goes on
+        this.inPre = false; a.stopAllBeds(); this.offHook = false; this.noises = 0; this.lastWho = null; this.on({ t: 'onair' });
+      }
       this.waiting = s.k === 'line' || s.k === 'flagline' ? 'line' : 'other';
       if (s.k === 'scene') { await this.until(t - 0.2); t += this.shift; this.shift = 0; this.scene = s.id; this.on({ t: 'scene', id: s.id, title: s.title }); continue; }
       if (s.k === 'music') {
@@ -224,7 +250,6 @@ export class Show {
         t = said.end + GAP_OTHER;
       }
       if (s.k === 'line' || s.k === 'flagline') {
-        if (s.k === 'flagline' && !this.flags.has(s.flag!)) continue;
         if (this.skipLines > 0) { this.skipLines--; this.on({ t: 'skip', id: s.id }); continue; }
         let id = s.id, text = s.text;
         if (s.k === 'line' && s.alt) for (const [f, tx] of Object.entries(s.alt)) if (this.flags.has(f)) { id = s.id + '_' + f; text = tx; this.gags.add(id); }
@@ -233,7 +258,7 @@ export class Show {
         if (this.reaction) { i--; continue; } // a noise came in while waiting: the reaction goes first
         const at = t;
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
-        const nx = steps.slice(i + 1).find(x => x.k !== 'scene');
+        const nx = steps.slice(i + 1).find(x => x.k !== 'scene' && this.live(x));
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
         if (this.curLine && this.curLine.id === id) { this.curLine.toCue = !!nx && nx.k === 'cue'; this.curLine.ref = this.curLine.toCue ? said.spoken : said.end; }
         continue;
@@ -259,7 +284,7 @@ export class Show {
     const missAt = close + 0.05;
     const al = AL[missId];
     const mp = a.play('line:' + missId, missAt, { offset: al.t0, dur: al.t1 - al.t0 });
-    this.on({ t: 'cue', id: step.id, label: step.label, mark, open, close, expect: step.prop });
+    this.on({ t: 'cue', id: step.id, label: step.label, mark, open, close, expect: step.prop, pre: step.pre, branch: !!step.flag });
     const r = await new Promise<{ kind: 'hit' | 'wrong' | 'miss'; at: number; act?: Action }>(resolve => {
       // presses are taken from a quarter second before the window opens (graded early), so a press as the cue lights is never a stray noise
       this.pending = { step, mark, open: open - 0.25, close, missSrc: mp?.src ?? null, resolve };
@@ -270,12 +295,13 @@ export class Show {
       tick();
     });
     this.pending = null;
-    if (step.id === 'C04' || this.scene !== 'S1') this.jimHere = true;
+    if (!step.pre && (step.id === 'C04' || this.scene !== 'S1')) this.jimHere = true;
+    // rehearsal results are shown but never scored or counted
+    const post = (res: CueResult) => { if (step.pre) res.pre = true; else this.results.push(res); this.on({ t: 'result', r: res }); };
     if (r.kind === 'miss') {
-      this.results.push({ id: step.id, label: step.label, expect: step.prop, grade: 'miss', gag: missId });
-      this.gags.add(missId);
+      if (!step.pre) this.gags.add(missId);
       this.on({ t: 'line', id: missId, audio: 'line:' + missId, who: step.miss.who, text: step.miss.text, at: mp?.at ?? missAt, dur: al.t1 - al.t0, words: al.w, kind: 'adlib' });
-      this.on({ t: 'result', r: this.results.at(-1)! });
+      post({ id: step.id, label: step.label, expect: step.prop, grade: 'miss', gag: step.pre ? undefined : missId });
       this.lastWho = step.miss.who;
       this.skipLines = step.miss.skip ?? 0;
       return (mp?.at ?? missAt) + (al.t1 - al.t0) + GAP_OTHER;
@@ -285,8 +311,7 @@ export class Show {
     if (r.kind === 'hit') {
       const ad = Math.abs(d);
       const grade: Grade = ad <= WIN.perfect ? 'perfect' : ad <= WIN.good ? 'good' : d < 0 ? 'early' : 'late';
-      const res: CueResult = { id: step.id, label: step.label, expect: step.prop, got: r.act, grade, dms: Math.round(d * 1000) };
-      this.results.push(res); this.on({ t: 'result', r: res });
+      post({ id: step.id, label: step.label, expect: step.prop, got: r.act, grade, dms: Math.round(d * 1000) });
       const hold = HOLD[step.prop === 'motor' ? (this.scene === 'S1' ? 'motor' : 'motor_run') : step.prop] ?? 0.6;
       return a.now + hold;
     }
@@ -294,14 +319,14 @@ export class Show {
     const act = r.act!;
     const sp = step.wrong?.[act];
     let id: string, who: Who, text: string;
-    if (sp) { id = 'W_' + step.id + '_' + act; who = sp.who; text = sp.text; if (sp.flag) this.flags.add(sp.flag); this.skipLines = sp.skip ?? 0; }
+    if (step.pre) { id = missId; who = step.miss.who; text = step.miss.text; } // the director names the right prop
+    else if (sp) { id = 'W_' + step.id + '_' + act; who = sp.who; text = sp.text; if (sp.flag) this.flags.add(sp.flag); this.skipLines = sp.skip ?? 0; }
     else if (this.gags.has('G_' + act) && !this.gags.has(missId)) { id = missId; who = step.miss.who; text = step.miss.text; this.skipLines = step.miss.skip ?? 0; }
     else { who = this.jimHere ? 'JIM' : 'BESS'; const key = act; id = 'G_' + key + '_' + who; text = GENERIC[key]?.[who] ?? ''; }
     // the generic reaction to a prop is heard once a show; after that the actor covers the cue with its own line
     const gag = sp || id === missId ? id : 'G_' + act;
-    this.gags.add(gag);
-    const res: CueResult = { id: step.id, label: step.label, expect: step.prop, got: act, grade: 'wrong', dms: Math.round(d * 1000), gag };
-    this.results.push(res); this.on({ t: 'result', r: res });
+    if (!step.pre) this.gags.add(gag);
+    post({ id: step.id, label: step.label, expect: step.prop, got: act, grade: 'wrong', dms: Math.round(d * 1000), gag: step.pre ? undefined : gag });
     const said = this.say(id, who, text, a.now + (HOLD[act] ?? 0.8), 'adlib');
     return said.end + GAP_OTHER;
   }

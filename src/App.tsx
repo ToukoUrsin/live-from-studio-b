@@ -8,9 +8,12 @@ import './app.css';
 
 type Row = { cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
-function scriptRows(ep: Episode): Row[] {
+function scriptRows(ep: Episode, rehearse = true): Row[] {
   const rows: Row[] = [];
   for (const s of ep.steps) {
+    // the rehearsal shows only when it is played; a branch cue joins the script only when its story branch comes on
+    if ((s as { pre?: boolean }).pre && !rehearse) continue;
+    if (s.k === 'cue' && s.flag) continue;
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
     else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id });
@@ -46,7 +49,8 @@ export default function App() {
   const [load, setLoad] = useState(0);
   const [epi, setEpi] = useState(() => { const q = Number(new URLSearchParams(location.search).get('ep')); if (q >= 1 && q <= EPISODES.length) return q - 1; const v = Number(localStorage.getItem('sb.ep')); return v >= 0 && v < EPISODES.length ? v : 0; });
   const ep = EPISODES[epi];
-  const [rows, setRows] = useState<Row[]>(() => scriptRows(ep));
+  const [rows, setRows] = useState<Row[]>(() => scriptRows(ep, savedMode() !== 'veteran'));
+  const [air, setAir] = useState(false);
   const [cur, setCur] = useState<string | null>(null);
   const [stamp, setStamp] = useState<{ txt: string; sub: string; grade: string; n: number } | null>(null);
   const [standby, setStandby] = useState(false);
@@ -79,6 +83,7 @@ export default function App() {
       else if (e.t === 'result') { st.setCue(false); st.hint(null); if (e.r.grade === 'wrong') st.startle(); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
       else if (e.t === 'scene') st.setScene(e.id);
+      else if (e.t === 'onair') st.setOnAir(true);
       else if (e.t === 'end') { st.setOnAir(false); st.setSpeaker(null); localStorage.setItem('sb.shows', String(Number(localStorage.getItem('sb.shows') || 0) + 1)); }
     }
     if (e.t === 'line') {
@@ -91,10 +96,17 @@ export default function App() {
         const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); const firstSpoken = c.findIndex(r => r.kind !== 'scene' && r.kind !== 'music'); c.splice(Math.max(pos, lastLive, firstSpoken - 1) + 1, 0, row); return c;
       });
       setCur(e.row ?? e.id);
-    } else if (e.t === 'cue') { cueAt.current = { open: e.open, mark: e.mark }; setCur(e.id); setStandby(true); }
+    } else if (e.t === 'cue') {
+      cueAt.current = { open: e.open, mark: e.mark }; setStandby(true);
+      // a branch cue is written into the script where the show has got to
+      if (e.branch) setRows(rs => { if (rs.some(r => r.id === e.id && r.kind === 'cue')) return rs; const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(lastLive + 1, 0, { key: e.id, kind: 'cue', text: 'SOUND: (' + e.label + ')', id: e.id, prop: e.expect }); return c; });
+      setCur(e.id);
+    }
+    else if (e.t === 'onair') { setAir(true); const a = eng.current; a?.play('sfx:onair', a.now + 0.02, { bus: a.room }); }
     else if (e.t === 'result') {
       setStandby(false);
       setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
+      if (e.r.pre) { setStamp({ txt: GRADE_TXT[e.r.grade], sub: 'rehearsal · not scored', grade: e.r.grade, n: Date.now() }); return; }
       resultsRef.current = [...resultsRef.current, e.r];
       const dared = daresRef.current.some(d => d.gag === e.r.gag);
       const t = tally(resultsRef.current, modeRef.current, new Set(daresRef.current.map(d => d.gag)));
@@ -117,7 +129,7 @@ export default function App() {
     // no WebGL: the show still runs, with the prop pad in place of the 3D table
     try { if (!hasWebGL()) throw new Error('WebGL is not available'); s = new Studio(canvas.current, labels.current, (a, ts) => pressRef.current(a, ts)); }
     catch (err) { console.warn('no 3D studio', err); setNo3d(true); requestAnimationFrame(() => requestAnimationFrame(ready)); return; }
-    studio.current = s; if (s && location.search.includes('test=1')) (window as unknown as { __studio: unknown }).__studio = s;
+    studio.current = s;
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
     requestAnimationFrame(() => requestAnimationFrame(ready));
@@ -156,12 +168,13 @@ export default function App() {
     try { await Promise.all(keys.map(([k, u]) => get(k, u).then(() => setLoad(++n / keys.length)))); }
     catch { setLoadErr('Some of the show\'s sound did not arrive. Check the connection and try again.'); return; }
     const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; resultsRef.current = []; setShowMode(mode); modeRef.current = mode;
-    a.play('sfx:onair', a.now + 0.05, { bus: a.room });
-    setRows(scriptRows(e)); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
-    const s = new Show(a, ev => onRef.current(ev), e); show.current = s;
+    if (mode === 'veteran') a.play('sfx:onair', a.now + 0.05, { bus: a.room });
+    const rehearse = mode !== 'veteran';
+    setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
+    const s = new Show(a, ev => onRef.current(ev), e, { rehearse }); show.current = s;
     if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, log: [] as unknown[] };
     track('show_start', { step: 1, mode: e.id, difficulty: mode });
-    setPhase('live'); studio.current?.setOnAir(true); studio.current?.setScene(e.steps[0].id);
+    setPhase('live'); studio.current?.setOnAir(!rehearse); studio.current?.setScene(e.steps[0].id);
     s.run();
   }
   function again(i = epi) { start(i); }
@@ -169,10 +182,10 @@ export default function App() {
 
   const now = eng.current?.now ?? 0;
   return (
-    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode}>
+    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '')}>
       <canvas className="gl" ref={canvas} />
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
-      {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
+      {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && !s.pre && !s.flag && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
       {phase === 'title' && (
         <div className="title">
           <div className="onair off">ON AIR</div>
@@ -190,7 +203,8 @@ export default function App() {
       {phase === 'loading' && <div className="title">{loadErr ? <><p>{loadErr}</p><button className="go" onClick={() => start()}>Try again</button><button className="link" onClick={() => setPhase('title')}>Back</button></> : <p>Warming up the tubes… {Math.round(load * 100)}%</p>}</div>}
       {(phase === 'live' || phase === 'end') && (
         <div className="stage">
-          <div className={'onair ' + (phase === 'live' ? 'on' : 'off')}>ON AIR</div>
+          <div className={'onair ' + (phase === 'live' && air ? 'on' : 'off')}>ON AIR</div>
+          {radio && <div className="radiodial"><i />Listening at home · Chicago, 1936</div>}
           <div className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
           {phase === 'live' && dares.length > 0 && <div className="dares"><b>Director's dares</b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>

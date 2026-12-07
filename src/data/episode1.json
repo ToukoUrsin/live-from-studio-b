@@ -12,6 +12,73 @@
  "steps": [
   {
    "k": "scene",
+   "id": "R0",
+   "title": "Rehearsal · thirty seconds to air",
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "RL1",
+   "who": "DIRECTOR",
+   "text": "Thirty seconds to air. Let me hear the phone bell.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "R01",
+   "prop": "bell",
+   "label": "PHONE BELL (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The phone bell, kid. On the air you get one shot."
+   }
+  },
+  {
+   "k": "line",
+   "id": "RL2",
+   "who": "DIRECTOR",
+   "text": "Now the door slam.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "R02",
+   "prop": "door_slam",
+   "label": "DOOR SLAM (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The slam board, kid. Wake up."
+   }
+  },
+  {
+   "k": "line",
+   "id": "RL3",
+   "who": "DIRECTOR",
+   "text": "And the auto horn.",
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "R03",
+   "prop": "horn",
+   "label": "AUTO HORN (REHEARSAL)",
+   "pre": true,
+   "miss": {
+    "who": "DIRECTOR",
+    "text": "The horn, kid. Never mind, we're out of time."
+   }
+  },
+  {
+   "k": "line",
+   "id": "RL4",
+   "who": "DIRECTOR",
+   "text": "Quiet, everybody. Stand by. We're on the air.",
+   "pre": true
+  },
+  {
+   "k": "scene",
    "id": "S1",
    "title": "Scene 1 · The ranger station"
   },
@@ -275,6 +342,18 @@
    "text": "Hello, Sheriff. Lookin' for somebody, are you?"
   },
   {
+   "k": "cue",
+   "id": "B01",
+   "prop": "cowbell",
+   "label": "COW BELL, OFF MIKE (THE COW IS BACK)",
+   "flag": "cow",
+   "miss": {
+    "who": "SHERIFF",
+    "text": "Quiet in here today, Jim. I half expected a cow. Never mind.",
+    "skip": 1
+   }
+  },
+  {
    "k": "flagline",
    "id": "F01",
    "flag": "cow",
@@ -433,6 +512,18 @@
    "id": "L035",
    "who": "JIM",
    "text": "Sounds like a boiler factory. When you see him comin', we'll head out into the road as if we were goin' to a fire, see?"
+  },
+  {
+   "k": "cue",
+   "id": "B02",
+   "prop": "thunder",
+   "label": "THUNDER (THE STORM IS BACK)",
+   "flag": "storm",
+   "miss": {
+    "who": "JERRY",
+    "text": "Storm's holdin' off, Jim. Can't hear a rumble.",
+    "skip": 1
+   }
   },
   {
    "k": "flagline",
@@ -778,6 +869,18 @@
    "id": "L060",
    "who": "BESS",
    "text": "Jim Robbins, are you hurt? Good heavens, look at that hand! You come in the house this instant."
+  },
+  {
+   "k": "cue",
+   "id": "B03",
+   "prop": "coconuts",
+   "label": "HOOFBEATS (THE HORSE IS BACK)",
+   "flag": "horse",
+   "miss": {
+    "who": "BESS",
+    "text": "And where's that horse got to now? Never mind, it'll come home.",
+    "skip": 1
+   }
   },
   {
    "k": "flagline",

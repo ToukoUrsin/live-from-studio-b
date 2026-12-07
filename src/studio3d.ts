@@ -129,7 +129,7 @@ export class Studio {
   /** tests: draw rarely so a software GPU cannot stall the page */ sparse = new URLSearchParams(location.search).has('norender');
   private nf = 0; private slow = 0; private fxLevel = 2; bloom!: UnrealBloomPass; software = false;
   onPress: (a: PropId, ts: number) => void;
-  labels = new Map<PropId, HTMLElement>(); labelRoot: HTMLElement; viewShift = 0;
+  labels = new Map<PropId, HTMLElement>(); labelRoot: HTMLElement; viewShift = 0; private lsize = new Map<HTMLElement, [number, number]>();
   private ray = new THREE.Raycaster(); private ptr = new THREE.Vector2();
   constructor(private canvas: HTMLCanvasElement, labelRoot: HTMLElement, onPress: (a: PropId, ts: number) => void) {
     this.onPress = onPress; this.labelRoot = labelRoot;
@@ -415,11 +415,24 @@ export class Studio {
     if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > -1) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.r.shadowMap.enabled = false; this.r.setPixelRatio(this.fxLevel === 0 ? 1 : 0.6); this.resize(); } } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
+    // label sizes are read now and then, not every frame (a read forces layout)
+    if (this.nf % 60 === 1) for (const el of this.labels.values()) this.lsize.set(el, [el.offsetWidth, el.offsetHeight]);
+    const L: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
     for (const [id, el] of this.labels) {
       const p = this.props.get(id)!; v.copy(p.anchor); p.group.localToWorld(v); v.project(this.cam);
-      el.style.transform = 'translate(-50%,2px) translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px)';
+      const [lw, lh] = this.lsize.get(el) ?? [60, 18];
+      // kept inside the frame, so no name runs off the edge
+      L.push({ el, x: Math.min(Math.max((v.x + 1) / 2 * w, lw / 2 + 4), w - lw / 2 - 4), y: (1 - v.y) / 2 * h, w: lw, h: lh });
       el.classList.toggle('hov', id === this.hover);
     }
+    // labels that would overlap slide apart sideways (on a narrow window two props can sit closer than their names are wide)
+    L.sort((a, b) => a.y - b.y || a.x - b.x);
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j]; if (Math.abs(a.y - b.y) >= (a.h + b.h) / 2) continue;
+      const over = (a.w + b.w) / 2 + 4 - Math.abs(a.x - b.x); if (over <= 0) continue;
+      const s = a.x <= b.x ? 1 : -1; a.x -= s * over / 2; b.x += s * over / 2;
+    }
+    for (const l of L) l.el.style.transform = 'translate(-50%,2px) translate(' + l.x.toFixed(1) + 'px,' + l.y.toFixed(1) + 'px)';
   }
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.canvas.removeEventListener('pointerdown', this.pd); this.canvas.removeEventListener('pointermove', this.pm); for (const el of this.labels.values()) el.remove(); this.r.dispose(); }
 }

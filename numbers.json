@@ -11,9 +11,17 @@
    "cues": 24,
    "script_lines": 66,
    "script_words": 810,
-   "adlibs_total": 63,
+   "branch_cues": 3,
+   "branch_cue_props": [
+    "coconuts",
+    "cowbell",
+    "thunder"
+   ],
+   "rehearsal_cues": 3,
+   "adlibs_total": 66,
    "adlibs_by_kind": {
     "miss_covers": 24,
+    "branch_cue_covers": 3,
     "wrong_prop_covers": 15,
     "stray_noise_reactions": 20,
     "story_branches": 4
@@ -59,9 +67,17 @@
    "cues": 12,
    "script_lines": 71,
    "script_words": 817,
-   "adlibs_total": 51,
+   "branch_cues": 3,
+   "branch_cue_props": [
+    "coconuts",
+    "cowbell",
+    "thunder"
+   ],
+   "rehearsal_cues": 3,
+   "adlibs_total": 54,
    "adlibs_by_kind": {
     "miss_covers": 12,
+    "branch_cue_covers": 3,
     "wrong_prop_covers": 14,
     "stray_noise_reactions": 20,
     "story_branches": 5
@@ -101,9 +117,17 @@
   "cues": 24,
   "script_lines": 66,
   "script_words": 810,
-  "adlibs_total": 63,
+  "branch_cues": 3,
+  "branch_cue_props": [
+   "coconuts",
+   "cowbell",
+   "thunder"
+  ],
+  "rehearsal_cues": 3,
+  "adlibs_total": 66,
   "adlibs_by_kind": {
    "miss_covers": 24,
+   "branch_cue_covers": 3,
    "wrong_prop_covers": 15,
    "stray_noise_reactions": 20,
    "story_branches": 4
@@ -140,9 +164,11 @@
  },
  "n_episodes": 2,
  "cues": 36,
+ "branch_cues": 6,
+ "rehearsal_cues": 6,
  "script_lines": 137,
  "script_words": 1627,
- "adlibs_total": 94,
+ "adlibs_total": 100,
  "adlibs_note": "distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more",
  "props": 19,
  "props_never_cued": [
@@ -151,6 +177,11 @@
   "cowbell",
   "thunder",
   "wind"
+ ],
+ "props_never_cued_note": "never cued by the script; a branch cue can call one of them only after the player has rung it out of turn and the story has turned on it",
+ "props_cued_only_by_branch": [
+  "cowbell",
+  "thunder"
  ],
  "decoy_props": 5,
  "decoy_props_ep1": 6,
@@ -177,7 +208,7 @@
   "counts_early": 500
  },
  "audio_files": {
-  "voice_lines": 251,
+  "voice_lines": 271,
   "sound_effects": 27,
   "music": 3,
   "voices_designed": 10
@@ -193,60 +224,60 @@
   "with": "ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines",
   "without": "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
   "truth": "end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files",
-  "n_lines": 251,
-  "mean_err_with_ms": 33.9,
-  "median_err_with_ms": 26.5,
-  "mean_err_without_ms": 496.1,
-  "median_err_without_ms": 345.9,
-  "mean_diff_ms": 462.2,
+  "n_lines": 271,
+  "mean_err_with_ms": 33.7,
+  "median_err_with_ms": 26.2,
+  "mean_err_without_ms": 498.0,
+  "median_err_without_ms": 364.2,
+  "mean_diff_ms": 464.3,
   "ci95_ms": [
-   382.5,
-   561.6
+   390.3,
+   553.1
   ],
   "resamples": 10000,
-  "share_without_beyond_perfect_window": 0.869,
-  "share_with_beyond_perfect_window": 0.155,
+  "share_without_beyond_perfect_window": 0.882,
+  "share_with_beyond_perfect_window": 0.159,
   "silence_baseline": {
    "what": "end of speech read off the audio file: last 10 ms frame within a threshold of the line peak, plus one constant offset fitted on the other lines (leave-one-out); the threshold is the best of 20 to 50 dB, chosen on these same lines, which favours this baseline",
    "threshold_db": 40,
    "mean_err_ms_by_threshold": {
-    "20": 115.0,
-    "25": 103.5,
-    "30": 94.1,
-    "35": 71.8,
-    "40": 61.9,
-    "45": 71.4,
-    "50": 122.7
+    "20": 117.1,
+    "25": 106.5,
+    "30": 96.2,
+    "35": 73.0,
+    "40": 63.6,
+    "45": 72.8,
+    "50": 122.9
    },
-   "mean_err_ms": 61.9,
-   "median_err_ms": 30.8,
-   "mean_diff_vs_timestamps_ms": 28.1,
+   "mean_err_ms": 63.6,
+   "median_err_ms": 33.0,
+   "mean_diff_vs_timestamps_ms": 29.9,
    "ci95_ms": [
-    17.2,
-    40.0
+    19.2,
+    41.6
    ],
-   "share_beyond_perfect_window": 0.279
+   "share_beyond_perfect_window": 0.277
   },
   "word_level": {
    "what": "end of every word, for the word-by-word script light and the word where an actor breaks off to react",
    "with": "ElevenLabs character timestamps: end of the word's last character, plus one constant offset fitted on the other lines",
    "without": "words spread over the speech span read off the waveform (start at peak - 35 dB, end at the best threshold above), by character position, plus one constant offset fitted on the other lines",
    "truth": "word ends from ElevenLabs Scribe on the same files",
-   "lines_used": 225,
-   "lines_skipped_word_count_mismatch": 26,
-   "n_words": 2262,
+   "lines_used": 243,
+   "lines_skipped_word_count_mismatch": 28,
+   "n_words": 2407,
    "mean_err_with_ms": 35.0,
-   "mean_err_without_ms": 196.1,
-   "median_err_with_ms": 24.3,
-   "median_err_without_ms": 104.0,
-   "mean_diff_ms": 161.2,
+   "mean_err_without_ms": 194.4,
+   "median_err_with_ms": 24.4,
+   "median_err_without_ms": 103.6,
+   "mean_diff_ms": 159.4,
    "ci95_ms": [
-    131.1,
-    196.7
+    130.2,
+    192.8
    ],
    "ci_note": "bootstrap over lines (words of a line resampled together), 10000 resamples",
-   "share_with_beyond_100ms": 0.047,
-   "share_without_beyond_100ms": 0.514
+   "share_with_beyond_100ms": 0.048,
+   "share_without_beyond_100ms": 0.511
   }
  },
  "dead_air": {
@@ -269,12 +300,12 @@
    "episode": "ep1",
    "hurried": 0,
    "cues": 24,
-   "perfect": 16,
-   "good": 8,
+   "perfect": 8,
+   "good": 16,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 331,
+   "seconds": 344,
    "errors": 0
   },
   "ep1-miss": {
@@ -286,7 +317,7 @@
    "miss": 24,
    "wrong": 0,
    "adlibs_heard": 24,
-   "seconds": 407,
+   "seconds": 428,
    "errors": 0
   },
   "ep1-perfect": {
@@ -298,31 +329,31 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 330,
+   "seconds": 343,
    "errors": 0
   },
   "ep1-wrong": {
    "episode": "ep1",
    "hurried": 0,
-   "cues": 24,
-   "perfect": 0,
+   "cues": 25,
+   "perfect": 1,
    "good": 0,
    "miss": 0,
    "wrong": 24,
    "adlibs_heard": 26,
-   "seconds": 414,
+   "seconds": 437,
    "errors": 0
   },
   "ep2-human": {
    "episode": "ep2",
    "hurried": 0,
    "cues": 12,
-   "perfect": 7,
-   "good": 5,
+   "perfect": 6,
+   "good": 6,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 337,
+   "seconds": 350,
    "errors": 0
   },
   "ep2-miss": {
@@ -334,7 +365,7 @@
    "miss": 12,
    "wrong": 0,
    "adlibs_heard": 12,
-   "seconds": 376,
+   "seconds": 392,
    "errors": 0
   },
   "ep2-perfect": {
@@ -346,43 +377,43 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 336,
+   "seconds": 349,
    "errors": 0
   },
   "ep2-wrong": {
    "episode": "ep2",
    "hurried": 0,
-   "cues": 12,
-   "perfect": 0,
+   "cues": 13,
+   "perfect": 1,
    "good": 0,
    "miss": 0,
    "wrong": 12,
    "adlibs_heard": 15,
-   "seconds": 386,
+   "seconds": 408,
    "errors": 0
   },
   "hurry-ep1-perfect": {
    "episode": "ep1",
-   "hurried": 59,
+   "hurried": 60,
    "cues": 24,
    "perfect": 24,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 154,
+   "seconds": 163,
    "errors": 0
   },
   "hurry-ep2-human": {
    "episode": "ep2",
-   "hurried": 63,
+   "hurried": 68,
    "cues": 12,
-   "perfect": 6,
-   "good": 6,
+   "perfect": 4,
+   "good": 8,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 145,
+   "seconds": 154,
    "errors": 0
   }
  },
