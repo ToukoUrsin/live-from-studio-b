@@ -260,10 +260,11 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   const horse = ep.id === 'ep1' ? flagged('coconuts', ['F03']) : end.gags.some(g => g.startsWith('W_') && g.includes('coconuts') || g === 'KF03');
   const storm = flagged('thunder', ['F02', 'KF01']);
   let head: string, deck: string;
+  const big = R.length >= 20; // a short show needs fewer slips to make the papers
   if (perfect + good === R.length && perfect >= R.length - 3) [head, deck] = H.flawless;
-  else if (cow && wrong >= 3) [head, deck] = H.cow;
-  else if (horse && wrong >= 2) [head, deck] = H.horse;
-  else if (storm && wrong >= 2) [head, deck] = H.storm;
+  else if (cow && wrong >= (big ? 3 : 1)) [head, deck] = H.cow;
+  else if (horse && wrong >= (big ? 2 : 1)) [head, deck] = H.horse;
+  else if (storm && wrong >= (big ? 2 : 1)) [head, deck] = H.storm;
   else if (miss >= R.length / 2) { head = 'DEAD AIR ON NBC: CAST CARRIES SILENT SHOW'; deck = 'Actors spoke the sound effects themselves. Sponsor not amused.'; }
   else if (perfect + good >= R.length * 0.75) { head = 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = 'A steady hand at the sound table, with a slip or two.'; }
   else { head = 'LIVELY, IF LOOSE, NIGHT AT STUDIO B'; deck = 'Some cues landed, some wandered; the actors covered.'; }

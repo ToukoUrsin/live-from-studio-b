@@ -214,7 +214,7 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 336,
+   "seconds": 333,
    "errors": 0
   },
   "ep1-miss": {
@@ -247,14 +247,14 @@
    "miss": 0,
    "wrong": 24,
    "adlibs_heard": 9,
-   "seconds": 401,
+   "seconds": 403,
    "errors": 0
   },
   "ep2-human": {
    "episode": "ep2",
    "cues": 12,
-   "perfect": 7,
-   "good": 5,
+   "perfect": 10,
+   "good": 2,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
@@ -280,7 +280,7 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 339,
+   "seconds": 338,
    "errors": 0
   },
   "ep2-wrong": {
@@ -294,5 +294,9 @@
    "seconds": 379,
    "errors": 0
   }
+ },
+ "film": {
+  "take_hit_dms": 34,
+  "note": "the on-the-mark press shown in the film, from the take log"
  }
 }

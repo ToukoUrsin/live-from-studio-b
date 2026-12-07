@@ -86,6 +86,7 @@ N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'cue_timing_with_without_timestamps': ts,
      'dead_air': ({k: bl[k] for k in ('n', 'metric', 'method', 'baseline', 'mean_method', 'mean_baseline', 'median_baseline', 'mean_diff', 'ci95', 'resamples')} if bl else None),
      'harness_runs': runs}
+if len(sys.argv) > 2 and os.path.exists(sys.argv[2]): N['film'] = json.load(open(sys.argv[2]))
 json.dump(N, open('numbers.json', 'w'), indent=1)
 json.dump(rows, open('test-out/timestamps_rows.json', 'w'), indent=1) if os.path.isdir('test-out') else None
 print(json.dumps({'ts': ts, 'adlibs': N['adlibs_total'], 'runs': runs}, indent=1))
