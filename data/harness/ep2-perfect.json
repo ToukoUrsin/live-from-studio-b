@@ -1,0 +1,29 @@
+{
+ "mode": "perfect",
+ "hurried": 0,
+ "seconds": 351,
+ "errors": [],
+ "results": [
+  "KP1:perfect(0)",
+  "K01:perfect(-2)",
+  "K02:perfect(-2)",
+  "K03:perfect(-3)",
+  "K04:perfect(0)",
+  "KP2:perfect(-1)",
+  "K05:perfect(-1)",
+  "K06:perfect(-3)",
+  "K07:perfect(-3)",
+  "K08:perfect(-1)",
+  "K09:perfect(-3)",
+  "K10:perfect(-5)",
+  "K11:perfect(-4)",
+  "K12:perfect(0)"
+ ],
+ "rides": [
+  "KP1~:1",
+  "KP2~:1",
+  "K06~:1"
+ ],
+ "gags": 0,
+ "noises": 0
+}

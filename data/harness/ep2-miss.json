@@ -1,0 +1,29 @@
+{
+ "mode": "miss",
+ "hurried": 0,
+ "seconds": 409,
+ "errors": [],
+ "results": [
+  "KP1:miss",
+  "K01:miss",
+  "K02:miss",
+  "K03:miss",
+  "K04:miss",
+  "KP2:miss",
+  "K05:miss",
+  "K06:miss",
+  "K07:miss",
+  "K08:miss",
+  "K09:miss",
+  "K10:miss",
+  "K11:miss",
+  "K12:miss"
+ ],
+ "rides": [
+  "KP1~:0",
+  "KP2~:0",
+  "K06~:0"
+ ],
+ "gags": 17,
+ "noises": 0
+}

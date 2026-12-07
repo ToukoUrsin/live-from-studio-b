@@ -27,12 +27,14 @@ def ep_stats(ep):
     return {'id': ep['id'], 'title': ep['title'], 'aired': ep.get('aired'), 'series': ep['series'], 'year': ep['year'], 'source': ep['source']['url'], 'broadcast': ep['source'].get('broadcast'),
             'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'script_words': sum(len(s['text'].split()) for s in steps if s['k'] == 'line'),
             'pencil_cues': len(pencil), 'pencil_cue_props': sorted({s['prop'] for s in pencil}), 'rides': len(rides), 'rides_main': len([s for s in rides if not s.get('flag')]), 'rides_branch': len([s for s in rides if s.get('flag')]), 'stacked_branch_lines': sum(1 for s in steps for f in (s.get('alt') or {}) if '-' in f),
-            'branch_cues': len(bcues), 'branch_cue_props': sorted({s['prop'] for s in bcues}), 'rehearsal_cues': len([s for s in ep['steps'] if s.get('pre') and s['k'] == 'cue']),
+            'branch_cues': len(bcues), 'branch_cue_props': sorted({s['prop'] for s in bcues}), 'branch_ride_props': sorted({(s['ride'].get('prop') or s['prop']) for s in rides if s.get('flag')}), 'rehearsal_cues': len([s for s in ep['steps'] if s.get('pre') and s['k'] == 'cue']),
             'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'pencil_cue_covers': len(pencil), 'ride_drop_covers': len([s for s in rides if (s['ride'] or {}).get('drop')]), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
             'branch_flags': flags, 'props_cued': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues}), 'props_cued_with_pencil': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues + pencil}),
             'cast': sorted({s['who'] for s in steps if s.get('who')} | {w['who'] for s in allcues for w in [s['miss']] + list((s.get('wrong') or {}).values())})}
 E = [ep_stats(e) for e in EPS]
 cued_any = set(p for e in E for p in e['props_cued'])
+pencil_any = {p for e in E for p in e['pencil_cue_props']}
+branch_any = {p for e in E for p in e['branch_cue_props'] + e['branch_ride_props']}
 # --- timestamps: with vs without ElevenLabs character timing ---
 def speech_bounds(mp3):
     """Speech start/end from the loudness envelope: 10 ms RMS frames, edges where the level crosses peak - 35 dB."""
@@ -153,8 +155,10 @@ assert re.search(r"Math.min\(streak - 1, 5\) \* 0.1", APP) and "dared.has(r.gag)
 sfx = len(glob.glob('public/audio/sfx/*.mp3')); music = len(glob.glob('public/audio/music/*.mp3')); vo = len(glob.glob('public/audio/lines/*.mp3'))
 N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'cues': sum(e['cues'] for e in E), 'pencil_cues': sum(e['pencil_cues'] for e in E), 'rides': sum(e['rides'] for e in E), 'stacked_branch_lines': sum(e['stacked_branch_lines'] for e in E), 'branch_cues': sum(e['branch_cues'] for e in E), 'rehearsal_cues': sum(e['rehearsal_cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': len(set().union(*[gag_ids(e) for e in EPS])), 'adlibs_note': 'distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more',
-     'props': len(PROPS), 'props_never_cued': sorted(set(PROPS) - cued_any), 'props_never_cued_note': 'never cued by the script; a branch cue can call one of them only after the player has rung it out of turn and the story has turned on it',
-     'props_cued_only_by_branch': sorted({p for e in E for p in e['branch_cue_props']} - cued_any), 'decoy_props': len(set(PROPS) - cued_any), 'decoy_props_ep1': len(set(PROPS) - set(E[0]['props_cued'])),
+     'props': len(PROPS), 'props_not_in_1936_scripts': sorted(set(PROPS) - cued_any),
+     'props_cued_only_by_pencil': sorted(pencil_any - cued_any), 'props_only_on_branches': sorted(branch_any - cued_any - pencil_any),
+     'props_only_on_branches_note': 'a branch cue or a branch ride calls one of them only after the player has rung a wrong prop and the story has turned on it',
+     'props_never_used': sorted(set(PROPS) - cued_any - pencil_any - branch_any),
      'scoring': SCORING,
      'timing_windows_ms': {'perfect': 60, 'good': 150, 'counts_late': 350, 'counts_early': 500},
      'audio_files': {'voice_lines': vo, 'sound_effects': sfx, 'music': music, 'voices_designed': len(json.load(open('script/voices.json')))},

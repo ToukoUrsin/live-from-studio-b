@@ -1,0 +1,41 @@
+{
+ "mode": "miss",
+ "hurried": 0,
+ "seconds": 445,
+ "errors": [],
+ "results": [
+  "P01:miss",
+  "C01:miss",
+  "C02:miss",
+  "C03:miss",
+  "C04:miss",
+  "P02:miss",
+  "C05:miss",
+  "C06:miss",
+  "C07:miss",
+  "C08:miss",
+  "C09:miss",
+  "C10:miss",
+  "C11:miss",
+  "C12:miss",
+  "C13:miss",
+  "C14:miss",
+  "C15:miss",
+  "C16:miss",
+  "C17:miss",
+  "C18:miss",
+  "C19:miss",
+  "C20:miss",
+  "C21:miss",
+  "C22:miss",
+  "C23:miss",
+  "C24:miss"
+ ],
+ "rides": [
+  "P01~:0",
+  "P02~:0",
+  "C15~:0"
+ ],
+ "gags": 29,
+ "noises": 0
+}

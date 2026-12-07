@@ -1,0 +1,41 @@
+{
+ "mode": "human",
+ "hurried": 0,
+ "seconds": 345,
+ "errors": [],
+ "results": [
+  "P01:perfect(29)",
+  "C01:good(71)",
+  "C02:perfect(-59)",
+  "C03:good(101)",
+  "C04:good(60)",
+  "P02:good(66)",
+  "C05:perfect(40)",
+  "C06:perfect(-18)",
+  "C07:perfect(-45)",
+  "C08:perfect(-52)",
+  "C09:perfect(-56)",
+  "C10:good(-70)",
+  "C11:perfect(-29)",
+  "C12:perfect(26)",
+  "C13:perfect(-13)",
+  "C14:good(-84)",
+  "C15:perfect(26)",
+  "C16:perfect(13)",
+  "C17:perfect(38)",
+  "C18:good(123)",
+  "C19:good(129)",
+  "C20:good(127)",
+  "C21:perfect(25)",
+  "C22:good(137)",
+  "C23:good(75)",
+  "C24:good(132)"
+ ],
+ "rides": [
+  "P01~:1",
+  "P02~:1",
+  "C15~:1"
+ ],
+ "gags": 0,
+ "noises": 0
+}
