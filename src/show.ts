@@ -11,7 +11,7 @@ type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
   | { k: 'scene'; id: string; title: string; pre?: boolean }
   | { k: 'music'; id: string; track: string; stopBeds?: boolean; under?: number }
-  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string>; pre?: boolean }
+  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string>; pre?: boolean; cut?: boolean }
   /** pre: the director's rehearsal before the show (not scored); flag: a cue that is in the show only once that story branch is on; ride: a sound the player keeps going after the cue, until a later step */
   | { k: 'cue'; id: string; prop: Action; label: string; miss?: Said; wrong?: Record<string, Said>; pre?: boolean; flag?: string; ride?: RideSpec; pencil?: boolean; ok?: Action[] };
 /** A ride: after its cue, the player keeps a sound going by tapping its prop (a crank, hooves) until the script reaches step 'until'. */
@@ -98,7 +98,9 @@ export class Show {
   /** play the director's rehearsal before the show */
   rehearse: boolean;
   private inPre = false;
-  constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE, opts: { rehearse?: boolean } = {}) { this.rehearse = opts.rehearse ?? false; this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
+  /** full: every line of the 1936 script; otherwise the lines marked cut are left out (cut for time) */
+  full: boolean;
+  constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE, opts: { rehearse?: boolean; full?: boolean } = {}) { this.rehearse = opts.rehearse ?? false; this.full = opts.full ?? false; this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
 
   static audioKeys(ep: Episode = EPISODE): [string, string][] {
     const k: [string, string][] = [];
@@ -163,6 +165,8 @@ export class Show {
       this.on({ t: 'sound', action: act, at: now, scripted: true });
       return;
     }
+    // the ride just ended: a tap or two that runs on past it is absorbed, not a stray noise
+    if (!ride && now - (this.rideEnded.get(act) ?? -99) < 2.5 && !(pe && pt >= pe.open && pt <= pe.close + 0.02)) return;
     // a doubled input (key bounce, or key and click on the same prop together) counts once
     if (act === this.lastAct && pt - this.lastPress < 0.25) return;
     this.lastPress = pt; this.lastAct = act;
@@ -211,7 +215,9 @@ export class Show {
   stop() { this.stopped = true; for (const r of [...this.rides]) this.endRide(r, this.a.now, false); this.a.stopAllBeds(); }
 
   // ---------- rides ----------
-  static RIDE = { decay: 0.75, feed: 0.35, ok: 0.3, grace: 1.5, dropAfter: 1.5 };
+  static RIDE = { decay: 0.45, feed: 0.45, ok: 0.3, grace: 1.5, dropAfter: 1.5 };
+  /** when each prop's ride last ended: taps that run on a moment past the end are not stray noises */
+  private rideEnded = new Map<string, number>();
   private startRide(step: Extract<Step, { k: 'cue' }>, hit: boolean) {
     const sp = step.ride!; const prop = sp.prop ?? step.prop; const now = this.a.now;
     const r: Ride = { id: step.id, label: sp.label, prop, key: prop, until: sp.until, e: hit && !sp.prop ? 0.85 : 0, last: now, grace: now + Show.RIDE.grace, ok: 0, total: 0, low: null, dropped: false, loop: sp.loop, tap: sp.tap, drop: sp.drop, flip: false };
@@ -236,7 +242,7 @@ export class Show {
   }
   private endRide(r: Ride, at: number, post = true) {
     if (!this.rides.includes(r)) return;
-    this.rideTick(r, at); this.rides = this.rides.filter(x => x !== r);
+    this.rideTick(r, at); this.rides = this.rides.filter(x => x !== r); this.rideEnded.set(r.prop, Math.max(at, this.a.now));
     if (r.loop) { const b = this.a.beds.get('ride:' + r.id); if (b) b.src.playbackRate.setTargetAtTime(0.5, this.a.now, 0.5); this.a.stopBed('ride:' + r.id, 1.6); }
     if (!this.rides.length && this.rideTimer) { clearInterval(this.rideTimer); this.rideTimer = 0; }
     if (!post) return;
@@ -312,6 +318,8 @@ export class Show {
         t = said.end + GAP_OTHER;
       }
       if (s.k === 'line' || s.k === 'flagline') {
+        // cut for time: a pencilled-out line is never spoken; a sound kept going until it ends there
+        if (s.k === 'line' && s.cut && !this.full) { this.endRidesAt(s.id, t + this.shift); continue; }
         if (this.skipLines > 0) { this.skipLines--; this.on({ t: 'skip', id: s.id }); continue; }
         let id = s.id, text = s.text;
         // the alt line for the most story branches that are all on (cow, cow-horse, cow-horse-storm): branches stack
@@ -324,7 +332,7 @@ export class Show {
         const at = t;
         this.endRidesAt(s.id, at);
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
-        const nx = steps.slice(i + 1).find(x => x.k !== 'scene' && this.live(x));
+        const nx = steps.slice(i + 1).find(x => x.k !== 'scene' && this.live(x) && !(x.k === 'line' && x.cut && !this.full));
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
         if (this.curLine && this.curLine.id === id) { this.curLine.toCue = !!nx && nx.k === 'cue'; this.curLine.ref = this.curLine.toCue ? said.spoken : said.end; }
         continue;

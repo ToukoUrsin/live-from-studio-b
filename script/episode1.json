@@ -308,7 +308,8 @@
    "id": "L015",
    "who": "MARY",
    "text": "Hello, Mr. Robbins. Hello, Jerry. I thought I'd bring up the mail.",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "cut": true
   },
   {
    "k": "line",
@@ -413,13 +414,15 @@
    "k": "line",
    "id": "L023",
    "who": "JIM",
-   "text": "Heading up Winding Creek road, eh?"
+   "text": "Heading up Winding Creek road, eh?",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L024",
    "who": "SHERIFF",
-   "text": "Yeah. He'll be comin' by here any minute."
+   "text": "Yeah. He'll be comin' by here any minute.",
+   "cut": true
   },
   {
    "k": "line",
@@ -548,13 +551,15 @@
    "k": "line",
    "id": "L034",
    "who": "JERRY",
-   "text": "Pretty fair, Jim. Sure needs new rings, though."
+   "text": "Pretty fair, Jim. Sure needs new rings, though.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L035",
    "who": "JIM",
-   "text": "Sounds like a boiler factory. When you see him comin', we'll head out into the road as if we were goin' to a fire, see?"
+   "text": "Sounds like a boiler factory. When you see him comin', we'll head out into the road as if we were goin' to a fire, see?",
+   "cut": true
   },
   {
    "k": "cue",
@@ -917,7 +922,8 @@
    "id": "L057",
    "who": "BESS",
    "text": "Jim, are you all right?",
-   "dir": "FADING IN FAST"
+   "dir": "FADING IN FAST",
+   "cut": true
   },
   {
    "k": "line",
@@ -937,7 +943,8 @@
    "k": "line",
    "id": "L060",
    "who": "BESS",
-   "text": "Jim Robbins, are you hurt? Good heavens, look at that hand! You come in the house this instant."
+   "text": "Jim Robbins, are you hurt? Good heavens, look at that hand! You come in the house this instant.",
+   "cut": true
   },
   {
    "k": "cue",

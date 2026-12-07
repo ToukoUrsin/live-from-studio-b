@@ -8,7 +8,7 @@ import './app.css';
 
 type Row = { pencil?: boolean; cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction' | 'ride'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
-function scriptRows(ep: Episode, rehearse = true): Row[] {
+function scriptRows(ep: Episode, rehearse = true, full = false): Row[] {
   const rows: Row[] = [];
   for (const s of ep.steps) {
     // the rehearsal shows only when it is played; a branch cue joins the script only when its story branch comes on
@@ -16,7 +16,7 @@ function scriptRows(ep: Episode, rehearse = true): Row[] {
     if (s.k === 'cue' && s.flag) continue;
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
-    else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id });
+    else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id, cut: !full && !!s.cut });
     else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: (s.pencil ? '✎ ' : '') + 'SOUND: (' + s.label + ')', id: s.id, prop: s.prop, pencil: s.pencil });
   }
   return rows;
@@ -76,6 +76,8 @@ export default function App() {
   const resultsRef = useRef<CueResult[]>([]); const ridesRef = useRef<CueResult[]>([]); const lastRes = useRef(-9); const coverRef = useRef([0, 0]); const [againN, setAgainN] = useState(0);
   const [radio, setRadio] = useState(() => localStorage.getItem('sb.radio') === '1');
   useEffect(() => { eng.current?.setRadio(radio); localStorage.setItem('sb.radio', radio ? '1' : '0'); }, [radio]);
+  // the director's cut for time (default) or every line of the 1936 script
+  const [full, setFull] = useState(() => new URLSearchParams(location.search).has('full') || localStorage.getItem('sb.full') === '1');
   // the cue lights when its window opens (half a second before the mark), not when the show starts listening for it
   const cueAt = useRef({ open: 0, mark: 0 });
   const [dares, setDares] = useState<Dare[]>([]); const daresRef = useRef<Dare[]>([]); daresRef.current = dares;
@@ -134,7 +136,10 @@ export default function App() {
       setRows(rs => e.r.quiet ? rs : rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
       if (e.r.pre) { setStamp({ txt: GRADE_TXT[e.r.grade], sub: 'rehearsal · not scored', grade: e.r.grade, n: Date.now() }); return; }
       if (e.r.quiet) return; // a pencilled sound left out: optional, not scored
-      const dared = daresRef.current.some(d => d.gag === e.r.gag);
+      // a Veteran dare is met by its prop on any cue with a cover for it: it takes that cover's gag
+      const dm = e.r.grade === 'wrong' && e.r.gag ? daresRef.current.find(d => !d.done && (d.gag === e.r.gag || (d.any && e.r.gag!.startsWith('W_') && e.r.gag!.slice(e.r.gag!.indexOf('_', 2) + 1) === d.prop))) : undefined;
+      if (dm?.any) daresRef.current = daresRef.current.map(d => d === dm ? { ...d, gag: e.r.gag! } : d);
+      const dared = !!dm;
       if (e.r.grade === 'wrong' && !dared && e.r.gag && (e.r.gag.startsWith('W_') || (e.r.gag.startsWith('G_') && e.r.gag !== 'G_again')) && !seenRef.current.has(e.r.gag)) e.r.fresh = true;
       if (e.r.gag) seenRef.current.add(e.r.gag);
       resultsRef.current = [...resultsRef.current, e.r];
@@ -142,7 +147,7 @@ export default function App() {
       const pts = t.pts[t.pts.length - 1];
       const sub = (e.r.grade === 'wrong' ? (dared ? "dare pulled off · the cast covers" : e.r.fresh ? 'a cover you had not heard' : 'the cast covers for you') : e.r.grade === 'miss' ? 'dead air: the cast covers for you' : (e.r.dms! > 0 ? '+' : '') + e.r.dms + ' ms') + (pts ? ' · +' + pts : '') + (t.streak > 1 ? ' · streak ' + t.streak : '');
       setStamp({ txt: dared ? "DIRECTOR'S DARE" : e.r.fresh ? 'NEW COVER' : GRADE_TXT[e.r.grade], sub, grade: dared || e.r.fresh ? 'dare' : e.r.grade, n: Date.now() });
-      if (e.r.gag) setDares(ds => ds.map(d => d.gag === e.r.gag ? { ...d, done: true } : d));
+      if (e.r.gag) setDares(ds => ds.map(d => d.gag === e.r.gag || (dm && d.cue === dm.cue) ? { ...d, gag: e.r.gag!, done: true } : d));
     } else if (e.t === 'cut') setRows(rs => rs.map(r => r.id === e.id && r.kind === 'line' && r.at !== undefined ? { ...r, dur: Math.max(0, e.at - r.at), text: r.text.slice(0, (r.words ?? []).filter(w => w[0] < e.at - r.at!).at(-1)?.[3] ?? r.text.length) + ' —' } : r));
     else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
     else if (e.t === 'scene') setScene(e.title);
@@ -201,8 +206,8 @@ export default function App() {
     const dd = pickDares(e, seenAdlibs(e), mode); setDares(dd); daresRef.current = dd; seenRef.current = seenAdlibs(e); strayRef.current = 0; resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
     if (mode === 'veteran') a.play('sfx:onair', a.now + 0.05, { bus: a.room });
     const rehearse = mode !== 'veteran';
-    setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
-    const s = new Show(a, ev => onRef.current(ev), e, { rehearse }); show.current = s;
+    setRows(scriptRows(e, rehearse, full)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
+    const s = new Show(a, ev => onRef.current(ev), e, { rehearse, full }); show.current = s;
     if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, studio: studio.current, log: [] as unknown[] };
     track('show_start', { step: 1, mode: e.id, difficulty: mode });
     setPhase('live'); studio.current?.setOnAir(!rehearse); studio.current?.setScene(e.steps[0].id);
@@ -225,6 +230,7 @@ export default function App() {
           <p className="tag">Chicago, 1936. Real NBC radio scripts. You are the sound man.</p>
           <div className="eps">{EPISODES.map((e, i) => <button key={e.id} className={'ep' + (i === epi ? ' on' : '')} onClick={() => { setEpi(i); localStorage.setItem('sb.ep', String(i)); }}><b>Episode {i + 1}: {e.title}</b><span>NBC, {e.aired}</span></button>)}</div>
           <div className="modes">{(Object.keys(MODES) as Mode[]).map(m => <button key={m} className={'md' + (m === mode ? ' on' : '')} onClick={() => { setMode(m); localStorage.setItem('sb.mode', m); }}><b>{MODES[m].name} <i>×{MODES[m].mult}</i></b><span>{MODES[m].say}</span></button>)}</div>
+          <button className="link cutpick" onClick={() => { const v = !full; setFull(v); localStorage.setItem('sb.full', v ? '1' : '0'); }}>{full ? 'Every line of the 1936 script · switch to the cut for time' : 'Slow stretches cut for time (' + ep.steps.filter(s => s.k === 'line' && s.cut).length + ' lines pencilled out) · switch to every line'}</button>
           <button className="go" onClick={() => start()}>Go on the air<small>Episode {epi + 1} · {MODES[mode].name}</small></button>
           <button className="link" onClick={calibrate}>Sound late on your speakers or headphones? Calibrate ({savedOffset() > 0 ? '+' : ''}{savedOffset()} ms)</button>
           <p className="small">Sound on. Keys or clicks fire the props. Hit the marks, or find the covers: a wrong prop or a stray noise the cast has never covered for pays too.</p>
@@ -332,19 +338,21 @@ const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' +
 function seenAdlibs(ep: Episode): Set<string> { const ok = new Set(gagsOf(ep)); try { return new Set((JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]') as string[]).filter(g => ok.has(g))); } catch { return new Set(); } }
 
 /** Director's dares: three wrong props to try tonight, story-changing covers not yet heard first. */
-type Dare = { gag: string; cue: string; prop: PropId; text: string; done?: boolean };
+/** any: a Veteran dare, met by this prop on whichever cue has a cover for it (Veteran hides the cues, so a dare never says where) */
+type Dare = { gag: string; cue: string; prop: PropId; text: string; done?: boolean; any?: boolean };
 function pickDares(ep: Episode, seen: Set<string>, mode: Mode = 'pro'): Dare[] {
   const all: (Dare & { w: number })[] = [];
-  let before = '';
-  for (const s of ep.steps) { if (s.k === 'line' && !s.pre) before = s.text; if (s.k === 'cue') for (const [p, said] of Object.entries(s.wrong ?? {})) {
+  const vet = mode === 'veteran';
+  for (const s of ep.steps) { if (s.k === 'cue' && !s.pre && !s.flag) for (const [p, said] of Object.entries(s.wrong ?? {})) {
     const gag = 'W_' + s.id + '_' + p;
-    // Veteran hides the cues, so a dare names the line before the cue instead of the cue
-    const where = mode === 'veteran' ? 'the cue after “' + before.split(/[.!?]/)[0].split(' ').slice(0, 6).join(' ') + '…”' : s.label;
-    all.push({ gag, cue: s.id, prop: p as PropId, text: (PROP_BY_ID.get(p as PropId)?.tag ?? p) + ' on ' + where, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
+    // Veteran hides the cues, so its dares name only a prop: any cue where the cast has a cover for it
+    const tag = PROP_BY_ID.get(p as PropId)?.tag ?? p;
+    if (vet) all.push({ gag: 'any:' + p, cue: 'any:' + p, prop: p as PropId, any: true, text: tag + ' on a cue, by ear: find one the cast covers', w: Math.random() });
+    else all.push({ gag, cue: s.id, prop: p as PropId, text: tag + ' on ' + s.label, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
   } }
   all.sort((a, b) => b.w - a.w);
   const out: Dare[] = []; const cues = new Set<string>();
-  for (const d of all) { if (cues.has(d.cue)) continue; cues.add(d.cue); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text }); if (out.length === 3) break; }
+  for (const d of all) { if (cues.has(d.cue)) continue; cues.add(d.cue); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text, any: d.any }); if (out.length === 3) break; }
   return out;
 }
 function bestShows(ep: Episode, score?: number): { score: number; me: boolean }[] {
@@ -385,7 +393,7 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   else if (horse && wrong >= (big ? 2 : 1)) [head, deck] = H.horse;
   else if (storm && wrong >= (big ? 2 : 1)) [head, deck] = H.storm;
   else if (miss >= R.length / 2) { head = 'DEAD AIR ON NBC: CAST CARRIES SILENT SHOW'; deck = 'Actors spoke the sound effects themselves. Sponsor not amused.'; }
-  else if (perfect + good >= R.length * 0.75) { head = ep.id === 'ep2' ? 'CRISP EFFECTS ON THE TRAIL OF THE LOST MINE' : 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = 'A steady hand at the sound table, with a slip or two.'; }
+  else if (perfect + good >= R.length * 0.75) { head = ep.id === 'ep2' ? 'CRISP EFFECTS ON THE TRAIL OF THE LOST MINE' : 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = miss + wrong === 0 ? 'Not a cue missed, not a prop wrong; a few landed a hair off the mark.' : 'A steady hand at the sound table, with a slip or two.'; }
   else { head = 'LIVELY, IF LOOSE, NIGHT AT STUDIO B'; deck = 'Some cues landed, some wandered; the actors covered.'; }
   return { head, deck, perfect, good, miss, wrong, off };
 }

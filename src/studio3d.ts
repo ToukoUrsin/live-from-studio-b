@@ -153,7 +153,7 @@ export class Studio {
     // a software GPU (SwiftShader, llvmpipe) gets the light tier from the first frame: no MSAA, no bloom, no shadows, half resolution
     this.software = softwareGL() && !new URLSearchParams(location.search).has('hq'); // hq: captures on a software GPU at full quality
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance' });
-    r.setPixelRatio(this.software ? 0.35 : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.setPixelRatio(this.software ? Math.max(0.35, Math.min(1, Math.sqrt(300000 / Math.max(1, innerWidth * innerHeight)))) : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.25;
     this.scene.background = new THREE.Color('#0d0906'); this.scene.fog = new THREE.Fog('#0d0906', 6, 14);
@@ -407,13 +407,13 @@ export class Studio {
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
     // the camera leans in while a cue is lit and jolts a little on each sound
     this.push = ease(this.push, !this.cueLamp.on && this.now() < this.coverUntil ? 1 : 0, 1.8);
-    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 1.1; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
+    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 0.45; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
     // a camera operator's slow drift, and a glance toward the microphone while someone is on it
     if (!this.reduced && this.camBase.lengthSq() > 0) {
       this.lookX = ease(this.lookX, this.speaker && this.speaker !== 'ANNOUNCER' ? -0.06 : 0, 0.8);
       this.cam.position.set(this.camBase.x + Math.sin(T * 0.11) * 0.04, this.camBase.y + Math.sin(T * 0.07 + 1) * 0.025, this.camBase.z);
       // pushed in on a cover: the look swings up to the face at the microphone, held so the table stays in the bottom of the frame
-      const pk = this.push * 0.92, sp = this.cast.get(this.speaker ?? '')?.m.position; if (sp) this.pushAt.lerp(sp, Math.min(1, dt * 4));
+      const pk = this.push * 0.5, sp = this.cast.get(this.speaker ?? '')?.m.position; if (sp) this.pushAt.lerp(sp, Math.min(1, dt * 4));
       this.cam.lookAt(this.camLook.x + this.lookX * (1 - pk) + (this.pushAt.x - this.camLook.x) * pk, this.camLook.y + (1.42 - this.camLook.y) * pk, this.camLook.z + (this.pushAt.z - this.camLook.z) * pk * 0.35);
     }
     // cast: the speaker steps up to the mic and leans in; the rest wait in the wash

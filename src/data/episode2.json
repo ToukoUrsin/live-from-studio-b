@@ -124,33 +124,38 @@
    "k": "line",
    "id": "K003",
    "who": "JERRY",
-   "text": "What's the trouble up there?"
+   "text": "What's the trouble up there?",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K004",
    "who": "JIM",
-   "text": "Two sheep herders squabblin' over where the line ought to be. In the old days the sheep had to travel a half mile between bites."
+   "text": "Two sheep herders squabblin' over where the line ought to be. In the old days the sheep had to travel a half mile between bites.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K006",
    "who": "JERRY",
-   "text": "No wonder they got poor and skinny."
+   "text": "No wonder they got poor and skinny.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K007",
    "who": "BESS",
    "text": "Who's poor and skinny?",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K008",
    "who": "JIM",
    "text": "Nobody that eats at your table, Bess.",
-   "dir": "CHUCKLING"
+   "dir": "CHUCKLING",
+   "cut": true
   },
   {
    "k": "line",
@@ -269,7 +274,8 @@
    "k": "line",
    "id": "K018",
    "who": "JIM",
-   "text": "Sheep country up there's not much for dude ranchin'. Rough as a pair of corduroy pants."
+   "text": "Sheep country up there's not much for dude ranchin'. Rough as a pair of corduroy pants.",
+   "cut": true
   },
   {
    "k": "line",
@@ -282,7 +288,8 @@
    "k": "line",
    "id": "K020",
    "who": "JIM",
-   "text": "Oh, you're a mining engineer, eh? Thinkin' of prospecting a little too, were you?"
+   "text": "Oh, you're a mining engineer, eh? Thinkin' of prospecting a little too, were you?",
+   "cut": true
   },
   {
    "k": "line",
@@ -427,13 +434,15 @@
    "k": "line",
    "id": "K035",
    "who": "JIM",
-   "text": "No time to eat, Tom. We're headed up to the sheep range."
+   "text": "No time to eat, Tom. We're headed up to the sheep range.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K036",
    "who": "TOM",
-   "text": "Are ya? That's my old stampin' ground."
+   "text": "Are ya? That's my old stampin' ground.",
+   "cut": true
   },
   {
    "k": "line",
@@ -612,7 +621,8 @@
    "k": "line",
    "id": "K052",
    "who": "JIM",
-   "text": "He's parked mighty close to the edge of that grade."
+   "text": "He's parked mighty close to the edge of that grade.",
+   "cut": true
   },
   {
    "k": "line",
@@ -716,25 +726,29 @@
    "k": "line",
    "id": "K062",
    "who": "KYGER",
-   "text": "Hurry! It's bleeding badly..."
+   "text": "Hurry! It's bleeding badly...",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K063",
    "who": "JIM",
-   "text": "Take it easy, pardner. The blood's not spurtin', so there's no artery cut."
+   "text": "Take it easy, pardner. The blood's not spurtin', so there's no artery cut.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K064",
    "who": "JERRY",
-   "text": "Here's the iodine. It'll burn some."
+   "text": "Here's the iodine. It'll burn some.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K065",
    "who": "KYGER",
-   "text": "Ow! That's enough!"
+   "text": "Ow! That's enough!",
+   "cut": true
   },
   {
    "k": "cue",

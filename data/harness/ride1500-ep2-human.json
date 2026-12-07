@@ -1,0 +1,36 @@
+{
+ "mode": "human",
+ "hurried": 0,
+ "seconds": 305,
+ "errors": [],
+ "results": [
+  "KP1:good(140)",
+  "K01:perfect(35)",
+  "K02:good(116)",
+  "K03:good(103)",
+  "KP3:perfect(-17)",
+  "K04:perfect(37)",
+  "KP4:good(-63)",
+  "KP2:good(-80)",
+  "K05:perfect(30)",
+  "K06:good(143)",
+  "K07:perfect(-56)",
+  "KP5:perfect(26)",
+  "K08:good(93)",
+  "K09:perfect(29)",
+  "K10:good(102)",
+  "K11:good(149)",
+  "K12:perfect(45)"
+ ],
+ "score": 4200,
+ "rides": [
+  "KP1~:1",
+  "KP3~:1",
+  "KP4~:1",
+  "KP2~:1",
+  "K06~:1",
+  "KP5~:1"
+ ],
+ "gags": 0,
+ "noises": 0
+}
