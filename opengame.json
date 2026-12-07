@@ -2,7 +2,7 @@
  "$schema": "https://opengame.io/schema/opengame.json",
  "title": "Live from Studio B",
  "tagline": "auto",
- "description": "Chicago, 1936. Two real US Forest Service radio plays from NBC's Farm and Home Hour go out live, and you are the sound man. Hit each cue on the mark; miss one, or grab the cow bell instead of the door, and the cast ad-libs on air to cover for you. 94 ad-libs written and voiced across the two episodes, some of which change the story.",
+ "description": "Chicago, 1936. Two real US Forest Service radio plays from NBC's Farm and Home Hour go out live, and you are the sound man. Hit each cue on the mark and keep the siren wailing under the scene; miss one, or grab the cow bell instead of the door, and the cast ad-libs on air to cover for you. 136 ad-libs written and voiced across the two episodes, some of which change the story.",
  "genre": "auto",
  "kind": "game",
  "controls": "auto",
@@ -13,7 +13,7 @@
    "label": "Show score, Episode 1",
    "order": "desc",
    "min": 0,
-   "max": 2400,
+   "max": 12000,
    "format": "integer"
   },
   {
@@ -21,7 +21,7 @@
    "label": "Ad-libs found, Episode 1",
    "order": "desc",
    "min": 0,
-   "max": 63,
+   "max": 86,
    "format": "integer"
   },
   {
@@ -29,7 +29,7 @@
    "label": "Show score, Episode 2",
    "order": "desc",
    "min": 0,
-   "max": 1200,
+   "max": 8000,
    "format": "integer"
   },
   {
@@ -37,7 +37,7 @@
    "label": "Ad-libs found, Episode 2",
    "order": "desc",
    "min": 0,
-   "max": 51,
+   "max": 71,
    "format": "integer"
   }
  ],
