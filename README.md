@@ -82,4 +82,4 @@ npm run build      # type check, then the site in site/
 - Scripts: *Uncle Sam's Forest Rangers*, US Department of Agriculture Forest Service, broadcasts of May 29, 1936 and June 5, 1936. Public domain. Adapted for the game: trimmed, with the ad-libs written new.
 - Voices, sound effects and music: generated with ElevenLabs.
 - Code: MIT (see LICENSE). Built with three.js, React and the OpenGame SDK.
-- Made by Touko Ursin for the OpenGame Global AI Game Jam #1, with Claude.
+- Made for the OpenGame Global AI Game Jam #1. Built by AI agents (Claude) run by Touko Ursin.
