@@ -16,7 +16,7 @@ const LOOKS: Record<string, Look> = {
   TOM: { coat: '#7a6040', shirt: '#b8a888', skin: '#cf9a74', hair: '#cfc8bc', legs: '#4a4232', shoes: '#2a1c10', hat: 'cap', hatC: '#5a4a34', hairStyle: 'grey', h: 1.74, bulk: 1.04, beard: '#d8d2c8', stoop: 0.14 },
 };
 
-export type Actor = { root: THREE.Group; set: (o: { lean: number; startle: number; mouth: number; lit: number; T: number; sway: boolean }) => void };
+export type Actor = { root: THREE.Group; set: (o: { lean: number; startle: number; mouth: number; lit: number; T: number; sway: boolean; talk?: number; look?: number }) => void };
 
 const paperTex = (() => { let t: THREE.CanvasTexture | null = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d')!; g.fillStyle = '#efe4c8'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#8a7a5c'; for (let y = 12; y < 90; y += 7) g.fillRect(8, y, 36 + ((y * 13) % 14), 2); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
 
@@ -87,14 +87,17 @@ export function buildActor(who: string): Actor {
   const glow = new THREE.Color('#ff9a40');
   return {
     root,
-    set: ({ lean, startle: st, mouth: mo, lit, T, sway }) => {
+    set: ({ lean, startle: st, mouth: mo, lit, T, sway, talk = 0, look = 0 }) => {
+      // the speaker talks with one hand and nods on the vowels; the others turn their heads to whoever is talking
+      const g = sway ? talk * Math.max(0, 0.4 + 0.35 * Math.sin(T * 2.2 + 1.3) + 0.25 * Math.sin(T * 3.7)) : 0;
+      head.rotation.y = look;
       body.rotation.z = -(L.stoop ?? 0) - lean * 0.14 + st * 0.08;
-      head.rotation.z = -lean * 0.12 + st * 0.18 + (sway && mo > 0 ? Math.sin(T * 9) * 0.03 : 0);
+      head.rotation.z = -lean * 0.12 + st * 0.18 + (sway && mo > 0 ? Math.sin(T * 9) * 0.03 + mo * talk * 0.05 : 0);
       jaw.rotation.z = -mo * 0.28; mouth.scale.y = 0.35 + mo * 1.3; mouth.position.y = -0.048 - mo * 0.012;
       arms.forEach(({ sh, el }, i) => {
         const side = i ? 1 : -1;
-        sh.rotation.z = lerp(0.12, 2.7, st); sh.rotation.x = lerp(side * 0.22, side * 0.35, st);
-        el.rotation.z = lerp(1.45, 0.35, st); el.rotation.x = lerp(-side * 0.35, 0, st);
+        sh.rotation.z = lerp(0.12, 2.7, st) + (i ? g * 0.55 : 0); sh.rotation.x = lerp(side * 0.22, side * 0.35, st) - (i ? g * 0.2 : 0);
+        el.rotation.z = lerp(1.45, 0.35, st) - (i ? g * 0.45 : 0); el.rotation.x = lerp(-side * 0.35, 0, st);
       });
       paper.position.set(lerp(0.27, 0.36, st), lerp(0.3, 0.95, st), 0); paper.rotation.z = lerp(0.55, 1.2, st);
       for (const m of mats) { m.emissive.copy(glow); m.emissiveIntensity = lit; }

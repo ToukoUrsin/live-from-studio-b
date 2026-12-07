@@ -1,7 +1,7 @@
 {
  "mode": "miss",
  "hurried": 0,
- "seconds": 437,
+ "seconds": 438,
  "errors": [],
  "results": [
   "P01:miss",
@@ -31,6 +31,7 @@
   "C23:miss",
   "C24:miss"
  ],
+ "score": null,
  "rides": [],
  "gags": 26,
  "noises": 0

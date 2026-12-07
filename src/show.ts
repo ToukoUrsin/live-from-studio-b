@@ -26,7 +26,7 @@ const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; e: numbe
 // early: a press this far before the mark still counts (as early), so a press as the line ends is never a miss
 export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35, early: 0.5 };
 export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'miss' | 'wrong';
-export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string; pre?: boolean; ride?: number }
+export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string; pre?: boolean; ride?: number; fresh?: boolean }
 export type ShowEvent =
   | { t: 'scene'; id: string; title: string }
   | { t: 'music'; track: string }
@@ -191,7 +191,7 @@ export class Show {
   /** A stray noise in the middle of a long line: the actor stops at the next word, reacts, then picks the line up again. */
   private cutIn() {
     const c = this.curLine, r = this.reaction, a = this.a;
-    if (!c || !r || this.waiting !== 'line' || !c.src || c.who === 'ANNOUNCER') return;
+    if (!c || !r || this.waiting !== 'line' || !c.src) return;
     const now = a.now, rel = now + 0.12 - c.start;
     if (c.start + c.dur - now < 1.6 || rel < 0) return;
     const w = c.words.find(x => x[0] >= rel && x[0] > 0.3); if (!w || c.dur - w[0] < 0.8) return;
@@ -339,6 +339,8 @@ export class Show {
 
   private async cue(step: Extract<Step, { k: 'cue' }>, mark: number): Promise<number> {
     const a = this.a;
+    // a cue straight after another cue: its STAND BY gets its full half second after the last one is done
+    mark = Math.max(mark, a.now + WIN.early + 0.6);
     let open = mark - WIN.early, close = mark + WIN.edge;
     this.shift = 0;
     await this.until(open - 0.25);

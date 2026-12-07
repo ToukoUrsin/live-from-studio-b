@@ -135,7 +135,7 @@ function directorTex(m: Mood) {
 export class Studio {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; comp: EffectComposer;
   props = new Map<PropId, PropRig>(); hits: THREE.Mesh[] = [];
-  cast = new Map<string, { m: THREE.Group; home: THREE.Vector3; at: THREE.Vector3; a: Actor; lit: number; mo: number; st: number; lean: number }>(); spk!: THREE.PointLight;
+  cast = new Map<string, { m: THREE.Group; home: THREE.Vector3; at: THREE.Vector3; a: Actor; lit: number; mo: number; st: number; lean: number; look: number }>(); spk!: THREE.PointLight;
   speaker: string | null = null; present = new Set<string>(['ANNOUNCER']);
   dir!: { m: THREE.Mesh; tex: Record<Mood, THREE.Texture>; mood: Mood; until: number };
   onair!: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight; on: boolean };
@@ -212,7 +212,7 @@ export class Studio {
       const a = buildActor(who); const m = a.root;
       const [x, z] = homes[who]; const home = new THREE.Vector3(x, 0, z);
       m.position.copy(home); m.visible = who === 'ANNOUNCER'; S.add(m);
-      this.cast.set(who, { m, home, at: home.clone(), a, lit: 0, mo: 0, st: 0, lean: 0 });
+      this.cast.set(who, { m, home, at: home.clone(), a, lit: 0, mo: 0, st: 0, lean: 0, look: 0 });
     }
     // a warm key that finds whoever is at the microphone
     this.spk = new THREE.PointLight('#ffcf98', 0, 2.6, 1.6); this.spk.position.set(-0.25, 2.3, -2.4); S.add(this.spk);
@@ -437,7 +437,11 @@ export class Studio {
       const ry = Math.atan2(-0.8, dir); c.m.rotation.y += (ry - c.m.rotation.y) * Math.min(1, dt * 8);
       c.st = ease(c.st, st ? 1 : 0, st ? 22 : 5); c.lean = ease(c.lean, speaking ? 1 : 0, 4);
       c.mo = ease(c.mo, speaking && this.mouthOpen(who) ? 1 : 0, 30); c.lit = ease(c.lit, speaking ? 0.07 : 0, 5);
-      c.a.set({ lean: c.lean, startle: this.reduced ? Math.min(c.st, 0.5) : c.st, mouth: c.mo, lit: c.lit, T, sway: !this.reduced });
+      // listeners turn their heads to the speaker
+      const sp = !speaking && this.speaker ? this.cast.get(this.speaker)?.m : undefined;
+      let lk = 0; if (sp?.visible) { let d = Math.atan2(-(sp.position.z - c.m.position.z), sp.position.x - c.m.position.x) - c.m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); lk = Math.max(-0.75, Math.min(0.75, d)) * 0.8; }
+      c.look = ease(c.look, this.reduced ? 0 : lk, 3);
+      c.a.set({ lean: c.lean, startle: this.reduced ? Math.min(c.st, 0.5) : c.st, mouth: c.mo, lit: c.lit, T, sway: !this.reduced, talk: c.lean, look: c.look });
       if (speaking) { this.spk.position.set(c.m.position.x + dir * 0.5, 2.2, c.m.position.z + 0.9); }
     }
     void slot;

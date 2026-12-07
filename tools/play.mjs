@@ -48,7 +48,7 @@ if (process.env.STRAY) console.log('STRAY ' + JSON.stringify(await page.evaluate
 const log = await page.evaluate(() => window.__sb.log);
 const end = log.find(e => e.t === 'end');
 fs.writeFileSync(out + '/log.json', JSON.stringify(log));
-const res = { mode, hurried: await page.evaluate(() => window.__sb.show.hurried), seconds: Math.round((Date.now() - t0) / 1000), errors, results: end?.results?.map(r => r.id + ':' + r.grade + (r.dms !== undefined ? '(' + r.dms + ')' : '')), rides: end?.rides?.map(r => r.id + ':' + r.ride), gags: end?.gags?.length, noises: end?.noises };
+const res = { mode, hurried: await page.evaluate(() => window.__sb.show.hurried), seconds: Math.round((Date.now() - t0) / 1000), errors, results: end?.results?.map(r => r.id + ':' + r.grade + (r.dms !== undefined ? '(' + r.dms + ')' : '') + (r.fresh ? '+new' : '')), score: await page.evaluate(() => Number((document.querySelector('.paper .score b')?.textContent || '').replace(/,/g, '')) || null), rides: end?.rides?.map(r => r.id + ':' + r.ride), gags: end?.gags?.length, noises: end?.noises };
 fs.writeFileSync(out + '/summary.json', JSON.stringify(res, null, 1));
 console.log(JSON.stringify(res));
 await browser.close(); srv.close();
