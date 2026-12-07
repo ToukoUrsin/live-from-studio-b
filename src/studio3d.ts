@@ -1,5 +1,6 @@
 // The studio in 3D: the foley table you play, the cast at the microphone, the director behind the booth glass.
 import * as THREE from 'three';
+import { buildActor, type Actor } from './actors3d';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -134,7 +135,7 @@ function directorTex(m: Mood) {
 export class Studio {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; comp: EffectComposer;
   props = new Map<PropId, PropRig>(); hits: THREE.Mesh[] = [];
-  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; leanO: THREE.Texture; startle: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture; startleG: THREE.Texture } }>();
+  cast = new Map<string, { m: THREE.Group; home: THREE.Vector3; at: THREE.Vector3; a: Actor; lit: number; mo: number; st: number; lean: number }>(); spk!: THREE.PointLight;
   speaker: string | null = null; present = new Set<string>(['ANNOUNCER']);
   dir!: { m: THREE.Mesh; tex: Record<Mood, THREE.Texture>; mood: Mood; until: number };
   onair!: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight; on: boolean };
@@ -208,16 +209,13 @@ export class Studio {
     // cast silhouettes
     const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3], KYGER: [1.4, -3.7], TOM: [-1.9, -3.65] };
     for (const who of CAST) {
-      const st = figure(who), le = figure(who, 'lean'), lo = figure(who, 'lean', true), sl = figure(who, 'startle'); const tex = { stand: st, lean: le, leanO: lo, startle: sl, standG: glowOf(st), leanG: glowOf(le), startleG: glowOf(sl) };
-      const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false, side: THREE.DoubleSide });
-      const h = who === 'MARY' || who === 'BESS' ? 1.72 : 1.85;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), mat);
-      const [x, z] = homes[who]; const home = new THREE.Vector3(x, h / 2, z);
+      const a = buildActor(who); const m = a.root;
+      const [x, z] = homes[who]; const home = new THREE.Vector3(x, 0, z);
       m.position.copy(home); m.visible = who === 'ANNOUNCER'; S.add(m);
-      const rim = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), new THREE.MeshBasicMaterial({ map: tex.standG, transparent: true, color: '#ffffff', opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      rim.position.set(0, 0, -0.01); rim.scale.setScalar(1.04); m.add(rim);
-      this.cast.set(who, { m, home, at: home.clone(), mat, rim, tex });
+      this.cast.set(who, { m, home, at: home.clone(), a, lit: 0, mo: 0, st: 0, lean: 0 });
     }
+    // a warm key that finds whoever is at the microphone
+    this.spk = new THREE.PointLight('#ffcf98', 0, 2.6, 1.6); this.spk.position.set(-0.25, 2.3, -2.4); S.add(this.spk);
     // lights: a key over the table, a warm pool on the cast, a cool booth, practicals
     S.add(new THREE.HemisphereLight('#ffe2b8', '#1a0e06', 0.35));
     const key = new THREE.SpotLight('#ffd7a0', 26, 7, 0.75, 0.6, 1.6); key.position.set(0.3, 3.1, 1.9); key.target.position.set(0, 0.8, 0.25); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; S.add(key, key.target);
@@ -424,7 +422,7 @@ export class Studio {
       let target: THREE.Vector3;
       if (who === 'ANNOUNCER') target = c.home.clone().setZ(speaking ? -3.1 : -3.3);
       else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.36 : -0.36), c.home.y, -3.15); // the face in profile just clear of the mic, seen from the audience
-      else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.35, -0.85, 0.35, 0.85, -1.85, 1.3][Math.max(0, i)], c.home.y, -3.65); }
+      else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.65, -1.15, 0.8, 1.25, -2.1, -2.55][Math.max(0, i)], c.home.y, -3.7); }
       if (!here) target = new THREE.Vector3(-4.4, c.home.y, -3.7);
       if (!c.m.visible && here) { c.m.position.copy(target).setX(-4.4); }
       c.m.visible = here || c.m.position.x > -4.3;
@@ -433,14 +431,17 @@ export class Studio {
       const sway = this.reduced ? 0 : Math.sin(T * 1.3 + who.length) * 0.004;
       c.m.rotation.z = sway + (speaking ? -0.02 : 0);
       const st = T - this.startleAt < 0.75 + (who.length % 3) * 0.08;
-      if (st && !this.reduced) { const u = T - this.startleAt; c.m.position.y = c.home.y + Math.max(0, Math.sin(Math.min(1, u / 0.32) * Math.PI)) * 0.09; c.m.rotation.z += Math.sin(u * 30) * 0.02 * Math.max(0, 1 - u); }
-      c.mat.map = st ? c.tex.startle : speaking ? (this.mouthOpen(who) ? c.tex.leanO : c.tex.lean) : c.tex.stand;
-      // everyone faces the microphone; the announcer faces the cast
-      c.m.scale.x = who === 'ANNOUNCER' || c.m.position.x > this.mic.position.x + 0.02 ? -1 : 1;
-      (c.rim.material as THREE.MeshBasicMaterial).map = st ? c.tex.startleG : speaking ? c.tex.leanG : c.tex.standG;
-      (c.rim.material as THREE.MeshBasicMaterial).opacity = ease((c.rim.material as THREE.MeshBasicMaterial).opacity, speaking ? 0.9 : 0.15, 6);
+      if (st && !this.reduced) { const u = T - this.startleAt; c.m.position.y = c.home.y + Math.max(0, Math.sin(Math.min(1, u / 0.32) * Math.PI)) * 0.09; }
+      // three-quarters to the microphone (the announcer to the cast), so the face reads from the table
+      const dir = who === 'ANNOUNCER' || c.m.position.x > this.mic.position.x + 0.02 ? -1 : 1;
+      const ry = Math.atan2(-0.8, dir); c.m.rotation.y += (ry - c.m.rotation.y) * Math.min(1, dt * 8);
+      c.st = ease(c.st, st ? 1 : 0, st ? 22 : 5); c.lean = ease(c.lean, speaking ? 1 : 0, 4);
+      c.mo = ease(c.mo, speaking && this.mouthOpen(who) ? 1 : 0, 30); c.lit = ease(c.lit, speaking ? 0.07 : 0, 5);
+      c.a.set({ lean: c.lean, startle: this.reduced ? Math.min(c.st, 0.5) : c.st, mouth: c.mo, lit: c.lit, T, sway: !this.reduced });
+      if (speaking) { this.spk.position.set(c.m.position.x + dir * 0.5, 2.2, c.m.position.z + 0.9); }
     }
     void slot;
+    this.spk.intensity = ease(this.spk.intensity, this.speaker && this.speaker !== 'DIRECTOR' ? 3.2 : 0, 4);
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
     this.dir.m.position.y = -0.15 + (this.reduced ? 0 : Math.sin(T * 0.9) * 0.006);
     if (this.nf === 0 && this.software) { this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = -1; this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }

@@ -187,7 +187,7 @@ export default function App() {
     const rehearse = mode !== 'veteran';
     setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
     const s = new Show(a, ev => onRef.current(ev), e, { rehearse }); show.current = s;
-    if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, log: [] as unknown[] };
+    if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, studio: studio.current, log: [] as unknown[] };
     track('show_start', { step: 1, mode: e.id, difficulty: mode });
     setPhase('live'); studio.current?.setOnAir(!rehearse); studio.current?.setScene(e.steps[0].id);
     s.run();
