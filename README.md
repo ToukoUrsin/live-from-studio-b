@@ -24,7 +24,17 @@ Episode 1 has 63 ad-libs: 24 covers for missed cues, 15 for wrong props, 20 reac
 
 ## Controls
 
-Keys 1 to 0 and Q, W, E, A, S, D, F, G, H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms late or 500 ms early still counts. The SOUND line and the STAND BY sign light when the window opens, half a second before the mark; with prop hints on, a fuse in the sign fills up to the mark. Turn hints off to play by ear. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
+Keys 1 to 0 and Q, W, E, A, S, D, F, G, H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms late or 500 ms early still counts. The SOUND line and the STAND BY sign light when the window opens, half a second before the mark. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
+
+## Modes and score
+
+Pick a mode on the title screen:
+
+- **Rookie (×1):** the right key shows on each SOUND line, and a fuse in the STAND BY sign fills up to the mark.
+- **Pro (×1.5):** the cue is written out and the sign lights, but you pick the prop yourself.
+- **Veteran (×2):** every SOUND line reads `( · · · )` until it is played and no lamp lights. Follow the story and fire what it needs, by ear.
+
+On the mark scores 100, close 60, early or late 25. Each cue in a row on the mark or close adds 10% (up to +50%). A director's dare pays 120 but breaks the streak. The mode multiplies the lot.
 
 ## How ElevenLabs makes it work
 
@@ -43,7 +53,7 @@ All numbers are in [numbers.json](numbers.json) (also served with the game at `/
 
 ## Director's dares and the ad-lib book
 
-Every show, the director pins three dares to the table, each a wrong prop on a given cue (for example, the cow bell on DOOR SLAMS OFF MIKE). Covers you have not heard yet come first, story-changing ones before the rest. With hints on, the dared key shows on its SOUND line in purple. The paper counts the dares you pulled off, and its ad-lib book lists every cue with the covers you have found and a question mark for each one still hidden. A stray noise in the middle of a long line makes the actor stop at the next word, react, and pick the line up again.
+Every show, the director pins three dares to the table, each a wrong prop on a given cue (for example, the cow bell on DOOR SLAMS OFF MIKE). Covers you have not heard yet come first, story-changing ones before the rest. In Rookie and Pro the dared key shows on its SOUND line in purple. The paper counts the dares you pulled off, and its ad-lib book lists every cue with the covers you have found and a question mark for each one still hidden. A stray noise in the middle of a long line makes the actor stop at the next word, react, and pick the line up again; the cast jumps, arms up, at every stray noise and wrong prop.
 
 ## Tested
 

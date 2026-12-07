@@ -154,6 +154,22 @@
  ],
  "decoy_props": 5,
  "decoy_props_ep1": 6,
+ "scoring": {
+  "points": {
+   "perfect": 100,
+   "good": 60,
+   "early": 25,
+   "late": 25
+  },
+  "mode_multipliers": {
+   "rookie": 1.0,
+   "pro": 1.5,
+   "veteran": 2.0
+  },
+  "streak_bonus_per_cue_pct": 10,
+  "streak_bonus_cap_pct": 50,
+  "dared_wrong_prop_points": 120
+ },
  "timing_windows_ms": {
   "perfect": 60,
   "good": 150,
@@ -231,8 +247,8 @@
   "ep1-human": {
    "episode": "ep1",
    "cues": 24,
-   "perfect": 13,
-   "good": 11,
+   "perfect": 16,
+   "good": 8,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
@@ -269,7 +285,7 @@
    "miss": 0,
    "wrong": 24,
    "adlibs_heard": 26,
-   "seconds": 418,
+   "seconds": 417,
    "errors": 0
   },
   "ep2-human": {
@@ -302,7 +318,7 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 341,
+   "seconds": 339,
    "errors": 0
   },
   "ep2-wrong": {

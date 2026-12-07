@@ -10,7 +10,9 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 const page = await browser.newPage({ viewport: { width: +W, height: +H } });
 const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto('http://127.0.0.1:' + srv.address().port + '/index.html?test=1&ep=1' + (process.env.NR ? '&norender=1' : ''));
-await page.waitForTimeout(2500); await page.screenshot({ path: out + '/1-title.png' });
+await page.waitForTimeout(2500);
+if (process.env.MODE) await page.click('.md:has(b:text-is("' + process.env.MODE + '"))').catch(() => page.click('.md >> b >> text=' + process.env.MODE));
+await page.screenshot({ path: out + '/1-title.png' });
 await page.click('button.go');
 await page.waitForFunction(() => window.__sb, null, { timeout: 90000 });
 await page.waitForTimeout(3000); await page.screenshot({ path: out + '/2-live.png' });

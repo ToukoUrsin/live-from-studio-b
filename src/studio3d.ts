@@ -60,7 +60,7 @@ function glowOf(src: THREE.Texture) {
   const sg = s.getContext('2d')!; sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, 0, s.width, s.height);
   return canvasTex(c.width, c.height, g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb060'; g.fillRect(0, 0, c.width, c.height); });
 }
-function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
+function figure(who: string, pose: 'stand' | 'lean' | 'startle' = 'stand') {
   return canvasTex(256, 512, g => {
     g.fillStyle = '#000'; const cx = 128; const lean = pose === 'lean' ? 10 : 0;
     const head = (x: number, y: number, r: number) => { g.beginPath(); g.ellipse(x, y, r * 0.86, r, 0, 0, 7); g.fill(); };
@@ -86,7 +86,18 @@ function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
       case 'ANNOUNCER': body(66, 150); head(hx, 112, 29); g.fillRect(hx - 30, 80, 60, 10); /* slick hair */ g.beginPath(); g.moveTo(cx - 6, 150); g.lineTo(cx + 6, 150); g.lineTo(cx, 168); g.fill(); break;
       case 'DIRECTOR': body(70, 150); head(hx, 112, 30); g.lineWidth = 8; g.strokeStyle = '#000'; g.beginPath(); g.arc(hx, 112, 38, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillRect(hx - 44, 104, 14, 24); g.fillRect(hx + 30, 104, 14, 24); break;
     }
+    // startled: both arms thrown up at a noise nobody wrote in
+    if (pose === 'startle') { g.lineWidth = 20; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#000'; const sy = who === 'BESS' || who === 'MARY' ? 172 : 168; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 44, sy); g.lineTo(cx + s * 78, sy - 46); g.lineTo(cx + s * 70, sy - 104); g.stroke(); g.beginPath(); g.arc(cx + s * 70, sy - 110, 11, 0, 7); g.fill(); } }
     shadeFig(g, who);
+    // every actor reads from a script held at the chest: the one pale thing on a dark figure
+    if (who !== 'DIRECTOR') {
+      const [px, py] = pose === 'startle' ? [cx + 46, 30] : [cx + 6 + lean * 2, 214];
+      g.save(); g.translate(px, py); g.rotate(pose === 'startle' ? 0.35 : pose === 'lean' ? -0.12 : -0.05);
+      const pg = g.createLinearGradient(-22, 0, 22, 0); pg.addColorStop(0, '#cbbd9c'); pg.addColorStop(1, '#efe4c8');
+      g.fillStyle = pg; g.fillRect(-22, 0, 44, 58); g.fillStyle = '#8a7a5c'; for (let y = 10; y < 52; y += 7) g.fillRect(-15, y, 24 + ((y * 7) % 7), 2);
+      g.fillStyle = '#100a06'; g.fillRect(-26, 40, 10, 16); g.fillRect(16, 40, 10, 16); // hands
+      g.restore();
+    }
   });
 }
 function directorTex(m: Mood) {
@@ -108,7 +119,7 @@ function directorTex(m: Mood) {
 export class Studio {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; comp: EffectComposer;
   props = new Map<PropId, PropRig>(); hits: THREE.Mesh[] = [];
-  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture } }>();
+  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; startle: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture; startleG: THREE.Texture } }>();
   speaker: string | null = null; present = new Set<string>(['ANNOUNCER']);
   dir!: { m: THREE.Mesh; tex: Record<Mood, THREE.Texture>; mood: Mood; until: number };
   onair!: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight; on: boolean };
@@ -180,7 +191,7 @@ export class Studio {
     // cast silhouettes
     const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3], KYGER: [1.4, -3.7], TOM: [-1.9, -3.65] };
     for (const who of CAST) {
-      const st = figure(who), le = figure(who, 'lean'); const tex = { stand: st, lean: le, standG: glowOf(st), leanG: glowOf(le) };
+      const st = figure(who), le = figure(who, 'lean'), sl = figure(who, 'startle'); const tex = { stand: st, lean: le, startle: sl, standG: glowOf(st), leanG: glowOf(le), startleG: glowOf(sl) };
       const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false });
       const h = who === 'MARY' || who === 'BESS' ? 1.72 : 1.85;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), mat);
@@ -316,7 +327,9 @@ export class Studio {
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
-  private kick = 0; private zoom = 1;
+  private kick = 0; private zoom = 1; private startleAt = -9;
+  /** the cast jumps at a wrong prop or a stray noise */
+  startle() { this.startleAt = this.clock.elapsedTime; }
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }
 
   private pick(e: PointerEvent): PropId | null {
@@ -378,8 +391,10 @@ export class Studio {
       c.m.position.lerp(target, Math.min(1, dt * k));
       const sway = this.reduced ? 0 : Math.sin(T * 1.3 + who.length) * 0.004;
       c.m.rotation.z = sway + (speaking ? -0.02 : 0);
-      c.mat.map = speaking ? c.tex.lean : c.tex.stand;
-      (c.rim.material as THREE.MeshBasicMaterial).map = speaking ? c.tex.leanG : c.tex.standG;
+      const st = T - this.startleAt < 0.75 + (who.length % 3) * 0.08;
+      if (st && !this.reduced) { const u = T - this.startleAt; c.m.position.y = c.home.y + Math.max(0, Math.sin(Math.min(1, u / 0.32) * Math.PI)) * 0.09; c.m.rotation.z += Math.sin(u * 30) * 0.02 * Math.max(0, 1 - u); }
+      c.mat.map = st ? c.tex.startle : speaking ? c.tex.lean : c.tex.stand;
+      (c.rim.material as THREE.MeshBasicMaterial).map = st ? c.tex.startleG : speaking ? c.tex.leanG : c.tex.standG;
       (c.rim.material as THREE.MeshBasicMaterial).opacity = ease((c.rim.material as THREE.MeshBasicMaterial).opacity, speaking ? 0.9 : 0.15, 6);
     }
     void slot;

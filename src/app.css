@@ -124,3 +124,18 @@ body{font-family:Georgia,'Times New Roman',serif}
 @media (max-width:1100px) and (min-aspect-ratio:4/3){.script{width:min(400px,34vw)}}
 /* narrow screens: STAND BY sits under ON AIR instead of over the script header */
 @media (max-width:520px){.standby{right:20px;top:52px}.toggles{top:92px}}
+
+/* modes on the title, live tally under the toggles */
+.modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
+.md{font:inherit;display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:6px;border:1px solid #f3e6cc55;background:#1a120ccc;color:#f3e6cc;cursor:pointer;width:200px;text-align:left}
+.md b{font-size:15px}.md b i{font-style:normal;color:#ffd88a;font-size:13px;margin-left:4px}.md span{font-size:12px;opacity:.75}
+.md.on{border:2px solid #ffd88a;background:#3a2414}
+.tally{display:flex;flex-direction:column;align-items:flex-end;background:#1a120cdd;border:1px solid #6a5238;border-radius:3px;padding:4px 10px;color:#f3e6cc;min-width:110px}
+.tally .md-tag{font-size:11px;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+.tally .pts{font-family:'Courier New',monospace;font-size:24px;color:#ffd88a;animation:ptsup .45s ease-out}
+.tally .streak{font-size:12px;color:#8fe39b}
+@keyframes ptsup{0%{transform:scale(1.35);color:#fff}100%{transform:scale(1)}}
+.stamp.g-dare{color:#c99bff}
+.r.cue.hid{opacity:.55;letter-spacing:.08em}
+@media (max-height:520px){.tally{padding:2px 6px;min-width:0}.tally .pts{font-size:16px}.md{width:160px;padding:5px 8px}.md span{display:none}}
+@media (orientation:portrait) and (max-width:700px){.tally{flex-direction:row;gap:6px;align-items:center}.tally .pts{font-size:16px}}
