@@ -212,7 +212,21 @@
    "share_beyond_perfect_window": 0.279
   }
  },
- "dead_air": null,
+ "dead_air": {
+  "n": 30,
+  "metric": "dead air after a missed cue, ms from miss detection to the first audible word (both sides wait the same 200 ms late window first, not counted)",
+  "method": "pre-rendered ElevenLabs ad-lib (eleven_multilingual_v2), trimmed, scheduled on the audio clock (spike: 0-sample scheduling error)",
+  "baseline": "same line generated live at the miss with ElevenLabs streaming TTS (eleven_flash_v2_5, optimize_streaming_latency=3), dead air = time to first byte from the box (Helsinki) + leading silence in the returned audio; a lower bound (no browser decode, no proxy hop, no line writing)",
+  "mean_method": 8.7,
+  "mean_baseline": 272.8,
+  "median_baseline": 217.0,
+  "mean_diff": 264.2,
+  "ci95": [
+   205.1,
+   351.4
+  ],
+  "resamples": 10000
+ },
  "harness_runs": {
   "ep1-human": {
    "episode": "ep1",
