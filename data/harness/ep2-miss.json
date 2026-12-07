@@ -1,7 +1,7 @@
 {
  "mode": "miss",
  "hurried": 0,
- "seconds": 409,
+ "seconds": 401,
  "errors": [],
  "results": [
   "KP1:miss",
@@ -19,11 +19,7 @@
   "K11:miss",
   "K12:miss"
  ],
- "rides": [
-  "KP1~:0",
-  "KP2~:0",
-  "K06~:0"
- ],
- "gags": 17,
+ "rides": [],
+ "gags": 14,
  "noises": 0
 }

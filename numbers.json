@@ -418,11 +418,11 @@
    "good": 0,
    "miss": 26,
    "wrong": 0,
-   "adlibs_heard": 29,
-   "seconds": 445,
+   "adlibs_heard": 26,
+   "seconds": 437,
    "errors": 0,
-   "rides": 3,
-   "rides_kept_up_mean": 0.0,
+   "rides": 0,
+   "rides_kept_up_mean": null,
    "stray_noises": 0
   },
   "ep1-perfect": {
@@ -463,11 +463,11 @@
    "good": 0,
    "miss": 0,
    "wrong": 26,
-   "adlibs_heard": 14,
-   "seconds": 452,
+   "adlibs_heard": 11,
+   "seconds": 446,
    "errors": 0,
-   "rides": 3,
-   "rides_kept_up_mean": 0.0,
+   "rides": 0,
+   "rides_kept_up_mean": null,
    "stray_noises": 0
   },
   "ep2-human": {
@@ -493,11 +493,11 @@
    "good": 0,
    "miss": 14,
    "wrong": 0,
-   "adlibs_heard": 17,
-   "seconds": 409,
+   "adlibs_heard": 14,
+   "seconds": 401,
    "errors": 0,
-   "rides": 3,
-   "rides_kept_up_mean": 0.0,
+   "rides": 0,
+   "rides_kept_up_mean": null,
    "stray_noises": 0
   },
   "ep2-perfect": {
@@ -538,11 +538,11 @@
    "good": 0,
    "miss": 0,
    "wrong": 14,
-   "adlibs_heard": 13,
-   "seconds": 422,
+   "adlibs_heard": 10,
+   "seconds": 411,
    "errors": 0,
-   "rides": 3,
-   "rides_kept_up_mean": 0.0,
+   "rides": 0,
+   "rides_kept_up_mean": null,
    "stray_noises": 0
   },
   "hurry-ep1-perfect": {

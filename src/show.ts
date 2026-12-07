@@ -364,7 +364,8 @@ export class Show {
     });
     this.pending = null;
     if (!step.pre && (step.id === 'C04' || this.scene !== 'S1')) this.jimHere = true;
-    if (step.ride && !step.pre) this.startRide(step, r.kind === 'hit');
+    // a sound under the scene only runs once it is in the show: a miss or a wrong prop has its own cover, so no ride
+    if (step.ride && !step.pre && r.kind === 'hit') this.startRide(step, true);
     // rehearsal results are shown but never scored or counted
     const post = (res: CueResult) => { if (step.pre) res.pre = true; else this.results.push(res); this.on({ t: 'result', r: res }); };
     if (r.kind === 'miss') {
