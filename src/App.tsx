@@ -245,7 +245,7 @@ export default function App() {
             <div className="tgrow"><button className="tg" onClick={togglePause}>Pause (P)</button>
             {phase === 'live' && <button className="tg" onClick={() => show.current?.hurry()} title="The director signals the actor to drop the rest of the line">Cut to the cue (Space)</button>}</div>
             <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
-            {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag)), ridesRef.current, strayRef.current); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
+            {phase === 'live' && !NOTALLY && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag)), ridesRef.current, strayRef.current); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
           </div>
           <div className="script" ref={scroller}>
             <div className="sheet">
@@ -326,6 +326,8 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
   );
 }
 
+/** film takes cut between runs: ?notally hides the running score so it never jumps between shots (the paper still prints it) */
+const NOTALLY = new URLSearchParams(location.search).has('notally');
 const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' + ep.id;
 function seenAdlibs(ep: Episode): Set<string> { const ok = new Set(gagsOf(ep)); try { return new Set((JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]') as string[]).filter(g => ok.has(g))); } catch { return new Set(); } }
 
