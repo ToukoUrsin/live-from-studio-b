@@ -246,7 +246,7 @@ export class Studio {
       const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; if (y > 0) g.scale.setScalar(1.25); const parts: Record<string, THREE.Object3D> = {}; build(g, parts);
       g.traverse(o => { const mm = o as THREE.Mesh; if (mm.isMesh && (mm.material as THREE.Material).type === 'MeshStandardMaterial') mm.material = (mm.material as THREE.Material).clone(); });
       const hm = new THREE.Mesh(new THREE.BoxGeometry(...hit), new THREE.MeshBasicMaterial({ visible: false })); hm.position.y = hit[1] / 2; hm.userData.prop = id; g.add(hm);
-      this.scene.add(g); this.hits.push(hm);
+      g.userData.pid = id; this.scene.add(g); this.hits.push(hm);
       const mats: THREE.MeshStandardMaterial[] = []; g.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m && m.isMeshStandardMaterial && !mats.includes(m)) mats.push(m); });
       const anchor = y > 0 ? new THREE.Vector3(0, 0, hit[2] / 2) : new THREE.Vector3(0, 0.95, 0.1); this.props.set(id, { id, group: g, parts, hit: hm, anchor, t: 99, anim, state: {}, mats });
     };
@@ -338,7 +338,12 @@ export class Studio {
     const rc = this.canvas.getBoundingClientRect();
     this.ptr.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
     this.ray.setFromCamera(this.ptr, this.cam);
-    const h = this.ray.intersectObjects(this.hits, false)[0];
+    // what you see is what you fire: the first visible prop mesh under the pointer wins; the looser hit boxes only catch near misses
+    const groups = [...this.props.values()].map(p => p.group);
+    const all = this.ray.intersectObjects(groups, true);
+    const seen = all.find(h => !h.object.userData.prop && (h.object as THREE.Mesh).isMesh);
+    if (seen) { let o: THREE.Object3D | null = seen.object; while (o && !o.userData.pid) o = o.parent; if (o) return o.userData.pid as PropId; }
+    const h = all.find(h => h.object.userData.prop);
     return (h?.object.userData.prop as PropId) ?? null;
   }
   private pd = (e: PointerEvent) => { const id = this.pick(e); if (id) { e.preventDefault(); this.onPress(id, e.timeStamp); } };

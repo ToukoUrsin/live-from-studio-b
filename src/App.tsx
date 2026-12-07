@@ -117,7 +117,7 @@ export default function App() {
     // no WebGL: the show still runs, with the prop pad in place of the 3D table
     try { if (!hasWebGL()) throw new Error('WebGL is not available'); s = new Studio(canvas.current, labels.current, (a, ts) => pressRef.current(a, ts)); }
     catch (err) { console.warn('no 3D studio', err); setNo3d(true); requestAnimationFrame(() => requestAnimationFrame(ready)); return; }
-    studio.current = s;
+    studio.current = s; if (s && location.search.includes('test=1')) (window as unknown as { __studio: unknown }).__studio = s;
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
     requestAnimationFrame(() => requestAnimationFrame(ready));
