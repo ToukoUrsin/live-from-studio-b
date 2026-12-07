@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine, prefetch } from './audio';
-import { Show, EPISODE, ALL_GAGS, type ShowEvent, type CueResult } from './show';
+import { Show, EPISODES, gagsOf, type Episode, type ShowEvent, type CueResult } from './show';
 import { PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
 import { Studio } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
@@ -8,9 +8,9 @@ import './app.css';
 
 type Row = { cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
-function scriptRows(): Row[] {
+function scriptRows(ep: Episode): Row[] {
   const rows: Row[] = [];
-  for (const s of EPISODE.steps) {
+  for (const s of ep.steps) {
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
     else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id });
@@ -25,7 +25,9 @@ export default function App() {
   const show = useRef<Show | null>(null);
   const [phase, setPhase] = useState<'title' | 'calib' | 'loading' | 'live' | 'end'>('title');
   const [load, setLoad] = useState(0);
-  const [rows, setRows] = useState<Row[]>(scriptRows);
+  const [epi, setEpi] = useState(() => { const q = Number(new URLSearchParams(location.search).get('ep')); if (q >= 1 && q <= EPISODES.length) return q - 1; const v = Number(localStorage.getItem('sb.ep')); return v >= 0 && v < EPISODES.length ? v : 0; });
+  const ep = EPISODES[epi];
+  const [rows, setRows] = useState<Row[]>(() => scriptRows(ep));
   const [cur, setCur] = useState<string | null>(null);
   const [stamp, setStamp] = useState<{ txt: string; sub: string; grade: string; n: number } | null>(null);
   const [standby, setStandby] = useState(false);
@@ -82,7 +84,7 @@ export default function App() {
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
     requestAnimationFrame(() => requestAnimationFrame(ready));
-    prefetch(Show.audioKeys().map(k => k[1]));
+    prefetch(Show.audioKeys(EPISODES[epi]).map(k => k[1]));
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
@@ -101,20 +103,21 @@ export default function App() {
   }, [phase, press]);
 
   function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); eng.current.setRadio(radio); bindAudio(eng.current); } return eng.current; }
-  async function start() {
+  async function start(i = epi) {
+    const e = EPISODES[i]; setEpi(i); localStorage.setItem('sb.ep', String(i));
     const a = engine(); await a.resume();
     setPhase('loading');
-    const keys = Show.audioKeys(); let n = 0;
+    const keys = Show.audioKeys(e); let n = 0;
     await Promise.all(keys.map(([k, u]) => a.load(k, u).then(() => setLoad(++n / keys.length))));
     a.play('sfx:onair', a.now + 0.05, { bus: a.room });
-    setRows(scriptRows()); setEnd(null); setStamp(null);
-    const s = new Show(a, e => onRef.current(e)); show.current = s;
+    setRows(scriptRows(e)); setEnd(null); setStamp(null); setScene('');
+    const s = new Show(a, ev => onRef.current(ev), e); show.current = s;
     if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, log: [] as unknown[] };
-    track('show_start', { step: 1 });
-    setPhase('live'); studio.current?.setOnAir(true); studio.current?.setScene('S1');
+    track('show_start', { step: 1, mode: e.id });
+    setPhase('live'); studio.current?.setOnAir(true); studio.current?.setScene(e.steps[0].id);
     s.run();
   }
-  function again() { show.current?.stop(); start(); }
+  function again(i = epi) { show.current?.stop(); start(i); }
   async function calibrate() { const a = engine(); await a.resume(); setPhase('calib'); }
 
   const now = eng.current?.now ?? 0;
@@ -126,8 +129,9 @@ export default function App() {
         <div className="title">
           <div className="onair off">ON AIR</div>
           <h1>Live from Studio B</h1>
-          <p className="tag">Chicago, 1936. A real radio script. You are the sound man.</p>
-          <button className="go" onClick={start}>Go on the air</button>
+          <p className="tag">Chicago, 1936. Real NBC radio scripts. You are the sound man.</p>
+          <div className="eps">{EPISODES.map((e, i) => <button key={e.id} className={'ep' + (i === epi ? ' on' : '')} onClick={() => { setEpi(i); localStorage.setItem('sb.ep', String(i)); }}><b>Episode {i + 1}: {e.title}</b><span>NBC, {e.aired}</span></button>)}</div>
+          <button className="go" onClick={() => start()}>Go on the air</button>
           <button className="link" onClick={calibrate}>Sound late on your speakers or headphones? Calibrate ({savedOffset() > 0 ? '+' : ''}{savedOffset()} ms)</button>
           <p className="small">Sound on. Keys or clicks fire the props.</p>
           <p className="small rotate">Best played sideways: turn your phone.</p>
@@ -146,7 +150,7 @@ export default function App() {
           </div>
           <div className="script" ref={scroller}>
             <div className="sheet">
-              <div className="head">{EPISODE.series.toUpperCase()} · {EPISODE.year}</div>
+              <div className="head">{ep.series.toUpperCase()} · {(ep.aired ?? String(ep.year)).toUpperCase()}</div>
               {rows.map(r => {
                 const live = r.at !== undefined && now >= r.at && now < r.at + (r.dur ?? 0);
                 const isNow = r.id === cur;
@@ -162,7 +166,7 @@ export default function App() {
             </div>
           </div>
           {stamp && <div key={stamp.n} className={'stamp g-' + stamp.grade}><b>{stamp.txt}</b><span>{stamp.sub}</span></div>}
-          {phase === 'end' && end && <EndCard end={end} onAgain={again} />}
+          {phase === 'end' && end && <EndCard key={ep.id + end.results.length + end.gags.join()} end={end} ep={ep} next={epi + 1 < EPISODES.length ? epi + 1 : null} onAgain={again} />}
         </div>
       )}
     </div>
@@ -221,42 +225,59 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
   );
 }
 
-const ADLIB_KEY = 'sb.adlibs';
-function seenAdlibs(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(ADLIB_KEY) || '[]')); } catch { return new Set(); } }
+const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' + ep.id;
+function seenAdlibs(ep: Episode): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]')); } catch { return new Set(); } }
 
 export function showScore(R: CueResult[]) { return R.reduce((s, r) => s + (r.grade === 'perfect' ? 100 : r.grade === 'good' ? 60 : r.grade === 'early' || r.grade === 'late' ? 25 : 0), 0); }
-function review(end: Extract<ShowEvent, { t: 'end' }>) {
+const HEADS: Record<string, Record<'flawless' | 'cow' | 'horse' | 'storm', [string, string]>> = {
+  ep1: {
+    flawless: ['SOUND MAN FLAWLESS IN FOREST RANGERS BROADCAST', 'Every bell, door and siren on the mark; listeners could smell the smoke.'],
+    cow: ['MYSTERY COW STEALS RANGER SHOW', 'Cast gamely explains livestock in the kitchen, the fire truck and the climax.'],
+    horse: ['RANGERS TRADE FIRE TRUCK FOR HORSE, ON AIR', 'Hoofbeats where the motor should be; the cast rode it out.'],
+    storm: ['THUNDERSTORM ROLLS THROUGH STUDIO B', 'Weather nobody wrote in; the actors improvised umbrellas.'],
+  },
+  ep2: {
+    flawless: ['SOUND MAN FLAWLESS AS RANGERS TRAIL LOST MINE', 'Every knock, door, brake and hoofbeat on the mark.'],
+    cow: ['COW FOLLOWS MINING ENGINEER TO BONANZA BASIN', 'From the station door to the runaway car, the cast kept explaining the cow.'],
+    horse: ['MINING ENGINEER\'S CAR TURNS INTO HORSE, ON AIR', 'Hoofbeats where the motor should be; the cast rode it out.'],
+    storm: ['STORM HITS THE ROAD TO BONANZA BASIN', 'Thunder nobody wrote in; Dolly got her ears wet.'],
+  },
+};
+function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
+  const H = HEADS[ep.id] ?? HEADS.ep1;
   const R = end.results; const c = (g: string) => R.filter(r => r.grade === g).length;
   const perfect = c('perfect'), good = c('good'), miss = c('miss'), wrong = c('wrong'), off = c('early') + c('late');
-  const cow = end.gags.some(g => g.includes('cowbell') || g === 'F01' || g === 'L065_cow');
-  const horse = end.gags.some(g => g.includes('coconuts') || g === 'F03');
-  const storm = end.gags.some(g => g.includes('thunder') || g === 'F02');
+  const flagged = (f: string, lines: string[]) => end.gags.some(g => g.includes(f) || lines.includes(g) || g.endsWith('_' + f));
+  const cow = flagged('cowbell', ['F01', 'KF02', 'cow']);
+  const horse = ep.id === 'ep1' ? flagged('coconuts', ['F03']) : end.gags.some(g => g.startsWith('W_') && g.includes('coconuts') || g === 'KF03');
+  const storm = flagged('thunder', ['F02', 'KF01']);
   let head: string, deck: string;
-  if (perfect + good === R.length && perfect >= R.length - 3) { head = 'SOUND MAN FLAWLESS IN FOREST RANGERS BROADCAST'; deck = 'Every bell, door and siren on the mark; listeners could smell the smoke.'; }
-  else if (cow && wrong >= 3) { head = 'MYSTERY COW STEALS RANGER SHOW'; deck = 'Cast gamely explains livestock in the kitchen, the fire truck and the climax.'; }
-  else if (horse && wrong >= 2) { head = 'RANGERS TRADE FIRE TRUCK FOR HORSE, ON AIR'; deck = 'Hoofbeats where the motor should be; the cast rode it out.'; }
-  else if (storm && wrong >= 2) { head = 'THUNDERSTORM ROLLS THROUGH STUDIO B'; deck = 'Weather nobody wrote in; the actors improvised umbrellas.'; }
+  if (perfect + good === R.length && perfect >= R.length - 3) [head, deck] = H.flawless;
+  else if (cow && wrong >= 3) [head, deck] = H.cow;
+  else if (horse && wrong >= 2) [head, deck] = H.horse;
+  else if (storm && wrong >= 2) [head, deck] = H.storm;
   else if (miss >= R.length / 2) { head = 'DEAD AIR ON NBC: CAST CARRIES SILENT SHOW'; deck = 'Actors spoke the sound effects themselves. Sponsor not amused.'; }
   else if (perfect + good >= R.length * 0.75) { head = 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = 'A steady hand at the sound table, with a slip or two.'; }
   else { head = 'LIVELY, IF LOOSE, NIGHT AT STUDIO B'; deck = 'Some cues landed, some wandered; the actors covered.'; }
   return { head, deck, perfect, good, miss, wrong, off };
 }
 
-function EndCard({ end, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; onAgain: () => void }) {
-  const [all] = useState(() => { const s = seenAdlibs(); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(ADLIB_KEY, JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
-  const v = review(end);
+function EndCard({ end, ep, next, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; ep: Episode; next: number | null; onAgain: (i?: number) => void }) {
+  const ALL_GAGS = gagsOf(ep);
+  const [all] = useState(() => { const s = seenAdlibs(ep); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(adlibKey(ep), JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
+  const v = review(end, ep);
   const score = showScore(end.results);
   const [board, setBoard] = useState<{ name: string; score: number; me: boolean }[] | null>(null);
   useEffect(() => {
     const acc = end.results.length ? (v.perfect + v.good) / end.results.length : 0;
-    track('show_end', { score, result: v.head.slice(0, 40), step: all.total });
-    submitScore(score, all.total, { accuracy: Math.round(acc * 1000) / 1000 }).then(setBoard).catch(() => {});
+    track('show_end', { score, result: v.head.slice(0, 40), step: all.total, mode: ep.id });
+    submitScore(ep.id, score, all.total, { accuracy: Math.round(acc * 1000) / 1000 }).then(setBoard).catch(() => {});
   }, []); // eslint-disable-line
   const timed = end.results.filter(r => r.dms !== undefined && r.grade !== 'wrong');
   const mean = timed.length ? Math.round(timed.reduce((a, r) => a + Math.abs(r.dms!), 0) / timed.length) : 0;
   return (
     <div className="end paper">
-      <div className="mast">RADIO DIGEST <span>Chicago · 1936</span></div>
+      <div className="mast">RADIO DIGEST <span>Chicago · {ep.aired ?? ep.year}</span></div>
       <h2>{v.head}</h2>
       <p className="deck">{v.deck}</p>
       <div className="cols">
@@ -264,11 +285,11 @@ function EndCard({ end, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; onAg
         <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong prop{v.wrong === 1 ? '' : 's'} · <b>{end.noises}</b> stray noise{end.noises === 1 ? '' : 's'}</p>
         {timed.length > 0 && <p>Mean {mean} ms off the mark</p>}
         <p className="score">Show score <b>{score}</b> of {end.results.length * 100}</p>
-        <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
+        <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found in “{ep.title}”, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
       </div>
       {board && board.length > 0 && <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>}
       <p className="hint">{all.total < ALL_GAGS.length ? 'Miss a cue, or reach for the wrong prop, and the cast covers in a new way. Some covers change the rest of the story.' : 'You have heard every ad-lib in the show.'}</p>
-      <button className="go" onClick={onAgain}>Do it again</button>
+      <div className="endbtns"><button className={next !== null ? 'link' : 'go'} onClick={() => onAgain()}>Do it again</button>{next !== null && <button className="go" onClick={() => onAgain(next)}>Next week's show: Episode {next + 1}</button>}</div>
     </div>
   );
 }

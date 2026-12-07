@@ -1,18 +1,21 @@
 // The live broadcast: runs the script on the audio clock, judges cues, branches on misses and wrong props.
 import { AudioEngine } from './audio';
 import { HOLD, type Action } from './props';
-import EP from './data/episode1.json';
+import EP1 from './data/episode1.json';
+import EP2 from './data/episode2.json';
 import GEN from './data/generic.json';
 import ALIGN from './data/align.json';
 
-export type Who = 'ANNOUNCER' | 'BESS' | 'JIM' | 'JERRY' | 'MARY' | 'SHERIFF' | 'THIEF' | 'DIRECTOR';
+export type Who = 'ANNOUNCER' | 'BESS' | 'JIM' | 'JERRY' | 'MARY' | 'SHERIFF' | 'THIEF' | 'DIRECTOR' | 'KYGER' | 'TOM';
 type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
   | { k: 'scene'; id: string; title: string }
   | { k: 'music'; id: string; track: string; stopBeds?: boolean; under?: number }
   | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string> }
   | { k: 'cue'; id: string; prop: Action; label: string; miss: Said; wrong?: Record<string, Said> };
-export const EPISODE = EP as unknown as { id: string; title: string; series: string; year: number; source: { url: string; note: string }; steps: Step[] };
+export type Episode = { id: string; title: string; series: string; year: number; aired?: string; source: { url: string; note: string; broadcast?: string }; steps: Step[] };
+export const EPISODES = [EP1, EP2] as unknown as Episode[];
+export const EPISODE = EPISODES[0];
 const GENERIC = GEN as Record<string, Record<string, string>>;
 const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; w: [number, number, number, number][] }>;
 
@@ -29,13 +32,24 @@ export type ShowEvent =
   | { t: 'sound'; action: Action; at: number; scripted: boolean }
   | { t: 'end'; results: CueResult[]; gags: string[]; noises: number };
 
-export const ALL_GAGS: string[] = (() => {
+/** Every ad-lib an episode can produce: miss covers, wrong-prop covers, generic reactions, flag lines and alt lines. */
+export function gagsOf(ep: Episode): string[] {
   const g = new Set<string>();
-  for (const s of EPISODE.steps) if (s.k === 'cue') { g.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) g.add('W_' + s.id + '_' + p); }
+  for (const s of ep.steps) if (s.k === 'cue') { g.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) g.add('W_' + s.id + '_' + p); }
   for (const p of Object.keys(GENERIC)) g.add('G_' + p);
-  for (const s of EPISODE.steps) if (s.k === 'flagline') g.add(s.id); else if (s.k === 'line' && s.alt) for (const f of Object.keys(s.alt)) g.add(s.id + '_' + f);
+  for (const s of ep.steps) if (s.k === 'flagline') g.add(s.id); else if (s.k === 'line' && s.alt) for (const f of Object.keys(s.alt)) g.add(s.id + '_' + f);
   return [...g];
-})();
+}
+export const ALL_GAGS = gagsOf(EPISODE);
+/** Line audio an episode needs: its own lines and covers plus the shared generic reactions. */
+function lineIds(ep: Episode): string[] {
+  const own = new Set<string>();
+  for (const s of ep.steps) {
+    if (s.k === 'line' || s.k === 'flagline') { own.add(s.id); for (const f of Object.keys((s as { alt?: Record<string, string> }).alt ?? {})) own.add(s.id + '_' + f); }
+    if (s.k === 'cue') { own.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) own.add('W_' + s.id + '_' + p); }
+  }
+  return Object.keys(AL).filter(id => own.has(id) || id.startsWith('G_'));
+}
 
 const GAP_SAME = 0.18, GAP_OTHER = 0.32, CUE_AFTER = 0.16, LOOKAHEAD = 0.45;
 
@@ -47,7 +61,8 @@ export class Show {
   gags = new Set<string>();
   noises = 0;
   offHook = false;
-  jimHere = false;
+  jimHere: boolean;
+  ep: Episode;
   scene = 'S1';
   stopped = false;
   pending: null | { step: Extract<Step, { k: 'cue' }>; mark: number; open: number; close: number; missSrc: AudioBufferSourceNode | null; resolve: (v: { kind: 'hit' | 'wrong'; at: number; act: Action }) => void } = null;
@@ -56,11 +71,11 @@ export class Show {
   private lastWho: Who | null = null;
   private skipLines = 0;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
-  constructor(a: AudioEngine, on: (e: ShowEvent) => void) { this.a = a; this.on = on; }
+  constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE) { this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
 
-  static audioKeys(): [string, string][] {
+  static audioKeys(ep: Episode = EPISODE): [string, string][] {
     const k: [string, string][] = [];
-    for (const id of Object.keys(AL)) k.push(['line:' + id, 'audio/lines/' + id + '.mp3']);
+    for (const id of lineIds(ep)) k.push(['line:' + id, 'audio/lines/' + id + '.mp3']);
     for (const s of ['bell', 'phone', 'hangup', 'door_slam', 'door_open', 'knock', 'motor', 'motor_run', 'motor_up', 'motor_stop', 'gears', 'siren', 'horn', 'horn_long', 'squeal', 'punch', 'gunshot', 'cowbell', 'coconuts', 'thunder', 'wind', 'bird', 'cellophane', 'roomtone', 'onair', 'buzzer', 'applause']) k.push(['sfx:' + s, 'audio/sfx/' + s + '.mp3']);
     for (const m of ['theme_open', 'transition', 'theme_close']) k.push(['music:' + m, 'audio/music/' + m + '.mp3']);
     return k;
@@ -122,7 +137,7 @@ export class Show {
     const a = this.a;
     let t = a.now + 0.4;
     a.play('sfx:roomtone', a.now, { gain: 2.5, bus: a.room });
-    const steps = EPISODE.steps;
+    const steps = this.ep.steps;
     for (let i = 0; i < steps.length && !this.stopped; i++) {
       const s = steps[i];
       if (s.k === 'scene') { await this.until(t - 0.2); this.scene = s.id; this.on({ t: 'scene', id: s.id, title: s.title }); continue; }

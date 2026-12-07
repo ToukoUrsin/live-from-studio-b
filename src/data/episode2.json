@@ -1,0 +1,720 @@
+{
+ "id": "ep2",
+ "title": "The Lost Mine",
+ "series": "Uncle Sam's Forest Rangers",
+ "year": 1936,
+ "aired": "June 5, 1936",
+ "source": {
+  "url": "https://archive.org/details/CAT11087275202",
+  "note": "Written by U.S. Forest Service staff (Charles E. Randall, George A. Duthie, with contributions from others) for the NBC National Farm and Home Hour; a U.S. Government work, no copyright (17 U.S.C. 105). Abridged for the game; wording lightly modernised only where the OCR was unreadable.",
+  "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday June 5, 1936 (episode no. 202; cover sheet in the archive.org scan)"
+ },
+ "steps": [
+  {
+   "k": "scene",
+   "id": "K1",
+   "title": "Scene 1 · The ranger station"
+  },
+  {
+   "k": "music",
+   "id": "KM1",
+   "track": "theme_open",
+   "under": 3.2
+  },
+  {
+   "k": "line",
+   "id": "K001",
+   "who": "ANNOUNCER",
+   "text": "Uncle Sam's Forest Rangers! At the Pine Cone Ranger Station, Ranger Jim Robbins and his young assistant, Jerry Quick, are about to start out for the sheep range."
+  },
+  {
+   "k": "line",
+   "id": "K002",
+   "who": "JIM",
+   "text": "I guess we'd better get along if we're goin' up to that sheep range, Jerry. I told Wilson we'd be up today."
+  },
+  {
+   "k": "line",
+   "id": "K003",
+   "who": "JERRY",
+   "text": "What's the trouble up there?"
+  },
+  {
+   "k": "line",
+   "id": "K004",
+   "who": "JIM",
+   "text": "Two sheep herders squabblin' over where the line ought to be. In the old days the sheep had to travel a half mile between bites."
+  },
+  {
+   "k": "line",
+   "id": "K006",
+   "who": "JERRY",
+   "text": "No wonder they got poor and skinny."
+  },
+  {
+   "k": "line",
+   "id": "K007",
+   "who": "BESS",
+   "text": "Who's poor and skinny?",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "K008",
+   "who": "JIM",
+   "text": "Nobody that eats at your table, Bess.",
+   "dir": "CHUCKLING"
+  },
+  {
+   "k": "line",
+   "id": "K009",
+   "who": "BESS",
+   "text": "Look out the window. Someone just drove up in a big car."
+  },
+  {
+   "k": "line",
+   "id": "K010",
+   "who": "JERRY",
+   "text": "I wonder who it is?"
+  },
+  {
+   "k": "cue",
+   "id": "K01",
+   "prop": "knock",
+   "label": "KNOCKING ON DOOR, OFF MIKE",
+   "miss": {
+    "who": "JERRY",
+    "text": "There's a fella standin' at the door, Jim. Too high-hat to knock, I guess."
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "BESS",
+     "text": "Jim, there's a man at the door. And he's brought a cow.",
+     "flag": "cow"
+    },
+    "thunder": {
+     "who": "JERRY",
+     "text": "Here comes a storm, and here comes our visitor, both at once.",
+     "flag": "storm"
+    },
+    "coconuts": {
+     "who": "JIM",
+     "text": "Sounds like he rode up the steps on a horse. Well, open up, Jerry."
+    }
+   }
+  },
+  {
+   "k": "cue",
+   "id": "K02",
+   "prop": "door_open",
+   "label": "DOOR OPENS",
+   "miss": {
+    "who": "JIM",
+    "text": "Door's not locked, mister. Just push."
+   }
+  },
+  {
+   "k": "line",
+   "id": "K011",
+   "who": "KYGER",
+   "text": "Can you direct me to the Bonanza Basin road?",
+   "dir": "HIGH HAT MANNER"
+  },
+  {
+   "k": "line",
+   "id": "K012",
+   "who": "JIM",
+   "text": "Yes, come in."
+  },
+  {
+   "k": "line",
+   "id": "K013",
+   "who": "KYGER",
+   "text": "Thank you."
+  },
+  {
+   "k": "cue",
+   "id": "K03",
+   "prop": "door_slam",
+   "label": "DOOR CLOSES",
+   "miss": {
+    "who": "BESS",
+    "text": "You can shut that door, young man. We're not heatin' the whole forest."
+   }
+  },
+  {
+   "k": "line",
+   "id": "K014",
+   "who": "JIM",
+   "text": "I'm Jim Robbins, Forest Ranger here. Can I help you?"
+  },
+  {
+   "k": "line",
+   "id": "K015",
+   "who": "KYGER",
+   "text": "My name is Wendel J. Kyger. I'm, ah, looking for a place to start a dude ranch."
+  },
+  {
+   "k": "line",
+   "id": "K016",
+   "who": "JIM",
+   "text": "You don't happen to be some relation to old Tom Kyger down at the lunch room, do you?"
+  },
+  {
+   "k": "line",
+   "id": "K017",
+   "who": "KYGER",
+   "text": "No. I have no living relatives. I believe I asked..."
+  },
+  {
+   "k": "line",
+   "id": "K018",
+   "who": "JIM",
+   "text": "Sheep country up there's not much for dude ranchin'. Rough as a pair of corduroy pants."
+  },
+  {
+   "k": "line",
+   "id": "K019",
+   "who": "KYGER",
+   "text": "I'd rather decide that for myself, thanks. I happen to be a mining engineer.",
+   "dir": "POINTEDLY"
+  },
+  {
+   "k": "line",
+   "id": "K020",
+   "who": "JIM",
+   "text": "Oh, you're a mining engineer, eh? Thinkin' of prospecting a little too, were you?"
+  },
+  {
+   "k": "line",
+   "id": "K022",
+   "who": "JIM",
+   "text": "Take the highway to your right as you cross the creek, then turn left at every fork."
+  },
+  {
+   "k": "line",
+   "id": "K023",
+   "who": "KYGER",
+   "text": "Thank you. Very kind of you, I'm sure.",
+   "dir": "CURTLY"
+  },
+  {
+   "k": "cue",
+   "id": "K04",
+   "prop": "door_slam",
+   "label": "DOOR OPENS AND CLOSES",
+   "miss": {
+    "who": "BESS",
+    "text": "Well! He didn't even shut the door behind him."
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JERRY",
+     "text": "There goes Mister Kyger. And there goes the cow, right after him.",
+     "flag": "cow"
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "K024",
+   "who": "BESS",
+   "text": "Well, of all things. I wouldn't exactly call him polite.",
+   "alt": {
+    "cow": "Well, of all things. I wouldn't exactly call him polite. Or his cow."
+   }
+  },
+  {
+   "k": "line",
+   "id": "K025",
+   "who": "JIM",
+   "text": "He said thank you, didn't he, Bess?",
+   "dir": "CHUCKLING"
+  },
+  {
+   "k": "line",
+   "id": "K026",
+   "who": "BESS",
+   "text": "But the way he said it. Like a phonograph record."
+  },
+  {
+   "k": "line",
+   "id": "K027",
+   "who": "JIM",
+   "text": "I don't think that fella Kyger is any more interested in a dude ranch than you or me."
+  },
+  {
+   "k": "line",
+   "id": "K028",
+   "who": "JERRY",
+   "text": "Jim, you don't think he's another one of those people lookin' for the Lost Mine, do you?"
+  },
+  {
+   "k": "line",
+   "id": "K030",
+   "who": "JIM",
+   "text": "There's been a lot of tragedies come outa that hole in the ground. Saddle the horses, Jerry. We'll stop by Tom's Lunch Room on the way up."
+  },
+  {
+   "k": "line",
+   "id": "K031",
+   "who": "BESS",
+   "text": "For goodness sake, what for? Don't you get enough to eat at home?"
+  },
+  {
+   "k": "line",
+   "id": "K032",
+   "who": "JIM",
+   "text": "Sure we do, Bess. But I've a hunch old Tom Kyger knows more about the Lost Mine than anybody.",
+   "dir": "CHUCKLES"
+  },
+  {
+   "k": "music",
+   "id": "KM2",
+   "track": "transition",
+   "stopBeds": true
+  },
+  {
+   "k": "scene",
+   "id": "K2",
+   "title": "Scene 2 · Tom's Lunch Room"
+  },
+  {
+   "k": "line",
+   "id": "K033",
+   "who": "JIM",
+   "text": "Hello, Tom.",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "K034",
+   "who": "TOM",
+   "text": "Hi, Jim. How ya doin'? Hi, Quick!"
+  },
+  {
+   "k": "line",
+   "id": "K035",
+   "who": "JIM",
+   "text": "No time to eat, Tom. We're headed up to the sheep range."
+  },
+  {
+   "k": "line",
+   "id": "K036",
+   "who": "TOM",
+   "text": "Are ya? That's my old stampin' ground."
+  },
+  {
+   "k": "line",
+   "id": "K037",
+   "who": "JIM",
+   "text": "Did you ever do any prospectin', Tom?"
+  },
+  {
+   "k": "line",
+   "id": "K038",
+   "who": "TOM",
+   "text": "Me? Nope. Just sheep herdin'."
+  },
+  {
+   "k": "line",
+   "id": "K039",
+   "who": "JIM",
+   "text": "I was just thinkin' you might know somethin' about that Lost Mine up there."
+  },
+  {
+   "k": "line",
+   "id": "K040",
+   "who": "TOM",
+   "text": "Thunder 'n tarnation! Don't you do it, Jim! In forty-one year I ain't seen one man go in that shaft and come back alive."
+  },
+  {
+   "k": "line",
+   "id": "K041",
+   "who": "JIM",
+   "text": "Say, Tom, were you ever married?"
+  },
+  {
+   "k": "line",
+   "id": "K042",
+   "who": "TOM",
+   "text": "I was, once. Had a fine little boy, too. She took him and skedaddled. I reckon she done right. I was always goin' off prospectin'..."
+  },
+  {
+   "k": "line",
+   "id": "K043",
+   "who": "JERRY",
+   "text": "But I thought you never did any prospecting."
+  },
+  {
+   "k": "line",
+   "id": "K044",
+   "who": "TOM",
+   "text": "Well... I did some, years ago. Struck pay dirt once, and went busted in a hurry."
+  },
+  {
+   "k": "line",
+   "id": "K045",
+   "who": "JIM",
+   "text": "Well, we'll be movin' along, Tom."
+  },
+  {
+   "k": "line",
+   "id": "K046",
+   "who": "TOM",
+   "text": "Drop in again, boys.",
+   "dir": "FADING"
+  },
+  {
+   "k": "cue",
+   "id": "K05",
+   "prop": "door_open",
+   "label": "SCREEN DOOR OPEN AND SHUT",
+   "miss": {
+    "who": "JIM",
+    "text": "Tom finally oiled that screen door. Last time it squawked like a crow."
+   },
+   "wrong": {
+    "coconuts": {
+     "who": "TOM",
+     "text": "Mind them horses on the way out, boys. That one ate my pie."
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "K048",
+   "who": "JERRY",
+   "text": "Did you notice how he slipped up and let on he'd done some prospecting?"
+  },
+  {
+   "k": "line",
+   "id": "K049",
+   "who": "JIM",
+   "text": "Yep. And I noticed how much that young mining engineer looks like old Tom. Same eyes."
+  },
+  {
+   "k": "music",
+   "id": "KM3",
+   "track": "transition",
+   "stopBeds": false
+  },
+  {
+   "k": "scene",
+   "id": "K3",
+   "title": "Scene 3 · The road to Bonanza Basin"
+  },
+  {
+   "k": "cue",
+   "id": "K06",
+   "prop": "coconuts",
+   "label": "HORSES HOOFS",
+   "miss": {
+    "who": "JIM",
+    "text": "These horses are walkin' mighty soft today, Jerry. Like they got slippers on."
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JERRY",
+     "text": "Jim, who hung a cow bell on my horse?",
+     "flag": "cow"
+    },
+    "thunder": {
+     "who": "JERRY",
+     "text": "Thunder up ahead, Jim. We're gonna get wet.",
+     "flag": "storm"
+    },
+    "motor": {
+     "who": "JIM",
+     "text": "Since when do our horses have motors, Jerry?"
+    }
+   }
+  },
+  {
+   "k": "flagline",
+   "id": "KF01",
+   "flag": "storm",
+   "who": "JERRY",
+   "text": "Rain's comin' down in buckets, Jim. Dolly hates gettin' her ears wet."
+  },
+  {
+   "k": "line",
+   "id": "K051",
+   "who": "JERRY",
+   "text": "Geddap, Spark. Look, there's a car parked up there on the curve."
+  },
+  {
+   "k": "line",
+   "id": "K052",
+   "who": "JIM",
+   "text": "He's parked mighty close to the edge of that grade."
+  },
+  {
+   "k": "line",
+   "id": "K053",
+   "who": "JERRY",
+   "text": "By golly, it's Kyger's car. Looks like he's got a flat tire."
+  },
+  {
+   "k": "line",
+   "id": "K054",
+   "who": "JIM",
+   "text": "Whoa, Dolly! Hello, Kyger. Havin' trouble?"
+  },
+  {
+   "k": "line",
+   "id": "K055",
+   "who": "KYGER",
+   "text": "Not at all. Had a puncture, but I've got it changed now. Just have to get this jack out of there...",
+   "dir": "FADING IN"
+  },
+  {
+   "k": "line",
+   "id": "K056",
+   "who": "JERRY",
+   "text": "Look out! The car's movin'!"
+  },
+  {
+   "k": "line",
+   "id": "K057",
+   "who": "JIM",
+   "text": "Grab the brake, Jerry!"
+  },
+  {
+   "k": "cue",
+   "id": "K07",
+   "prop": "squeal",
+   "label": "SCREECH OF BRAKE AND CRUNCH OF GRAVEL",
+   "miss": {
+    "who": "JERRY",
+    "text": "I got it! Quietest brake in the county, but I got it!",
+    "skip": 1
+   },
+   "wrong": {
+    "cowbell": {
+     "who": "JERRY",
+     "text": "I got it! And Jim, there's a cow in the back seat!",
+     "flag": "cow",
+     "skip": 1
+    },
+    "thunder": {
+     "who": "JIM",
+     "text": "Hang on, Jerry! Thunder and a runaway car, all at once!",
+     "flag": "storm"
+    },
+    "coconuts": {
+     "who": "JERRY",
+     "text": "Whoa, car! Whoa! Gee, Jim, she stopped just like a horse.",
+     "flag": "horse",
+     "skip": 1
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "K058",
+   "who": "JERRY",
+   "text": "I got it!"
+  },
+  {
+   "k": "line",
+   "id": "K059",
+   "who": "JIM",
+   "text": "Nice work, Jerry. She'd have gone over the grade sure. What's the matter, Kyger?"
+  },
+  {
+   "k": "line",
+   "id": "K060",
+   "who": "KYGER",
+   "text": "My wrist! The jack slipped when the car started moving.",
+   "dir": "EXCITEDLY"
+  },
+  {
+   "k": "line",
+   "id": "K061",
+   "who": "JIM",
+   "text": "That's a bad cut. Get the first aid kit, Jerry."
+  },
+  {
+   "k": "line",
+   "id": "K062",
+   "who": "KYGER",
+   "text": "Hurry! It's bleeding badly..."
+  },
+  {
+   "k": "line",
+   "id": "K063",
+   "who": "JIM",
+   "text": "Take it easy, pardner. The blood's not spurtin', so there's no artery cut."
+  },
+  {
+   "k": "line",
+   "id": "K064",
+   "who": "JERRY",
+   "text": "Here's the iodine. It'll burn some."
+  },
+  {
+   "k": "line",
+   "id": "K065",
+   "who": "KYGER",
+   "text": "Ow! That's enough!"
+  },
+  {
+   "k": "flagline",
+   "id": "KF02",
+   "flag": "cow",
+   "who": "KYGER",
+   "text": "And will somebody please get this cow off my running board?"
+  },
+  {
+   "k": "line",
+   "id": "K067",
+   "who": "KYGER",
+   "text": "But I've got to get to Bonanza Basin."
+  },
+  {
+   "k": "line",
+   "id": "K068",
+   "who": "JIM",
+   "text": "You can't drive with that wrist, pardner. Jerry'll drive you back to town."
+  },
+  {
+   "k": "line",
+   "id": "K069",
+   "who": "KYGER",
+   "text": "Thank you, very much. How much do I owe you?",
+   "dir": "NOT SO IMPERIOUS"
+  },
+  {
+   "k": "line",
+   "id": "K070",
+   "who": "JIM",
+   "text": "You've already paid me. You said thank you as if you meant it.",
+   "dir": "LAUGHING"
+  },
+  {
+   "k": "line",
+   "id": "K071",
+   "who": "KYGER",
+   "text": "It isn't exactly a dude ranch. It's... it's a matter of personal business."
+  },
+  {
+   "k": "line",
+   "id": "K073",
+   "who": "JERRY",
+   "text": "Climb in, Mister Kyger. I'll get you back in a hurry."
+  },
+  {
+   "k": "cue",
+   "id": "K08",
+   "prop": "door_slam",
+   "label": "CAR DOOR SHUTS",
+   "miss": {
+    "who": "JERRY",
+    "text": "Hold that door shut with your good hand, Mister. Latch is busted."
+   }
+  },
+  {
+   "k": "cue",
+   "id": "K09",
+   "prop": "motor",
+   "label": "START MOTOR",
+   "miss": {
+    "who": "JERRY",
+    "text": "Quietest motor I ever heard. Is this thing even runnin', Mister?"
+   },
+   "wrong": {
+    "coconuts": {
+     "who": "JERRY",
+     "text": "Mister Kyger, I think your car just turned into a horse.",
+     "flag": "horse"
+    },
+    "horn": {
+     "who": "KYGER",
+     "text": "That's the horn, young man. The starter is the other thing."
+    }
+   }
+  },
+  {
+   "k": "line",
+   "id": "K074",
+   "who": "KYGER",
+   "text": "Well, thank you, Ranger."
+  },
+  {
+   "k": "line",
+   "id": "K075",
+   "who": "JIM",
+   "text": "Okay. Maybe we'll have a chance to help you again. You never can tell. So long."
+  },
+  {
+   "k": "line",
+   "id": "K076",
+   "who": "JERRY",
+   "text": "So long, Jim."
+  },
+  {
+   "k": "cue",
+   "id": "K10",
+   "prop": "motor_up",
+   "label": "MOTOR UP",
+   "miss": {
+    "who": "JERRY",
+    "text": "Come on, give it some gas! Here we go!"
+   }
+  },
+  {
+   "k": "flagline",
+   "id": "KF03",
+   "flag": "horse",
+   "who": "JIM",
+   "text": "Go easy on that car, Jerry. It ain't a horse."
+  },
+  {
+   "k": "cue",
+   "id": "K11",
+   "prop": "motor_stop",
+   "label": "MOTOR FADES",
+   "miss": {
+    "who": "JIM",
+    "text": "Still hear that motor clear down the grade. Jerry drives like he's late for supper."
+   }
+  },
+  {
+   "k": "line",
+   "id": "K077",
+   "who": "JIM",
+   "text": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark.",
+   "alt": {
+    "cow": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark. Come on, cow."
+   }
+  },
+  {
+   "k": "cue",
+   "id": "K12",
+   "prop": "coconuts",
+   "label": "SOUND OF HORSES HOOFS",
+   "miss": {
+    "who": "JIM",
+    "text": "Walk soft if you want to, Dolly. But walk."
+   },
+   "wrong": {
+    "motor": {
+     "who": "JIM",
+     "text": "Dolly, did you just start up? Spark, don't look at me."
+    }
+   }
+  },
+  {
+   "k": "music",
+   "id": "KM4",
+   "track": "theme_close"
+  },
+  {
+   "k": "line",
+   "id": "K078",
+   "who": "ANNOUNCER",
+   "text": "The mystery of the Lost Mine. Maybe we'll learn what that stranger is up to next week. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company."
+  }
+ ]
+}

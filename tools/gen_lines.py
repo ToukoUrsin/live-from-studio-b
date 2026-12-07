@@ -3,10 +3,11 @@ Usage: ELEVENLABS_API_KEY=... python3 -I tools/gen_lines.py [--force id,id]"""
 import json, os, sys, base64, urllib.request, urllib.error, concurrent.futures as cf
 K = os.environ['ELEVENLABS_API_KEY']
 V = json.load(open('script/voices.json'))
-ep = json.load(open('script/episode1.json')); gen = json.load(open('script/generic.json'))
+import glob
+eps = [json.load(open(f)) for f in sorted(glob.glob('script/episode*.json'))]; gen = json.load(open('script/generic.json'))
 force = set(sys.argv[sys.argv.index('--force')+1].split(',')) if '--force' in sys.argv else set()
 jobs = []
-for s in ep['steps']:
+for s in [s for ep in eps for s in ep['steps']]:
     if s['k'] in ('line', 'flagline'):
         jobs.append((s['id'], s['who'], s['text']))
         for f, t in (s.get('alt') or {}).items(): jobs.append((s['id'] + '_' + f, s['who'], t))

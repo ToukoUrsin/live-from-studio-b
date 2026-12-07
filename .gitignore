@@ -4,3 +4,4 @@ site
 *.log
 test-out
 package-lock.json
+.opengame/

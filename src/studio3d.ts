@@ -10,7 +10,7 @@ import { PROPS, type Action, type PropId } from './props';
 type Anim = (t: number, p: PropRig) => void;
 interface PropRig { id: PropId; group: THREE.Group; parts: Record<string, THREE.Object3D>; hit: THREE.Mesh; anchor: THREE.Vector3; t: number; anim: Anim; state: Record<string, number>; mats: THREE.MeshStandardMaterial[] }
 export type Mood = 'calm' | 'happy' | 'despair' | 'cue';
-const CAST = ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY', 'SHERIFF', 'THIEF'] as const;
+const CAST = ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY', 'SHERIFF', 'THIEF', 'KYGER', 'TOM'] as const;
 
 // ---------- procedural textures ----------
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true) {
@@ -46,7 +46,7 @@ function shadeFig(g: CanvasRenderingContext2D, who: string) {
   const c = g.canvas, w = c.width, h = c.height;
   const m = document.createElement('canvas'); m.width = w; m.height = h; m.getContext('2d')!.drawImage(c, 0, 0);
   const tint = (fill: string | CanvasGradient, dx = 0, dy = 0) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d')!; tg.drawImage(m, dx, dy); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = fill; tg.fillRect(0, 0, w, h); return t; };
-  const coat: Record<string, [string, string]> = { BESS: ['#5a3a2e', '#1d130e'], MARY: ['#4a3a4e', '#18121a'], JIM: ['#4a4630', '#16140c'], JERRY: ['#3e4250', '#121318'], SHERIFF: ['#55402a', '#1a130c'], THIEF: ['#3a3a3a', '#101010'], ANNOUNCER: ['#3a3440', '#121016'], DIRECTOR: ['#303438', '#0e1012'] };
+  const coat: Record<string, [string, string]> = { BESS: ['#5a3a2e', '#1d130e'], MARY: ['#4a3a4e', '#18121a'], JIM: ['#4a4630', '#16140c'], JERRY: ['#3e4250', '#121318'], SHERIFF: ['#55402a', '#1a130c'], THIEF: ['#3a3a3a', '#101010'], ANNOUNCER: ['#3a3440', '#121016'], KYGER: ['#2e3a44', '#0e1216'], TOM: ['#5a4a34', '#1a140c'], DIRECTOR: ['#303438', '#0e1012'] };
   const [top, bot] = coat[who] ?? ['#3a2e24', '#120c08'];
   const gr = g.createLinearGradient(0, 60, 0, h); gr.addColorStop(0, top); gr.addColorStop(0.55, bot); gr.addColorStop(1, '#0a0706');
   g.clearRect(0, 0, w, h);
@@ -81,6 +81,8 @@ function figure(who: string, pose: 'stand' | 'lean' = 'stand') {
       case 'JERRY': body(64, 160); head(hx, 122, 29); g.beginPath(); g.ellipse(hx, 98, 30, 14, 0, Math.PI, 0); g.fill(); g.fillRect(hx, 94, 40, 6); break; // cap
       case 'SHERIFF': body(78, 152); head(hx, 114, 31); g.beginPath(); g.ellipse(hx, 90, 60, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(hx - 26, 90); g.quadraticCurveTo(hx - 30, 50, hx - 8, 60); g.quadraticCurveTo(hx, 52, hx + 8, 60); g.quadraticCurveTo(hx + 30, 50, hx + 26, 90); g.fill(); break;
       case 'THIEF': body(60, 158); head(hx, 120, 28); fedora(hx, 98, 40); g.fillRect(cx - 70, 200, 30, 8); break;
+      case 'KYGER': body(56, 160); head(hx, 120, 27); fedora(hx, 98, 46); g.fillRect(cx + 40, 214, 34, 22); break; // city hat, briefcase
+      case 'TOM': body(72, 146); head(hx + 6, 118, 29); g.beginPath(); g.ellipse(hx + 6, 98, 36, 6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 6, 92, 26, 12, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(hx - 14, 130); g.quadraticCurveTo(hx + 6, 168, hx + 26, 130); g.fill(); break; // cap, beard, stoop
       case 'ANNOUNCER': body(66, 150); head(hx, 112, 29); g.fillRect(hx - 30, 80, 60, 10); /* slick hair */ g.beginPath(); g.moveTo(cx - 6, 150); g.lineTo(cx + 6, 150); g.lineTo(cx, 168); g.fill(); break;
       case 'DIRECTOR': body(70, 150); head(hx, 112, 30); g.lineWidth = 8; g.strokeStyle = '#000'; g.beginPath(); g.arc(hx, 112, 38, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillRect(hx - 44, 104, 14, 24); g.fillRect(hx + 30, 104, 14, 24); break;
     }
@@ -176,7 +178,7 @@ export class Studio {
     this.mic = this.ribbonMic(); this.mic.position.set(-0.25, 0, -3.0); S.add(this.mic);
     const am = this.ribbonMic(); am.position.set(1.55, 0, -2.9); am.scale.setScalar(0.9); S.add(am);
     // cast silhouettes
-    const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3] };
+    const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3], KYGER: [1.4, -3.7], TOM: [-1.9, -3.65] };
     for (const who of CAST) {
       const st = figure(who), le = figure(who, 'lean'); const tex = { stand: st, lean: le, standG: glowOf(st), leanG: glowOf(le) };
       const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false });
@@ -297,7 +299,7 @@ export class Studio {
   }
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
   setScene(id: string) {
-    const by: Record<string, string[]> = { S1: ['ANNOUNCER', 'BESS'], S2: ['ANNOUNCER', 'JIM', 'JERRY'], S3: ['ANNOUNCER', 'JIM', 'JERRY'], S4: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY'] };
+    const by: Record<string, string[]> = { S1: ['ANNOUNCER', 'BESS'], S2: ['ANNOUNCER', 'JIM', 'JERRY'], S3: ['ANNOUNCER', 'JIM', 'JERRY'], S4: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY'], K1: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY'], K2: ['JIM', 'JERRY', 'TOM'], K3: ['ANNOUNCER', 'JIM', 'JERRY', 'KYGER'] };
     this.present = new Set(by[id] ?? ['ANNOUNCER']);
   }
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); }

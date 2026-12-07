@@ -12,7 +12,7 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = []; page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push(String(e)));
 const t0 = Date.now();
-await page.goto('http://127.0.0.1:' + port + '/index.html?test=1&norender=1');
+await page.goto('http://127.0.0.1:' + port + '/index.html?test=1&norender=1' + (process.env.EP ? '&ep=' + process.env.EP : ''));
 await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/0-title.png' });
 await page.click('button.go');
 try { await page.waitForFunction(() => window.__sb, null, { timeout: 60000 }); } catch (e) { await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/err.png' }); console.log(JSON.stringify({ mode, stuck: true, errors, body: (await page.textContent('body')).slice(0, 100), dbg: await page.evaluate(() => ({ s: location.search, has: typeof window.__sb, scripts: [...document.scripts].map(s => s.src) })) })); process.exit(1); }
