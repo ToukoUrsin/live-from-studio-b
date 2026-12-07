@@ -1,4 +1,4 @@
-"""ElevenLabs Scribe word times for every line file that has none yet (script/stt_scribe.json): the independent ear numbers.py measures against.
+"""ElevenLabs Scribe word times for every line file that has none yet (script/stt_scribe.json): the independent ear make_numbers.py measures against.
 Usage: ELEVENLABS_API_KEY=... python3 -I tools/stt.py"""
 import json, os, glob, subprocess, concurrent.futures as cf
 K = os.environ['ELEVENLABS_API_KEY']; P = 'script/stt_scribe.json'

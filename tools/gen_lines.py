@@ -14,6 +14,7 @@ for s in [s for ep in eps for s in ep['steps']]:
     if s['k'] == 'cue':
         jobs.append(('M_' + s['id'], s['miss']['who'], s['miss']['text']))
         for p, w in (s.get('wrong') or {}).items(): jobs.append(('W_%s_%s' % (s['id'], p), w['who'], w['text']))
+        if (s.get('ride') or {}).get('drop'): jobs.append(('R_' + s['id'], s['ride']['drop']['who'], s['ride']['drop']['text']))
 for p, d in gen.items():
     for who, t in d.items(): jobs.append(('G_%s_%s' % (p, who), who, t))
 os.makedirs('public/audio/lines', exist_ok=True); os.makedirs('script/align', exist_ok=True)

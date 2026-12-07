@@ -95,6 +95,26 @@
    "text": "Uncle Sam's Forest Rangers! At the Pine Cone Ranger Station, Ranger Jim Robbins and his young assistant, Jerry Quick, are about to start out for the sheep range."
   },
   {
+   "k": "cue",
+   "id": "KP1",
+   "prop": "bird",
+   "label": "BIRDS OUTSIDE THE STATION",
+   "pencil": true,
+   "miss": {
+    "who": "JIM",
+    "text": "Quiet mornin'. Even the birds are sleepin' in."
+   },
+   "ride": {
+    "label": "BIRDS UNDER",
+    "tap": "chirp",
+    "until": "K009",
+    "drop": {
+     "who": "JERRY",
+     "text": "Birds sure quit singin' all of a sudden."
+    }
+   }
+  },
+  {
    "k": "line",
    "id": "K002",
    "who": "JIM",
@@ -354,6 +374,26 @@
    "dir": "FADING IN"
   },
   {
+   "k": "cue",
+   "id": "KP2",
+   "prop": "cellophane",
+   "label": "STOVE CRACKLING (TOM'S LUNCH ROOM)",
+   "pencil": true,
+   "miss": {
+    "who": "TOM",
+    "text": "Stove's gone cold on me again. Never mind."
+   },
+   "ride": {
+    "label": "STOVE CRACKLING UNDER",
+    "loop": "crackle_loop",
+    "until": "K041",
+    "drop": {
+     "who": "TOM",
+     "text": "Dang stove's gone out again."
+    }
+   }
+  },
+  {
    "k": "line",
    "id": "K034",
    "who": "TOM",
@@ -495,6 +535,15 @@
      "who": "JIM",
      "text": "Since when do our horses have motors, Jerry?"
     }
+   },
+   "ride": {
+    "label": "HOOFS UNDER, UNTIL WHOA",
+    "tap": "clop",
+    "until": "K054",
+    "drop": {
+     "who": "JERRY",
+     "text": "Geddap, Spark! Don't you quit on me now."
+    }
    }
   },
   {
@@ -507,6 +556,16 @@
     "who": "JERRY",
     "text": "Clouds are pilin' up, Jim, but no thunder yet. Dolly's glad.",
     "skip": 1
+   },
+   "ride": {
+    "prop": "wind",
+    "label": "WIND UNDER",
+    "loop": "wind_loop",
+    "until": "K056",
+    "drop": {
+     "who": "JIM",
+     "text": "Storm's blowin' over, Jerry. Lucky for us."
+    }
    }
   },
   {
@@ -514,7 +573,10 @@
    "id": "KF01",
    "flag": "storm",
    "who": "JERRY",
-   "text": "Rain's comin' down in buckets, Jim. Dolly hates gettin' her ears wet."
+   "text": "Rain's comin' down in buckets, Jim. Dolly hates gettin' her ears wet.",
+   "alt": {
+    "cow-storm": "Rain's comin' down in buckets, Jim. Even the cow's gettin' wet."
+   }
   },
   {
    "k": "line",
@@ -655,7 +717,10 @@
    "id": "KF02",
    "flag": "cow",
    "who": "KYGER",
-   "text": "And will somebody please get this cow off my running board?"
+   "text": "And will somebody please get this cow off my running board?",
+   "alt": {
+    "cow-horse": "And will somebody please get this cow off my running board? My car's already a horse."
+   }
   },
   {
    "k": "line",
@@ -789,7 +854,8 @@
    "who": "JIM",
    "text": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark.",
    "alt": {
-    "cow": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark. Come on, cow."
+    "cow": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark. Come on, cow.",
+    "cow-horse": "You never can tell, can you, Dolly? Especially if he's headin' for the Lost Mine. Come on, Spark. Come on, cow. Come on, car."
    }
   },
   {
@@ -817,7 +883,16 @@
    "k": "line",
    "id": "K078",
    "who": "ANNOUNCER",
-   "text": "The mystery of the Lost Mine. Maybe we'll learn what that stranger is up to next week. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company."
+   "text": "The mystery of the Lost Mine. Maybe we'll learn what that stranger is up to next week. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+   "alt": {
+    "cow": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, and whose cow that was. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "horse": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, and how his car turned into a horse. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "storm": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, if it ever stops raining. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "cow-horse": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, whose cow that was, and how his car turned into a horse. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "cow-storm": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, whose cow that was, and why it was so wet. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "horse-storm": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, how his car turned into a horse, and why it was so wet. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company.",
+    "cow-horse-storm": "The mystery of the Lost Mine. Maybe next week we'll learn what that stranger is up to, whose cow that was, how his car turned into a horse, and why it rained on all of them. Uncle Sam's Forest Rangers is presented by the National Broadcasting Company."
+   }
   }
  ]
 }

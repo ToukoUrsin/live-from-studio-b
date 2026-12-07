@@ -155,3 +155,39 @@ body{font-family:Georgia,'Times New Roman',serif}
 .app.radio .stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 55%,transparent 35%,#1a0d05cc 100%);z-index:1}
 .radiodial{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 10px;border-radius:22px;background:linear-gradient(#5a3a1e,#2e1c0e);border:2px solid #b8893a;color:#ffd88a;font-family:Georgia,serif;font-size:14px;box-shadow:0 0 18px #ffae3a55;pointer-events:none}
 .radiodial i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe7a8,#c98a2a 60%,#6a4210);box-shadow:0 0 10px #ffae3a}
+
+/* stamps sit over the studio, clear of the script on the left and the dares card on the right */
+.stamp{left:calc(min(460px,38vw) + 40px);right:330px;width:fit-content;margin:0 auto;top:max(240px,36vh);z-index:4}
+@media (orientation:portrait) and (max-width:700px){.stamp{left:8px;right:8px;top:46vh}}
+/* the end paper covers the studio: the live toggles go with the show */
+.phase-end .toggles{display:none}
+/* a cue straight after another: the STAND BY sign flashes */
+.standby.again{animation:sbagain .22s ease-in-out 4 alternate}
+@keyframes sbagain{from{box-shadow:0 0 0 #fff0}to{box-shadow:0 0 26px #fff;color:#fff;background:#ffae3a}}
+@media (prefers-reduced-motion:reduce){.standby.again{animation:none;outline:3px solid #fff}}
+/* rides: a sound the player keeps going by tapping its prop */
+.rides{position:absolute;top:56px;left:calc(min(460px,38vw) + 40px);z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ride{display:grid;grid-template-columns:auto auto;gap:3px 10px;align-items:center;background:#1a120ce6;border:2px solid #ffae3a;border-radius:4px;padding:6px 10px;min-width:250px;box-shadow:0 0 16px #ffae3a55}
+.ride span{font-family:'Courier New',monospace;font-weight:700;font-size:13px;letter-spacing:.06em;color:#ffd88a}
+.ride kbd{justify-self:end;font-family:'Courier New',monospace;font-weight:700;font-size:15px;background:#efe4c8;color:#2a2118;border-radius:3px;padding:0 7px}
+.ride em{grid-column:1/3;height:9px;background:#3a2a18;border-radius:5px;overflow:hidden;display:block}
+.ride em i{display:block;height:100%;background:linear-gradient(90deg,#c8732a,#ffd88a);transition:width .06s linear}
+.ride small{grid-column:1/3;font-size:11px;opacity:.7}
+.ride.low{border-color:#ff7a5a;animation:ridelow .4s ease-in-out infinite alternate}
+.ride.low em i{background:#ff7a5a}
+@keyframes ridelow{to{box-shadow:0 0 22px #ff7a5a}}
+@media (prefers-reduced-motion:reduce){.ride.low{animation:none}}
+.r.cue.ride{border-left-style:double;border-left-width:6px}
+.r.cue.ride.now{background:#f6cfa0}
+@media (max-height:520px){.rides{top:36px}.ride{min-width:200px;padding:3px 8px}.ride small{display:none}}
+@media (orientation:portrait) and (max-width:700px){.rides{left:8px;top:calc(44px + 38vh + 44px)}}
+/* the director's pencil: cues written into the margin for the game, not in the 1936 script */
+.r.cue.pencil{font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-weight:400;color:#4a4a52;border-left:3px dotted #4a4a52;transform:rotate(-.6deg)}
+.r.cue.pencil.g-perfect{color:#1e6b2a}.r.cue.pencil.g-miss{color:#7a3a10}
+/* a cover on air: the camera pushes in on the actor, and the cards on the studio step back */
+.dares,.rides{transition:opacity .4s}
+.covering .dares{opacity:.12}
+/* narrow laptops: the dares card shrinks so the props under it keep their key labels */
+@media (max-width:1100px){.dares{max-width:200px;font-size:11px;padding:6px 9px}.dares b{font-size:12px}}
+.title h1{font-size:clamp(28px,7.5vw,84px);text-wrap:balance}
+.title{padding:0 14px;box-sizing:border-box}

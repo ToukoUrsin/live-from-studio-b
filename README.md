@@ -54,7 +54,7 @@ Two features carry the game:
 1. **Character timestamps place every cue.** The mark for a cue is a beat (120 ms) after the line before it ends, so the game has to know where each line's speech ends. The timestamps put that end 33.7 ms (mean) from where the speech actually ends. The strongest baseline without them reads the end off the audio file itself (the last 10 ms frame within 40 dB of the line's peak, the best of seven thresholds chosen on these same lines, plus a fitted constant): 63.6 ms off. Paired difference 29.9 ms, 95% bootstrap CI [19.2, 41.6], over 271 lines; 16% of marks land outside the 60 ms window with timestamps, against 28% from the waveform. Guessing from text length instead (each voice's own speaking rate, given the true start of speech) is 498 ms off. The end of speech was measured by ElevenLabs Scribe speech to text on the same files. The same timestamps light the script word by word as the cast speaks, open the speaking actor's jaw on each vowel, and pick the word where an actor stops to react to a stray noise or drops the rest of a line on your signal. Word by word the gap is wider: over 2407 words in 243 lines, the timestamps put each word's end 35 ms (mean) from where Scribe hears it, against 194.4 ms for spreading the words over the waveform's speech by character position (difference 159.4 ms, 95% CI [130.2, 192.8], bootstrap over lines); 5% of words are more than 100 ms off with timestamps, 51% without. (28 lines where Scribe split the words differently are left out. Scribe is ElevenLabs' speech-to-text model, a different model from the one that made the timestamps; nothing was hand-labelled.)
 2. **Pre-rendered covers leave no dead air.** Every cover line is generated ahead, scheduled on the audio clock when the cue opens, and cancelled if you hit it. Over 30 real cues, dead air after a miss is 8.7 ms (mean), against 272.8 ms for generating the same line live with ElevenLabs' fastest streaming model (paired difference 264.2 ms, 95% bootstrap CI [205.1, 351.4]). The live figure is a lower bound: time to first byte plus leading silence, with no browser decode.
 
-All numbers are in [numbers.json](numbers.json) (also served with the game at `/numbers.json`), written by `tools/numbers.py` (`python3 tools/numbers.py data/dead_air_baseline.json`; the dead-air measurement is in that file).
+All numbers are in [numbers.json](numbers.json) (also served with the game at `/numbers.json`), written by `tools/make_numbers.py` (`python3 tools/make_numbers.py data/dead_air_baseline.json`; the dead-air measurement is in that file).
 
 ## Director's dares and the ad-lib book
 
@@ -71,7 +71,7 @@ bun install
 npm run build      # type check, then the site in site/
 ```
 
-`tools/` holds the asset pipeline: `voices.py` (voice design), `gen_lines.py` (lines with timestamps), `gen_sfx.py`, `audio_qa.py`, `build_align.mjs` and `numbers.py`. Running them needs an ElevenLabs key in `ELEVENLABS_API_KEY`. The scripts are in `script/episode1.json` and `script/episode2.json`.
+`tools/` holds the asset pipeline: `voices.py` (voice design), `gen_lines.py` (lines with timestamps), `gen_sfx.py`, `audio_qa.py`, `build_align.mjs` and `make_numbers.py`. Running them needs an ElevenLabs key in `ELEVENLABS_API_KEY`. The scripts are in `script/episode1.json` and `script/episode2.json`.
 
 ## Credits and licences
 

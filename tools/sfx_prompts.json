@@ -107,6 +107,26 @@
   "applause": [
    "A small studio audience laughing warmly and briefly",
    3
+  ],
+  "siren_loop": [
+   "A hand-cranked mechanical siren held at a steady high wail, continuous, constant pitch, no wind-up and no wind-down, 1930s fire truck",
+   6
+  ],
+  "wind_loop": [
+   "Radio studio wind machine: canvas rubbing a turning wooden drum, a steady howling wind, continuous, no gusts ending",
+   8
+  ],
+  "clop": [
+   "One single clop of coconut shells struck on a wooden board, a single horse hoof step, dry, close, then silence",
+   0.5
+  ],
+  "chirp": [
+   "One short songbird chirp from a bird whistle, two quick notes, radio sound effect, dry, then silence",
+   0.5
+  ],
+  "crackle_loop": [
+   "Cellophane crumpled slowly by hand to imitate a wood stove fire crackling, steady soft crackle, continuous, radio sound effect",
+   8
   ]
  },
  "music": {

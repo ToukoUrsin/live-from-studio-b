@@ -6,7 +6,7 @@ import { Studio, hasWebGL } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
 
-type Row = { cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
+type Row = { pencil?: boolean; cut?: boolean; prop?: Action; key: string; kind: 'line' | 'cue' | 'scene' | 'music' | 'adlib' | 'reaction' | 'ride'; who?: string; text: string; dir?: string; id?: string; at?: number; dur?: number; words?: [number, number, number, number][]; result?: CueResult };
 
 function scriptRows(ep: Episode, rehearse = true): Row[] {
   const rows: Row[] = [];
@@ -17,7 +17,7 @@ function scriptRows(ep: Episode, rehearse = true): Row[] {
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
     else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id });
-    else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: 'SOUND: (' + s.label + ')', id: s.id, prop: s.prop });
+    else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: (s.pencil ? '✎ ' : '') + 'SOUND: (' + s.label + ')', id: s.id, prop: s.prop, pencil: s.pencil });
   }
   return rows;
 }
@@ -28,17 +28,20 @@ const MODES: Record<Mode, { name: string; mult: number; say: string }> = {
   veteran: { name: 'Veteran', mult: 2, say: 'Cues hidden, no lamp: follow the story by ear' },
 };
 const BASE: Record<string, number> = { perfect: 100, good: 60, early: 25, late: 25 };
-/** Points per cue: a streak of on-the-mark or close hits adds 10% a cue (up to +50%); a dared wrong prop pays 120 but breaks the streak; the mode multiplies it all. */
-export function tally(R: CueResult[], mode: Mode, dared: Set<string>) {
+/** Points per cue: a streak of on-the-mark or close hits adds 10% a cue (up to +50%); a dared wrong prop pays 120 and keeps the streak; a ride pays up to 150 by the share of it kept going; the mode multiplies it all. */
+export function tally(R: CueResult[], mode: Mode, dared: Set<string>, rides: CueResult[] = []) {
   let total = 0, streak = 0, best = 0; const pts: number[] = [];
   for (const r of R) {
     let p: number;
     if (r.grade === 'perfect' || r.grade === 'good') { streak++; best = Math.max(best, streak); p = BASE[r.grade] * (1 + Math.min(streak - 1, 5) * 0.1); }
-    else { streak = 0; p = r.grade === 'wrong' && r.gag && dared.has(r.gag) ? 120 : BASE[r.grade] ?? 0; }
+    else if (r.grade === 'wrong' && r.gag && dared.has(r.gag)) p = 120; // a dare pulled off keeps the streak alive
+    else { streak = 0; p = BASE[r.grade] ?? 0; }
     p = Math.round(p * MODES[mode].mult); pts.push(p); total += p;
   }
+  for (const r of rides) total += Math.round(RIDE_PTS * (r.ride ?? 0) * MODES[mode].mult);
   return { total, streak, best, pts };
 }
+const RIDE_PTS = 150;
 function savedMode(): Mode { const m = localStorage.getItem('sb.mode'); if (m === 'rookie' || m === 'pro' || m === 'veteran') return m; return 'pro'; }
 const GRADE_TXT: Record<string, string> = { perfect: 'ON THE MARK', good: 'CLOSE', early: 'EARLY', late: 'LATE', miss: 'MISSED', wrong: 'WRONG PROP' };
 
@@ -66,7 +69,7 @@ export default function App() {
   const [showMode, setShowMode] = useState<Mode>(mode); // fixed for the show once it is on the air
   const assist = showMode === 'rookie'; const fuse = showMode !== 'veteran';
   const modeRef = useRef(showMode); modeRef.current = showMode;
-  const resultsRef = useRef<CueResult[]>([]);
+  const resultsRef = useRef<CueResult[]>([]); const ridesRef = useRef<CueResult[]>([]); const lastRes = useRef(-9); const coverRef = useRef([0, 0]); const [againN, setAgainN] = useState(0);
   const [radio, setRadio] = useState(() => localStorage.getItem('sb.radio') === '1');
   useEffect(() => { eng.current?.setRadio(radio); localStorage.setItem('sb.radio', radio ? '1' : '0'); }, [radio]);
   // the cue lights when its window opens (half a second before the mark), not when the show starts listening for it
@@ -78,7 +81,7 @@ export default function App() {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     const st = studio.current;
     if (st) {
-      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at); const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
+      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at); if (e.kind !== 'script' && !e.id.startsWith('M_R')) { st.cover(e.at + e.dur); coverRef.current = [e.at, e.at + e.dur]; } const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
       else if (e.t === 'cue') { const ms = (e.open - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (cueAt.current.mark === e.mark && show.current?.pending) { if (modeRef.current !== 'veteran') st.setCue(true); if (modeRef.current === 'rookie') st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); } }, Math.max(0, ms)); }
       else if (e.t === 'result') { st.setCue(false); st.hint(null); if (e.r.grade === 'wrong') st.startle(); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
@@ -98,18 +101,30 @@ export default function App() {
       setCur(e.row ?? e.id);
     } else if (e.t === 'cue') {
       cueAt.current = { open: e.open, mark: e.mark }; setStandby(true);
+      // a cue straight after another: the STAND BY sign flashes so the new cue is not taken for the last one
+      if (e.open - lastRes.current < 1.6 && !e.pre) setTimeout(() => setAgainN(n => n + 1), Math.max(0, (e.open - (eng.current?.now ?? 0)) * 1000));
       // a branch cue is written into the script where the show has got to
       if (e.branch) setRows(rs => { if (rs.some(r => r.id === e.id && r.kind === 'cue')) return rs; const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(lastLive + 1, 0, { key: e.id, kind: 'cue', text: 'SOUND: (' + e.label + ')', id: e.id, prop: e.expect }); return c; });
       setCur(e.id);
     }
     else if (e.t === 'onair') { setAir(true); const a = eng.current; a?.play('sfx:onair', a.now + 0.02, { bus: a.room }); }
+    else if (e.t === 'ride') {
+      // the ride is written into the script under its cue, and its prop's key shows on the row
+      setRows(rs => { const i = rs.findIndex(r => r.id === e.id && r.kind === 'cue'); const c = rs.slice(); c.splice(i >= 0 ? i + 1 : c.length, 0, { key: e.id + '~', kind: 'ride', text: 'SOUND: (' + e.label + ')', id: e.id + '~', prop: e.prop }); return c; });
+    }
+    else if (e.t === 'rideEnd') {
+      ridesRef.current = [...ridesRef.current, e.r];
+      setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'ride' ? { ...r, result: e.r } : r));
+      const pts = Math.round(RIDE_PTS * (e.r.ride ?? 0) * MODES[modeRef.current].mult);
+      setStamp({ txt: Math.round((e.r.ride ?? 0) * 100) + '% KEPT UP', sub: e.r.label.toLowerCase() + (pts ? ' · +' + pts : ''), grade: e.r.grade, n: Date.now() });
+    }
     else if (e.t === 'result') {
-      setStandby(false);
+      setStandby(false); lastRes.current = eng.current?.now ?? 0;
       setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
       if (e.r.pre) { setStamp({ txt: GRADE_TXT[e.r.grade], sub: 'rehearsal · not scored', grade: e.r.grade, n: Date.now() }); return; }
       resultsRef.current = [...resultsRef.current, e.r];
       const dared = daresRef.current.some(d => d.gag === e.r.gag);
-      const t = tally(resultsRef.current, modeRef.current, new Set(daresRef.current.map(d => d.gag)));
+      const t = tally(resultsRef.current, modeRef.current, new Set(daresRef.current.map(d => d.gag)), ridesRef.current);
       const pts = t.pts[t.pts.length - 1];
       const sub = (e.r.grade === 'wrong' ? (dared ? "dare pulled off · the cast covers" : 'the cast covers for you') : e.r.grade === 'miss' ? 'dead air: the cast covers for you' : (e.r.dms! > 0 ? '+' : '') + e.r.dms + ' ms') + (pts ? ' · +' + pts : '') + (t.streak > 1 ? ' · streak ' + t.streak : '');
       setStamp({ txt: dared ? "DIRECTOR'S DARE" : GRADE_TXT[e.r.grade], sub, grade: dared ? 'dare' : e.r.grade, n: Date.now() });
@@ -167,7 +182,7 @@ export default function App() {
     const get = async (k: string, u: string) => { for (let tries = 0; ; tries++) { try { await a.load(k, u); return; } catch (err) { if (tries >= 2) throw err; await new Promise(r => setTimeout(r, 800 * (tries + 1))); } } };
     try { await Promise.all(keys.map(([k, u]) => get(k, u).then(() => setLoad(++n / keys.length)))); }
     catch { setLoadErr('Some of the show\'s sound did not arrive. Check the connection and try again.'); return; }
-    const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; resultsRef.current = []; setShowMode(mode); modeRef.current = mode;
+    const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
     if (mode === 'veteran') a.play('sfx:onair', a.now + 0.05, { bus: a.room });
     const rehearse = mode !== 'veteran';
     setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
@@ -183,7 +198,7 @@ export default function App() {
 
   const now = eng.current?.now ?? 0;
   return (
-    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '')}>
+    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
       <canvas className="gl" ref={canvas} />
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
       {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && !s.pre && !s.flag && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
@@ -206,14 +221,15 @@ export default function App() {
         <div className="stage">
           <div className={'onair ' + (phase === 'live' && air ? 'on' : 'off')}>ON AIR</div>
           {radio && <div className="radiodial"><i />Listening at home · Chicago, 1936</div>}
-          <div className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
+          <div key={'sb' + againN} className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '') + (againN && showMode !== 'veteran' ? ' again' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
           {phase === 'live' && dares.length > 0 && <div className="dares"><b>Director's dares</b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>
+          {phase === 'live' && (show.current?.rides.length ?? 0) > 0 && <div className="rides">{show.current!.rides.map(r => <div key={r.id} className={'ride' + (r.e < 0.3 && now > r.grace ? ' low' : '')}><span>{showMode === 'veteran' ? 'KEEP IT GOING' : r.label}</span><kbd>{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()}</kbd><em><i style={{ width: Math.round(Math.min(1, r.e) * 100) + '%' }} /></em><small>tap to keep it going</small></div>)}</div>}
           <div className="toggles">
             <div className="tgrow"><button className="tg" onClick={togglePause}>Pause (P)</button>
             {phase === 'live' && <button className="tg" onClick={() => show.current?.hurry()} title="The director signals the actor to drop the rest of the line">Cut to the cue (Space)</button>}</div>
             <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
-            {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag))); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
+            {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag)), ridesRef.current); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
           </div>
           <div className="script" ref={scroller}>
             <div className="sheet">
@@ -223,7 +239,8 @@ export default function App() {
                 const isNow = r.id === cur && (r.kind !== 'cue' || !!r.result || (showMode !== 'veteran' && now >= cueAt.current.open));
                 if (r.kind === 'scene') return <div key={r.key} className="r scene-h">{r.text}</div>;
                 if (r.kind === 'music') return <div key={r.key} className="r music">MUSIC</div>;
-                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '') + (showMode === 'veteran' && !r.result ? ' hid' : '')}>{showMode === 'veteran' && !r.result ? 'SOUND: ( · · · )' : r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{!r.result && showMode !== 'veteran' && dares.filter(d => d.cue === r.id && !d.done).map(d => <kbd key={d.gag} className="hintk dare" title={"Director's dare: " + d.text}>{PROP_BY_ID.get(d.prop)?.key.toUpperCase()}?</kbd>)}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
+                if (r.kind === 'ride') return <div key={r.key} className={'r cue ride ' + (r.result ? 'g-' + r.result.grade : 'now')}>{r.text}{!r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()} · tap</kbd>}{r.result && <span className="mark">{Math.round((r.result.ride ?? 0) * 100)}% KEPT UP</span>}</div>;
+                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (r.pencil ? 'pencil ' : '') + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '') + (showMode === 'veteran' && !r.result ? ' hid' : '')}>{showMode === 'veteran' && !r.result ? 'SOUND: ( · · · )' : r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{!r.result && showMode !== 'veteran' && dares.filter(d => d.cue === r.id && !d.done).map(d => <kbd key={d.gag} className="hintk dare" title={"Director's dare: " + d.text}>{PROP_BY_ID.get(d.prop)?.key.toUpperCase()}?</kbd>)}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
                 return (
                   <div key={r.key} className={'r line ' + r.kind + (r.cut ? ' cut' : '') + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
                     <span className="who">{r.who}:</span>{r.dir && <span className="dir"> ({r.dir})</span>} {live && r.words ? words(r.text, r.words, now - r.at!) : r.text}
@@ -339,7 +356,10 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   const storm = flagged('thunder', ['F02', 'KF01']);
   let head: string, deck: string;
   const big = R.length >= 20; // a short show needs fewer slips to make the papers
+  const nb = [cow, horse, storm].filter(Boolean).length;
   if (perfect + good === R.length && perfect >= R.length - 3) [head, deck] = H.flawless;
+  else if (nb === 3 && wrong >= 3) { head = 'COW, HORSE AND THUNDERSTORM: RANGER SHOW GOES WILD'; deck = 'Listeners report livestock, weather and a confused announcer; the cast never broke.'; }
+  else if (nb === 2 && wrong >= 2) { const w = [cow && 'COW', horse && 'HORSE', storm && 'STORM'].filter(Boolean) as string[]; head = w[0] + ' AND ' + w[1] + ' TAKE OVER RANGER SHOW'; deck = 'Two stories nobody wrote ran into each other on the air, and the actors kept both going.'; }
   else if (cow && wrong >= (big ? 3 : 1)) [head, deck] = H.cow;
   else if (horse && wrong >= (big ? 2 : 1)) [head, deck] = H.horse;
   else if (storm && wrong >= (big ? 2 : 1)) [head, deck] = H.storm;
@@ -353,7 +373,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
   const ALL_GAGS = gagsOf(ep);
   const [all] = useState(() => { const s = seenAdlibs(ep); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(adlibKey(ep), JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
   const v = review(end, ep);
-  const T = tally(end.results, mode, new Set(dares.map(d => d.gag))); const score = T.total;
+  const T = tally(end.results, mode, new Set(dares.map(d => d.gag)), end.rides ?? []); const score = T.total;
   const [mine] = useState(() => bestShows(ep, score));
   const [book, setBook] = useState(false);
   const daresDone = dares.filter(d => end.gags.includes(d.gag)).length;
@@ -374,6 +394,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
         <p><b>{v.perfect}</b> on the mark · <b>{v.good}</b> close · <b>{v.off}</b> early or late</p>
         <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong prop{v.wrong === 1 ? '' : 's'} · <b>{end.noises}</b> stray noise{end.noises === 1 ? '' : 's'}</p>
         {timed.length > 0 && <p>Mean {mean} ms off the mark</p>}
+        {(end.rides ?? []).length > 0 && <p>Kept going: {end.rides.map(r => r.label.toLowerCase().replace(/ under.*| until.*/, '').replace(/^keep the /, '') + ' ' + Math.round((r.ride ?? 0) * 100) + '%').join(' · ')}</p>}
         <p className="score">Show score <b>{score.toLocaleString('en-US')}</b> · {MODES[mode].name} ×{MODES[mode].mult} · best streak {T.best}</p>
         {dares.length > 0 && <p>Director's dares: <b>{daresDone}</b> of {dares.length}</p>}
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found in “{ep.title}”, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>

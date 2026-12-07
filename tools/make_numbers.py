@@ -1,5 +1,5 @@
-"""Every number the README, the game page and the film may state. Writes numbers.json. Run: python3 -I tools/numbers.py [baseline.json]
-Needs ffmpeg. Reads script/, public/audio/, test-out/*/summary.json."""
+"""Every number the README, the game page and the film may state. Writes numbers.json. Run: python3 -I tools/make_numbers.py [baseline.json]
+Needs ffmpeg. Reads script/, public/audio/, data/harness/*.json (play-harness summaries, copied from test-out/<run>/summary.json)."""
 import json, os, sys, glob, re, subprocess, random, statistics as st
 gen = json.load(open('script/generic.json'))
 EPS = [json.load(open(f)) for f in sorted(glob.glob('script/episode*.json'))]
@@ -10,23 +10,26 @@ def gag_ids(ep):
     for s in cues:
         gags.add('M_' + s['id'])
         for p in (s.get('wrong') or {}): gags.add('W_%s_%s' % (s['id'], p))
+        if (s.get('ride') or {}).get('drop'): gags.add('R_' + s['id'])
     for p in gen: gags.add('G_' + p)
     for s in steps:
         if s['k'] == 'flagline': gags.add(s['id'])
-        elif s['k'] == 'line' and s.get('alt'):
-            for f in s['alt']: gags.add(s['id'] + '_' + f)
+        if s['k'] in ('line', 'flagline'):
+            for f in (s.get('alt') or {}): gags.add(s['id'] + '_' + f)
     return gags
 def ep_stats(ep):
     # the director's rehearsal is not part of the show; branch cues join it only when a story flag is on
-    steps = [s for s in ep['steps'] if not s.get('pre')]; allcues = [s for s in steps if s['k'] == 'cue']; cues = [s for s in allcues if not s.get('flag')]; gags = gag_ids(ep)
+    steps = [s for s in ep['steps'] if not s.get('pre')]; allcues = [s for s in steps if s['k'] == 'cue']; cues = [s for s in allcues if not s.get('flag') and not s.get('pencil')]; gags = gag_ids(ep)
+    pencil = [s for s in allcues if s.get('pencil')]; rides = [s for s in allcues if s.get('ride')]
     bcues = [s for s in allcues if s.get('flag')]
     flags = sorted({w.get('flag') for s in cues for w in (s.get('wrong') or {}).values() if w.get('flag')})
-    branches = len([s for s in steps if s['k'] == 'flagline']) + sum(len(s.get('alt') or {}) for s in steps if s['k'] == 'line')
+    branches = len([s for s in steps if s['k'] == 'flagline']) + sum(len(s.get('alt') or {}) for s in steps if s['k'] in ('line', 'flagline'))
     return {'id': ep['id'], 'title': ep['title'], 'aired': ep.get('aired'), 'series': ep['series'], 'year': ep['year'], 'source': ep['source']['url'], 'broadcast': ep['source'].get('broadcast'),
             'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'script_words': sum(len(s['text'].split()) for s in steps if s['k'] == 'line'),
+            'pencil_cues': len(pencil), 'pencil_cue_props': sorted({s['prop'] for s in pencil}), 'rides': len(rides), 'rides_main': len([s for s in rides if not s.get('flag')]), 'rides_branch': len([s for s in rides if s.get('flag')]), 'stacked_branch_lines': sum(1 for s in steps for f in (s.get('alt') or {}) if '-' in f),
             'branch_cues': len(bcues), 'branch_cue_props': sorted({s['prop'] for s in bcues}), 'rehearsal_cues': len([s for s in ep['steps'] if s.get('pre') and s['k'] == 'cue']),
-            'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
-            'branch_flags': flags, 'props_cued': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues}),
+            'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'pencil_cue_covers': len(pencil), 'ride_drop_covers': len([s for s in rides if (s['ride'] or {}).get('drop')]), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
+            'branch_flags': flags, 'props_cued': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues}), 'props_cued_with_pencil': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues + pencil}),
             'cast': sorted({s['who'] for s in steps if s.get('who')} | {w['who'] for s in allcues for w in [s['miss']] + list((s.get('wrong') or {}).values())})}
 E = [ep_stats(e) for e in EPS]
 cued_any = set(p for e in E for p in e['props_cued'])
@@ -136,20 +139,20 @@ ts = {'what': 'where the game puts each cue mark: 120 ms after the speech of the
                      'share_with_beyond_100ms': round(sum(1 for e in WE_ts if e > 100) / len(WE_ts), 3), 'share_without_beyond_100ms': round(sum(1 for e in WE_wave if e > 100) / len(WE_wave), 3)}}
 bl = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else None
 runs = {}
-for f in sorted(glob.glob('test-out/*/summary.json')):
-    s = json.load(open(f)); name = f.split('/')[-2]
-    if not re.match(r'^(hurry-)?(ep\d-)?(perfect|miss|wrong|human)$', name): continue
+for f in sorted(glob.glob('data/harness/*.json')):
+    s = json.load(open(f)); name = os.path.basename(f)[:-5]
+    if not re.match(r'^(hurry-)?(ep\d-)?(perfect|miss|wrong|human|stray)$', name): continue
     if s.get('results'):
         g = [x.split(':')[1].split('(')[0] for x in s['results']]
-        runs[name if re.match(r'^(hurry-)?ep', name) else 'ep1-' + name] = {'episode': re.search(r'ep\d', name).group(0) if re.search(r'ep\d', name) else 'ep1', 'hurried': s.get('hurried'), 'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or [])}
+        runs[name if re.match(r'^(hurry-)?ep', name) else 'ep1-' + name] = {'episode': re.search(r'ep\d', name).group(0) if re.search(r'ep\d', name) else 'ep1', 'hurried': s.get('hurried'), 'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or []), 'rides': len(s.get('rides') or []), 'rides_kept_up_mean': round(st.mean([float(x.split(':')[1]) for x in s['rides']]), 3) if s.get('rides') else None, 'stray_noises': s.get('noises')}
 APP = open('src/App.tsx').read()
 SCORING = {'points': {k: int(v) for k, v in re.findall(r"(perfect|good|early|late): (\d+)", re.search(r"const BASE[^\n]*", APP).group(0))},
            'mode_multipliers': {k: float(v) for k, v in re.findall(r"(rookie|pro|veteran): \{ name: '\w+', mult: ([\d.]+)", APP)},
-           'streak_bonus_per_cue_pct': 10, 'streak_bonus_cap_pct': 50, 'dared_wrong_prop_points': 120}
-assert re.search(r"Math.min\(streak - 1, 5\) \* 0.1", APP) and "? 120 :" in APP, 'scoring in App.tsx changed: update SCORING'
+           'streak_bonus_per_cue_pct': 10, 'streak_bonus_cap_pct': 50, 'dared_wrong_prop_points': 120, 'dare_keeps_streak': True, 'ride_points_max': int(re.search(r"const RIDE_PTS = (\d+)", APP).group(1)), 'ride_points_note': 'times the share of the ride kept going, times the mode multiplier'}
+assert re.search(r"Math.min\(streak - 1, 5\) \* 0.1", APP) and "dared.has(r.gag)) p = 120" in APP, 'scoring in App.tsx changed: update SCORING'
 sfx = len(glob.glob('public/audio/sfx/*.mp3')); music = len(glob.glob('public/audio/music/*.mp3')); vo = len(glob.glob('public/audio/lines/*.mp3'))
 N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
-     'cues': sum(e['cues'] for e in E), 'branch_cues': sum(e['branch_cues'] for e in E), 'rehearsal_cues': sum(e['rehearsal_cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': len(set().union(*[gag_ids(e) for e in EPS])), 'adlibs_note': 'distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more',
+     'cues': sum(e['cues'] for e in E), 'pencil_cues': sum(e['pencil_cues'] for e in E), 'rides': sum(e['rides'] for e in E), 'stacked_branch_lines': sum(e['stacked_branch_lines'] for e in E), 'branch_cues': sum(e['branch_cues'] for e in E), 'rehearsal_cues': sum(e['rehearsal_cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': len(set().union(*[gag_ids(e) for e in EPS])), 'adlibs_note': 'distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more',
      'props': len(PROPS), 'props_never_cued': sorted(set(PROPS) - cued_any), 'props_never_cued_note': 'never cued by the script; a branch cue can call one of them only after the player has rung it out of turn and the story has turned on it',
      'props_cued_only_by_branch': sorted({p for e in E for p in e['branch_cue_props']} - cued_any), 'decoy_props': len(set(PROPS) - cued_any), 'decoy_props_ep1': len(set(PROPS) - set(E[0]['props_cued'])),
      'scoring': SCORING,

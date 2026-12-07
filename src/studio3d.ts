@@ -351,6 +351,8 @@ export class Studio {
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
+  /** a cover on air: the camera pushes in on the actor at the microphone until the line ends (audio clock) */
+  private coverUntil = -1; private push = 0; private pushAt = new THREE.Vector3(-0.25, 1.3, -3.15); cover(until: number) { this.coverUntil = until; }
   private kick = 0; private zoom = 1; private startleAt = -9; private camBase = new THREE.Vector3(); private camLook = new THREE.Vector3(); private lookX = 0;
   /** the cast jumps at a wrong prop or a stray noise */
   startle() { this.startleAt = this.clock.elapsedTime; }
@@ -404,12 +406,15 @@ export class Studio {
     this.cueLamp.mat.emissiveIntensity = ease(this.cueLamp.mat.emissiveIntensity, this.cueLamp.on ? 3 : 0.02, 18);
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
     // the camera leans in while a cue is lit and jolts a little on each sound
-    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
+    this.push = ease(this.push, !this.cueLamp.on && this.now() < this.coverUntil ? 1 : 0, 1.8);
+    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 1.1; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
     // a camera operator's slow drift, and a glance toward the microphone while someone is on it
     if (!this.reduced && this.camBase.lengthSq() > 0) {
       this.lookX = ease(this.lookX, this.speaker && this.speaker !== 'ANNOUNCER' ? -0.06 : 0, 0.8);
       this.cam.position.set(this.camBase.x + Math.sin(T * 0.11) * 0.04, this.camBase.y + Math.sin(T * 0.07 + 1) * 0.025, this.camBase.z);
-      this.cam.lookAt(this.camLook.x + this.lookX, this.camLook.y, this.camLook.z);
+      // pushed in on a cover: the look swings up to the face at the microphone, held so the table stays in the bottom of the frame
+      const pk = this.push * 0.92, sp = this.cast.get(this.speaker ?? '')?.m.position; if (sp) this.pushAt.lerp(sp, Math.min(1, dt * 4));
+      this.cam.lookAt(this.camLook.x + this.lookX * (1 - pk) + (this.pushAt.x - this.camLook.x) * pk, this.camLook.y + (1.42 - this.camLook.y) * pk, this.camLook.z + (this.pushAt.z - this.camLook.z) * pk * 0.35);
     }
     // cast: the speaker steps up to the mic and leans in; the rest wait in the wash
     let slot = 0; const waiting = [...this.present].filter(w => w !== 'ANNOUNCER' && w !== this.speaker);

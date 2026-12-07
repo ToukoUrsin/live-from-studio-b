@@ -78,5 +78,9 @@
  "cellophane": {
   "JIM": "Do I smell somethin' burnin'?",
   "BESS": "Do I smell something burning? Oh, mercy me, my rolls!"
+ },
+ "again": {
+  "JIM": "There it goes again! What in tarnation is goin' on around here?",
+  "BESS": "There it goes again! I declare, this place is bewitched."
  }
 }

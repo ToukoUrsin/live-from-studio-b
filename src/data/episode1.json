@@ -95,6 +95,26 @@
    "text": "Uncle Sam's Forest Rangers!"
   },
   {
+   "k": "cue",
+   "id": "P01",
+   "prop": "bird",
+   "label": "BIRDS OUTSIDE THE STATION",
+   "pencil": true,
+   "miss": {
+    "who": "ANNOUNCER",
+    "text": "A quiet spring morning in the forest. So quiet, not a bird is singing."
+   },
+   "ride": {
+    "label": "BIRDS UNDER",
+    "tap": "chirp",
+    "until": "C01",
+    "drop": {
+     "who": "ANNOUNCER",
+     "text": "Even the birds have stopped to listen."
+    }
+   }
+  },
+  {
    "k": "line",
    "id": "L002",
    "who": "ANNOUNCER",
@@ -195,6 +215,26 @@
    "id": "L008",
    "who": "BESS",
    "text": "Yes, he wants to talk to you."
+  },
+  {
+   "k": "cue",
+   "id": "P02",
+   "prop": "cellophane",
+   "label": "OVEN CRACKLING, OFF MIKE (BESS'S ROLLS)",
+   "pencil": true,
+   "miss": {
+    "who": "BESS",
+    "text": "I do hope my rolls are all right in there."
+   },
+   "ride": {
+    "label": "ROLLS CRACKLING IN THE OVEN",
+    "loop": "crackle_loop",
+    "until": "L016",
+    "drop": {
+     "who": "BESS",
+     "text": "Oh, bother. I think my oven's gone out."
+    }
+   }
   },
   {
    "k": "line",
@@ -358,7 +398,10 @@
    "id": "F01",
    "flag": "cow",
    "who": "SHERIFF",
-   "text": "Jim, is that a cow in your kitchen? Never mind. Never mind."
+   "text": "Jim, is that a cow in your kitchen? Never mind. Never mind.",
+   "alt": {
+    "cow-storm": "Jim, is that a wet cow in your kitchen? Never mind. Never mind."
+   }
   },
   {
    "k": "line",
@@ -523,6 +566,16 @@
     "who": "JERRY",
     "text": "Storm's holdin' off, Jim. Can't hear a rumble.",
     "skip": 1
+   },
+   "ride": {
+    "prop": "wind",
+    "label": "WIND UNDER",
+    "loop": "wind_loop",
+    "until": "L039",
+    "drop": {
+     "who": "JERRY",
+     "text": "Wind's dropped off, Jim. Rain's lettin' up some."
+    }
    }
   },
   {
@@ -530,7 +583,11 @@
    "id": "F02",
    "flag": "storm",
    "who": "JERRY",
-   "text": "In this rain, Jim? I can't hardly see the road!"
+   "text": "In this rain, Jim? I can't hardly see the road!",
+   "alt": {
+    "cow-storm": "In this rain, Jim? With a cow on the runnin' board?",
+    "horse-storm": "In this rain, Jim? The horse is gettin' soaked!"
+   }
   },
   {
    "k": "line",
@@ -603,6 +660,15 @@
      "who": "JERRY",
      "text": "Siren's busted, Jim! All I got is this cow bell!",
      "flag": "cow"
+    }
+   },
+   "ride": {
+    "label": "KEEP THE SIREN WAILING",
+    "loop": "siren_loop",
+    "until": "C20",
+    "drop": {
+     "who": "JIM",
+     "text": "Keep that siren goin', Jerry! Crank 'er!"
     }
    }
   },
@@ -880,6 +946,15 @@
     "who": "BESS",
     "text": "And where's that horse got to now? Never mind, it'll come home.",
     "skip": 1
+   },
+   "ride": {
+    "label": "HOOFBEATS UNDER",
+    "tap": "clop",
+    "until": "L062",
+    "drop": {
+     "who": "BESS",
+     "text": "Did that horse just sit down on my porch?"
+    }
    }
   },
   {
@@ -887,7 +962,10 @@
    "id": "F03",
    "flag": "horse",
    "who": "BESS",
-   "text": "And put that horse back in the barn where it belongs!"
+   "text": "And put that horse back in the barn where it belongs!",
+   "alt": {
+    "cow-horse": "And put that horse back in the barn where it belongs! And take the cow with you!"
+   }
   },
   {
    "k": "line",
@@ -921,7 +999,8 @@
    "who": "JERRY",
    "text": "I wish more guys would steal cars and come up this way.",
    "alt": {
-    "cow": "I wish more cows would come up this way."
+    "cow": "I wish more cows would come up this way.",
+    "cow-horse": "I wish more cows and horses would come up this way."
    }
   },
   {
@@ -933,7 +1012,16 @@
    "k": "line",
    "id": "L066",
    "who": "ANNOUNCER",
-   "text": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service."
+   "text": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service.",
+   "alt": {
+    "cow": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service. And one cow.",
+    "horse": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service. And one horse.",
+    "storm": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service, rain or shine.",
+    "cow-horse": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service. And one cow. And one horse.",
+    "cow-storm": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service. And one very wet cow.",
+    "horse-storm": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service. And one very wet horse.",
+    "cow-horse-storm": "Uncle Sam's Forest Rangers are presented by the National Broadcasting Company, with the cooperation of the United States Forest Service, one wet cow, one wet horse, and the weather."
+   }
   }
  ]
 }

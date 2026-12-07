@@ -12,7 +12,7 @@ jobs = []
 for k, (t, d) in P['sfx'].items():
     out = 'public/audio/sfx/%s.mp3' % k
     if os.path.exists(out) and k not in force: continue
-    jobs.append((k, '/v1/sound-generation?output_format=mp3_44100_128', {'text': t, 'duration_seconds': d, 'prompt_influence': 0.6}, out))
+    jobs.append((k, '/v1/sound-generation?output_format=mp3_44100_128', dict({'text': t, 'duration_seconds': d, 'prompt_influence': 0.6}, **({'loop': True, 'model_id': 'eleven_text_to_sound_v2'} if k.endswith('_loop') else {})), out))
 for k, (t, ms) in P['music'].items():
     out = 'public/audio/music/%s.mp3' % k
     if os.path.exists(out) and k not in force: continue
