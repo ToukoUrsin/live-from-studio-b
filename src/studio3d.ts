@@ -296,6 +296,16 @@ export class Studio {
     if (id === 'motor_up') p.state.up = 1;
     if (id === 'motor') { this.props.get('motor_up')!.state.up = 0; }
     const el = this.labels.get(id); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    // the sound, written out in the air above the prop like a 1930s comic; the camera gives a small kick
+    {
+      const word = act === 'motor_stop' ? 'SCRITCH' : act === 'phone' && !state.offHook ? 'CLICK' : POP[id];
+      const v = p.anchor.clone(); p.group.localToWorld(v); v.y += 0.12; v.project(this.cam);
+      const pe = document.createElement('div'); pe.className = 'pop'; pe.textContent = word;
+      pe.style.left = ((v.x + 1) / 2 * this.canvas.clientWidth).toFixed(0) + 'px'; pe.style.top = ((1 - v.y) / 2 * this.canvas.clientHeight).toFixed(0) + 'px';
+      pe.style.setProperty('--r', ((Math.random() - 0.5) * 16).toFixed(1) + 'deg');
+      this.labelRoot.appendChild(pe); setTimeout(() => pe.remove(), 1000);
+      this.kick = Math.min(0.05, this.kick + 0.025);
+    }
     document.querySelectorAll('.pad [data-prop="' + id + '"]').forEach(b => { b.classList.remove('hit'); void (b as HTMLElement).offsetWidth; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 180); });
   }
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
@@ -306,6 +316,7 @@ export class Studio {
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
+  private kick = 0; private zoom = 1;
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }
 
   private pick(e: PointerEvent): PropId | null {
@@ -349,6 +360,8 @@ export class Studio {
     this.onair.light.intensity = ease(this.onair.light.intensity, this.onair.on ? 2.5 : 0, 8);
     this.cueLamp.mat.emissiveIntensity = ease(this.cueLamp.mat.emissiveIntensity, this.cueLamp.on ? 3 : 0.02, 18);
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
+    // the camera leans in while a cue is lit and jolts a little on each sound
+    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
     // cast: the speaker steps up to the mic and leans in; the rest wait in the wash
     let slot = 0; const waiting = [...this.present].filter(w => w !== 'ANNOUNCER' && w !== this.speaker);
     for (const [who, c] of this.cast) {
@@ -386,3 +399,5 @@ export class Studio {
   }
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.canvas.removeEventListener('pointerdown', this.pd); this.canvas.removeEventListener('pointermove', this.pm); for (const el of this.labels.values()) el.remove(); this.r.dispose(); }
 }
+
+const POP: Record<PropId, string> = { bell: 'BRRRING!', phone: 'CLACK', door_slam: 'SLAM!', door_open: 'CREEAK', knock: 'KNOCK KNOCK', motor: 'VROOM', motor_up: 'VRRRRM!', gears: 'GRRIND', siren: 'WEE-OOO!', horn: 'AH-OOGA!', squeal: 'SCREEE!', punch: 'POW!', gunshot: 'BANG!', cowbell: 'CLONK?', coconuts: 'CLIP-CLOP', thunder: 'KA-BOOM!', wind: 'WHOOOSH', bird: 'TWEET!', cellophane: 'CRACKLE' };

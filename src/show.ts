@@ -31,7 +31,7 @@ export type ShowEvent =
   | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action }
   | { t: 'result'; r: CueResult }
   | { t: 'sound'; action: Action; at: number; scripted: boolean }
-  | { t: 'end'; results: CueResult[]; gags: string[]; noises: number };
+  | { t: 'end'; ep: string; results: CueResult[]; gags: string[]; noises: number };
 
 /** Every ad-lib an episode can produce: miss covers, wrong-prop covers, generic reactions, flag lines and alt lines. */
 export function gagsOf(ep: Episode): string[] {
@@ -74,6 +74,11 @@ export class Show {
   private lastPress = -99;
   private lastAct: Action | null = null;
   private skipLines = 0;
+  /** what the run loop is waiting for: only a gap before a script line may be cut into by a reaction */
+  private waiting: 'line' | 'other' = 'other';
+  /** seconds the rest of the show moved back because an actor stopped mid-line to react */
+  private shift = 0;
+  private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; words: [number, number, number, number][]; off: number } = null;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE) { this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
 
@@ -85,7 +90,7 @@ export class Show {
     return k;
   }
 
-  private async until(t: number) { while (!this.stopped && this.a.now < t) await new Promise(r => setTimeout(r, Math.min(40, Math.max(4, (t - this.a.now) * 1000 - 8)))); }
+  private async until(t: number) { while (!this.stopped && this.a.now < t + this.shift) await new Promise(r => setTimeout(r, Math.min(40, Math.max(4, (t + this.shift - this.a.now) * 1000 - 8)))); }
 
   private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string, row?: string) {
     const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at, spoken: at }; }
@@ -94,6 +99,7 @@ export class Show {
     const start = p?.at ?? at;
     this.on({ t: 'line', id, row, audio: 'line:' + id, who, text, dir, at: start, dur, words: al.w, kind });
     this.lastWho = who;
+    if (kind === 'script') this.curLine = { id, row, who, text, dir, start, dur, src: p?.src, words: al.w, off: al.t0 };
     return { start, end: start + dur, spoken: start + al.e, src: p?.src };
   }
   private gapFor(who: Who) { return this.lastWho === who ? GAP_SAME : GAP_OTHER; }
@@ -133,11 +139,33 @@ export class Show {
     this.on({ t: 'sound', action: real, at: now, scripted: false });
     // an unscripted noise: somebody on mike reacts after the current line, now and then
     const key = String(real === 'motor_stop' ? 'motor_stop' : real);
-    if (!p && now - this.lastReaction > 7 && GENERIC[key]) {
+    // each prop's reaction is heard once a show: the cast stops remarking on a noise it has already remarked on
+    if (!p && now - this.lastReaction > 7 && GENERIC[key] && !this.gags.has('G_' + key)) {
       const who: Who = this.jimHere ? 'JIM' : 'BESS';
       this.reaction = { who, id: 'G_' + key + '_' + who, text: GENERIC[key][who] };
       this.lastReaction = now;
+      this.cutIn();
     }
+  }
+
+  /** A stray noise in the middle of a long line: the actor stops at the next word, reacts, then picks the line up again. */
+  private cutIn() {
+    const c = this.curLine, r = this.reaction, a = this.a;
+    if (!c || !r || this.waiting !== 'line' || !c.src || c.who === 'ANNOUNCER') return;
+    const now = a.now, rel = now + 0.12 - c.start;
+    if (c.start + c.dur - now < 1.6 || rel < 0) return;
+    const w = c.words.find(x => x[0] >= rel && x[0] > 0.3); if (!w || c.dur - w[0] < 0.8) return;
+    const cutAt = c.start + w[0];
+    try { c.src.stop(cutAt); } catch { return; }
+    this.reaction = null;
+    const said = this.say(r.id, r.who, r.text, cutAt + 0.12, 'reaction');
+    this.gags.add('G_' + r.id.split('_').slice(1, -1).join('_'));
+    const resumeAt = said.end + 0.3, rest = c.dur - w[0];
+    const p = a.play('line:' + c.id, resumeAt, { offset: c.off + w[0], dur: rest });
+    const back = { ...c, start: resumeAt - w[0], src: p?.src };
+    this.curLine = back;
+    setTimeout(() => { if (!this.stopped) { this.on({ t: 'line', id: c.id, row: c.row, audio: 'line:' + c.id, who: c.who, text: c.text, dir: c.dir, at: back.start, dur: c.dur, words: c.words, kind: 'script' }); this.lastWho = c.who; } }, Math.max(0, (resumeAt - a.now) * 1000 - 30));
+    this.shift += resumeAt - cutAt;
   }
 
   stop() { this.stopped = true; this.a.stopAllBeds(); }
@@ -149,9 +177,10 @@ export class Show {
     const steps = this.ep.steps;
     for (let i = 0; i < steps.length && !this.stopped; i++) {
       const s = steps[i];
-      if (s.k === 'scene') { await this.until(t - 0.2); this.scene = s.id; this.on({ t: 'scene', id: s.id, title: s.title }); continue; }
+      this.waiting = s.k === 'line' || s.k === 'flagline' ? 'line' : 'other';
+      if (s.k === 'scene') { await this.until(t - 0.2); t += this.shift; this.shift = 0; this.scene = s.id; this.on({ t: 'scene', id: s.id, title: s.title }); continue; }
       if (s.k === 'music') {
-        await this.until(t - LOOKAHEAD);
+        await this.until(t - LOOKAHEAD); t += this.shift; this.shift = 0;
         if (s.stopBeds) a.stopAllBeds();
         const b = a.bufs.get('music:' + s.track);
         const mp = a.play('music:' + s.track, t, { gain: 0.55 });
@@ -167,8 +196,9 @@ export class Show {
         continue;
       }
       if (this.reaction && s.k !== 'cue') {
-        await this.until(t - LOOKAHEAD);
+        await this.until(t - LOOKAHEAD); t += this.shift; this.shift = 0;
         const r = this.reaction; this.reaction = null;
+        if (!r) { i--; continue; }
         const said = this.say(r.id, r.who, r.text, t + 0.1, 'reaction');
         this.gags.add('G_' + r.id.split('_').slice(1, -1).join('_'));
         t = said.end + GAP_OTHER;
@@ -179,8 +209,9 @@ export class Show {
         let id = s.id, text = s.text;
         if (s.k === 'line' && s.alt) for (const [f, tx] of Object.entries(s.alt)) if (this.flags.has(f)) { id = s.id + '_' + f; text = tx; this.gags.add(id); }
         if (s.k === 'flagline') this.gags.add(s.id);
-        await this.until(t - LOOKAHEAD);
-        const at = t + (this.lastWho ? 0 : 0);
+        await this.until(t - LOOKAHEAD); t += this.shift; this.shift = 0;
+        if (this.reaction) { i--; continue; } // a noise came in while waiting: the reaction goes first
+        const at = t;
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene');
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
@@ -190,13 +221,15 @@ export class Show {
     }
     if (this.stopped) return;
     await this.until(t + 0.5);
-    this.on({ t: 'end', results: this.results, gags: [...this.gags], noises: this.noises });
+    this.on({ t: 'end', ep: this.ep.id, results: this.results, gags: [...this.gags], noises: this.noises });
   }
 
   private async cue(step: Extract<Step, { k: 'cue' }>, mark: number): Promise<number> {
     const a = this.a;
     const open = mark - WIN.early, close = mark + WIN.edge;
+    this.shift = 0;
     await this.until(open - 0.25);
+    this.curLine = null;
     if (this.under) { const u = this.under; this.under = null; u.gain.gain.cancelScheduledValues(a.now); u.gain.gain.setValueAtTime(u.gain.gain.value, a.now); u.gain.gain.linearRampToValueAtTime(0, a.now + 0.5); try { u.src.stop(a.now + 0.6); } catch { /* ended */ } }
     // the cover line is scheduled now and cancelled by a press, so a miss never waits on a timer
     const missId = 'M_' + step.id;
@@ -205,10 +238,12 @@ export class Show {
     const mp = a.play('line:' + missId, missAt, { offset: al.t0, dur: al.t1 - al.t0 });
     this.on({ t: 'cue', id: step.id, label: step.label, mark, open, close, expect: step.prop });
     const r = await new Promise<{ kind: 'hit' | 'wrong' | 'miss'; at: number; act?: Action }>(resolve => {
-      this.pending = { step, mark, open, close, missSrc: mp?.src ?? null, resolve };
+      // presses are taken from a quarter second before the window opens (graded early), so a press as the cue lights is never a stray noise
+      this.pending = { step, mark, open: open - 0.25, close, missSrc: mp?.src ?? null, resolve };
       // a miss is called only from a tick that follows a short wait: after a long main-thread stall, presses queued during it are handled first
-      let last = performance.now();
-      const tick = () => { if (this.stopped) return; const w = performance.now(); const stalled = w - last > 60; last = w; if (a.now >= close + 0.02 && !stalled) resolve({ kind: 'miss', at: close }); else setTimeout(tick, stalled ? 0 : 5); };
+      // a miss is called only after one extra yield following a long stall (at most one per check), so a slow machine never hangs on a miss
+      let last = performance.now(), yielded = false;
+      const tick = () => { if (this.stopped) return; const w = performance.now(); const stalled = w - last > 60; last = w; if (a.now >= close + 0.02 && (!stalled || yielded)) resolve({ kind: 'miss', at: close }); else { yielded = stalled && a.now >= close + 0.02; setTimeout(tick, stalled ? 0 : 5); } };
       tick();
     });
     this.pending = null;

@@ -98,3 +98,29 @@ body{font-family:Georgia,'Times New Roman',serif}
 .coarse.phase-live .script{bottom:112px}
 @media (orientation:portrait) and (max-width:700px){.coarse .pad{grid-template-columns:repeat(5,1fr)}.coarse .toggles{bottom:auto;top:calc(44px + 38vh + 8px)}}
 @media (max-height:520px){.coarse .pad{gap:4px;bottom:6px}.pk{min-height:38px;font-size:10.5px}.coarse.phase-live .script{bottom:96px}}
+/* timing fuse inside the STAND BY sign (prop hints on): fills from the window opening to the mark */
+.standby{overflow:hidden}
+.standby .fuse{position:absolute;left:0;bottom:0;height:4px;background:#1a1206;opacity:.75}
+/* director's dares */
+.dares{position:absolute;right:20px;bottom:18px;max-width:280px;background:#f3e6c8ee;color:#2a1c10;border-radius:4px;padding:8px 12px;font-size:13px;line-height:1.35;box-shadow:0 4px 18px #0008;transform:rotate(-1deg);z-index:2}
+.dares b{display:block;font-family:Georgia,serif;font-size:14px;letter-spacing:.04em}
+.dares span{display:block;font-size:11px;opacity:.7;margin-bottom:4px}
+.dares p{margin:2px 0}.dares p.done{color:#2d6a2a;text-decoration:line-through}
+.hintk.dare{background:#5a2a6a;color:#f6e7ff;border-color:#9a6ab0;margin-left:4px}
+/* ad-lib book */
+.book{max-height:34vh;overflow-y:auto;text-align:left;font-size:12.5px;border-top:1px solid #0003;margin-top:8px;padding-top:6px}
+.book p{margin:3px 0}.book b{font-weight:700;margin-right:6px}
+.book span{display:inline-block;margin:1px 3px;padding:0 6px;border-radius:3px;font-size:11.5px}
+.book .got{background:#2d6a2a;color:#fff}.book .q{background:#0002;color:#0008}
+.board .bh{font-weight:700;list-style:none;margin-left:-1em}
+/* comic sound words over the props */
+.pop{position:absolute;pointer-events:none;transform:translate(-50%,-100%) rotate(var(--r,0deg));font:900 22px/1 Georgia,serif;letter-spacing:.04em;color:#fff3c8;-webkit-text-stroke:1.2px #3a1a08;text-shadow:0 3px 0 #3a1a08,0 0 14px #ffb04a99;animation:pop .95s ease-out forwards;z-index:3;white-space:nowrap}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-60%) rotate(var(--r)) scale(.4)}12%{opacity:1;transform:translate(-50%,-100%) rotate(var(--r)) scale(1.15)}30%{transform:translate(-50%,-110%) rotate(var(--r)) scale(1)}100%{opacity:0;transform:translate(-50%,-170%) rotate(var(--r)) scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop{animation-duration:.01s}}
+@media (max-height:520px){.dares{font-size:11px;max-width:220px;bottom:8px;right:8px}.pop{font-size:16px}}
+.coarse .dares{bottom:auto;top:110px}
+@media (orientation:portrait) and (max-width:700px){.dares{display:none}}
+/* small desktop windows: keep the wind machine clear of the script */
+@media (max-width:1100px) and (min-aspect-ratio:4/3){.script{width:min(400px,34vw)}}
+/* narrow screens: STAND BY sits under ON AIR instead of over the script header */
+@media (max-width:520px){.standby{right:20px;top:52px}.toggles{top:92px}}

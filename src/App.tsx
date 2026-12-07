@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine, prefetch } from './audio';
 import { Show, EPISODES, gagsOf, type Episode, type ShowEvent, type CueResult } from './show';
-import { PROPS, PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
+import { PROPS, PROP_BY_KEY, PROP_BY_ID, type Action, type PropId } from './props';
 import { Studio } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
@@ -43,13 +43,17 @@ export default function App() {
   const [radio, setRadio] = useState(() => localStorage.getItem('sb.radio') === '1');
   useEffect(() => { eng.current?.setRadio(radio); localStorage.setItem('sb.radio', radio ? '1' : '0'); }, [radio]);
   const assistRef = useRef(assist); assistRef.current = assist;
+  // the cue lights when its window opens (half a second before the mark), not when the show starts listening for it
+  const cueAt = useRef({ open: 0, mark: 0 });
+  const [dares, setDares] = useState<Dare[]>([]);
+  const [loadErr, setLoadErr] = useState('');
 
   const onEvent = useCallback((e: ShowEvent) => {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     const st = studio.current;
     if (st) {
       if (e.t === 'line') { st.setSpeaker(e.who); const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
-      else if (e.t === 'cue') { st.setCue(true); if (assistRef.current) st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); }
+      else if (e.t === 'cue') { const ms = (e.open - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (cueAt.current.mark === e.mark && show.current?.pending) { st.setCue(true); if (assistRef.current) st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); } }, Math.max(0, ms)); }
       else if (e.t === 'result') { st.setCue(false); st.hint(null); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
       else if (e.t === 'scene') st.setScene(e.id);
@@ -65,12 +69,13 @@ export default function App() {
         const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(Math.max(pos, lastLive) + 1, 0, row); return c;
       });
       setCur(e.row ?? e.id);
-    } else if (e.t === 'cue') { setCur(e.id); setStandby(true); }
+    } else if (e.t === 'cue') { cueAt.current = { open: e.open, mark: e.mark }; setCur(e.id); setStandby(true); }
     else if (e.t === 'result') {
       setStandby(false);
       setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
       const sub = e.r.grade === 'wrong' ? 'the cast covers for you' : e.r.grade === 'miss' ? 'dead air: the cast covers for you' : (e.r.dms! > 0 ? '+' : '') + e.r.dms + ' ms';
       setStamp({ txt: GRADE_TXT[e.r.grade], sub, grade: e.r.grade, n: Date.now() });
+      if (e.r.gag) setDares(ds => ds.map(d => d.gag === e.r.gag ? { ...d, done: true } : d));
     } else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
     else if (e.t === 'scene') setScene(e.title);
     else if (e.t === 'sound') { setFlash(e.action + ':' + Date.now()); }
@@ -109,11 +114,15 @@ export default function App() {
 
   function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); eng.current.setRadio(radio); bindAudio(eng.current); } return eng.current; }
   async function start(i = epi) {
+    // leave the old show's paper first, so it is never re-read as the new episode's
+    show.current?.stop(); setEnd(null); setPhase('loading'); setLoadErr('');
     const e = EPISODES[i]; setEpi(i); localStorage.setItem('sb.ep', String(i));
     const a = engine(); await a.resume();
-    setPhase('loading');
     const keys = Show.audioKeys(e); let n = 0;
-    await Promise.all(keys.map(([k, u]) => a.load(k, u).then(() => setLoad(++n / keys.length))));
+    const get = async (k: string, u: string) => { for (let tries = 0; ; tries++) { try { await a.load(k, u); return; } catch (err) { if (tries >= 2) throw err; await new Promise(r => setTimeout(r, 800 * (tries + 1))); } } };
+    try { await Promise.all(keys.map(([k, u]) => get(k, u).then(() => setLoad(++n / keys.length)))); }
+    catch { setLoadErr('Some of the show\'s sound did not arrive. Check the connection and try again.'); return; }
+    setDares(pickDares(e, seenAdlibs(e)));
     a.play('sfx:onair', a.now + 0.05, { bus: a.room });
     setRows(scriptRows(e)); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
     const s = new Show(a, ev => onRef.current(ev), e); show.current = s;
@@ -122,7 +131,7 @@ export default function App() {
     setPhase('live'); studio.current?.setOnAir(true); studio.current?.setScene(e.steps[0].id);
     s.run();
   }
-  function again(i = epi) { show.current?.stop(); start(i); }
+  function again(i = epi) { start(i); }
   async function calibrate() { const a = engine(); await a.resume(); setPhase('calib'); }
 
   const now = eng.current?.now ?? 0;
@@ -144,11 +153,12 @@ export default function App() {
         </div>
       )}
       {phase === 'calib' && eng.current && <Calib eng={eng.current} onDone={() => setPhase('title')} />}
-      {phase === 'loading' && <div className="title"><p>Warming up the tubes… {Math.round(load * 100)}%</p></div>}
+      {phase === 'loading' && <div className="title">{loadErr ? <><p>{loadErr}</p><button className="go" onClick={() => start()}>Try again</button><button className="link" onClick={() => setPhase('title')}>Back</button></> : <p>Warming up the tubes… {Math.round(load * 100)}%</p>}</div>}
       {(phase === 'live' || phase === 'end') && (
         <div className="stage">
           <div className={'onair ' + (phase === 'live' ? 'on' : 'off')}>ON AIR</div>
-          <div className={'standby ' + (standby ? 'lit' : '')}>STAND BY</div>
+          <div className={'standby ' + (standby && now >= cueAt.current.open ? 'lit' : '')}>STAND BY{assist && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
+          {phase === 'live' && dares.length > 0 && <div className="dares"><b>Director's dares</b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>
           <div className="toggles">
             <button className="tg" onClick={togglePause}>Pause (P)</button>
@@ -160,10 +170,10 @@ export default function App() {
               <div className="head">{ep.series.toUpperCase()} · {(ep.aired ?? String(ep.year)).toUpperCase()}</div>
               {rows.map(r => {
                 const live = r.at !== undefined && now >= r.at && now < r.at + (r.dur ?? 0);
-                const isNow = r.id === cur;
+                const isNow = r.id === cur && (r.kind !== 'cue' || !!r.result || now >= cueAt.current.open);
                 if (r.kind === 'scene') return <div key={r.key} className="r scene-h">{r.text}</div>;
                 if (r.kind === 'music') return <div key={r.key} className="r music">MUSIC</div>;
-                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '')}>{r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
+                if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '')}>{r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{!r.result && dares.filter(d => d.cue === r.id && !d.done).map(d => <kbd key={d.gag} className="hintk dare" title={"Director's dare: " + d.text}>{PROP_BY_ID.get(d.prop)?.key.toUpperCase()}?</kbd>)}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
                 return (
                   <div key={r.key} className={'r line ' + r.kind + (r.cut ? ' cut' : '') + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
                     <span className="who">{r.who}:</span>{r.dir && <span className="dir"> ({r.dir})</span>} {live && r.words ? words(r.text, r.words, now - r.at!) : r.text}
@@ -174,7 +184,7 @@ export default function App() {
           </div>
           {paused && <div className="paused" onClick={togglePause}><b>PAUSED</b><span>Press P or Esc, or tap, to go back on the air</span></div>}
           {stamp && <div key={stamp.n} className={'stamp g-' + stamp.grade}><b>{stamp.txt}</b><span>{stamp.sub}</span></div>}
-          {phase === 'end' && end && <EndCard key={ep.id + end.results.length + end.gags.join()} end={end} ep={ep} next={epi + 1 < EPISODES.length ? epi + 1 : null} onAgain={again} />}
+          {phase === 'end' && end && <EndCard key={end.ep + end.results.length + end.gags.join()} end={end} ep={EPISODES.find(x => x.id === end.ep) ?? ep} dares={dares} next={epi + 1 < EPISODES.length ? epi + 1 : null} onAgain={again} />}
         </div>
       )}
     </div>
@@ -210,7 +220,7 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
       const near = c.slice(2).reduce((b, t) => Math.abs(t - pt) < Math.abs(b - pt) ? t : b, Infinity);
       if (Math.abs(near - pt) < 0.3) setTaps(ts => [...ts, (pt - near) * 1000]);
     };
-    const kd = (e: KeyboardEvent) => { if (!e.repeat) tap(e.timeStamp); };
+    const kd = (e: KeyboardEvent) => { if (e.repeat) return; if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); tap(e.timeStamp); };
     const pd = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('button')) tap(e.timeStamp); };
     window.addEventListener('keydown', kd); window.addEventListener('pointerdown', pd);
     return () => { clearInterval(iv); window.removeEventListener('keydown', kd); window.removeEventListener('pointerdown', pd); };
@@ -222,7 +232,7 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
   return (
     <div className="title calib">
       <h2>Calibrate</h2>
-      <p>Tap any key, or the screen, on each high click. {N - 2} clicks.</p>
+      <p>Two low count-in clicks, then tap any key, or the screen, on each of the {N - 2} high clicks.</p>
       <div className="dots">{Array.from({ length: N }, (_, i) => <span key={i} className={(i < 2 ? 'lead ' : '') + (i < n ? 'on' : '')} />)}</div>
       {done && (ok
         ? <><p>Your presses land <b>{med > 0 ? '+' : ''}{med} ms</b> from the clicks ({taps.length} taps).</p><button className="go" onClick={() => save(med)}>Use {med > 0 ? '+' : ''}{med} ms</button></>
@@ -234,7 +244,26 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
 }
 
 const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' + ep.id;
-function seenAdlibs(ep: Episode): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]')); } catch { return new Set(); } }
+function seenAdlibs(ep: Episode): Set<string> { const ok = new Set(gagsOf(ep)); try { return new Set((JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]') as string[]).filter(g => ok.has(g))); } catch { return new Set(); } }
+
+/** Director's dares: three wrong props to try tonight, story-changing covers not yet heard first. */
+type Dare = { gag: string; cue: string; prop: PropId; text: string; done?: boolean };
+function pickDares(ep: Episode, seen: Set<string>): Dare[] {
+  const all: (Dare & { w: number })[] = [];
+  for (const s of ep.steps) if (s.k === 'cue') for (const [p, said] of Object.entries(s.wrong ?? {})) {
+    const gag = 'W_' + s.id + '_' + p;
+    all.push({ gag, cue: s.id, prop: p as PropId, text: (PROP_BY_ID.get(p as PropId)?.tag ?? p) + ' on ' + s.label, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
+  }
+  all.sort((a, b) => b.w - a.w);
+  const out: Dare[] = []; const cues = new Set<string>();
+  for (const d of all) { if (cues.has(d.cue)) continue; cues.add(d.cue); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text }); if (out.length === 3) break; }
+  return out;
+}
+function bestShows(ep: Episode, score?: number): { score: number; me: boolean }[] {
+  const k = 'sb.best.' + ep.id; let b: number[] = []; try { b = JSON.parse(localStorage.getItem(k) || '[]'); } catch { /* none */ }
+  if (score !== undefined) { b = [...b, score].sort((x, y) => y - x).slice(0, 5); localStorage.setItem(k, JSON.stringify(b)); }
+  let marked = false; return b.map(s => { const me = !marked && s === score; if (me) marked = true; return { score: s, me }; });
+}
 
 export function showScore(R: CueResult[]) { return R.reduce((s, r) => s + (r.grade === 'perfect' ? 100 : r.grade === 'good' ? 60 : r.grade === 'early' || r.grade === 'late' ? 25 : 0), 0); }
 const HEADS: Record<string, Record<'flawless' | 'cow' | 'horse' | 'storm', [string, string]>> = {
@@ -271,11 +300,14 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   return { head, deck, perfect, good, miss, wrong, off };
 }
 
-function EndCard({ end, ep, next, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; ep: Episode; next: number | null; onAgain: (i?: number) => void }) {
+function EndCard({ end, ep, dares, next, onAgain }: { end: Extract<ShowEvent, { t: 'end' }>; ep: Episode; dares: Dare[]; next: number | null; onAgain: (i?: number) => void }) {
   const ALL_GAGS = gagsOf(ep);
   const [all] = useState(() => { const s = seenAdlibs(ep); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(adlibKey(ep), JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
   const v = review(end, ep);
   const score = showScore(end.results);
+  const [mine] = useState(() => bestShows(ep, score));
+  const [book, setBook] = useState(false);
+  const daresDone = dares.filter(d => end.gags.includes(d.gag)).length;
   const [board, setBoard] = useState<{ name: string; score: number; me: boolean }[] | null>(null);
   useEffect(() => {
     const acc = end.results.length ? (v.perfect + v.good) / end.results.length : 0;
@@ -294,11 +326,31 @@ function EndCard({ end, ep, next, onAgain }: { end: Extract<ShowEvent, { t: 'end
         <p><b>{v.miss}</b> missed · <b>{v.wrong}</b> wrong prop{v.wrong === 1 ? '' : 's'} · <b>{end.noises}</b> stray noise{end.noises === 1 ? '' : 's'}</p>
         {timed.length > 0 && <p>Mean {mean} ms off the mark</p>}
         <p className="score">Show score <b>{score}</b> of {end.results.length * 100}</p>
+        {dares.length > 0 && <p>Director's dares: <b>{daresDone}</b> of {dares.length}</p>}
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found in “{ep.title}”, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
       </div>
-      {board && board.length > 0 && <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>}
+      {board && board.length > 0 ? <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>
+        : mine.length > 1 && <ol className="board"><li className="bh">Your best shows</li>{mine.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>Show {i + 1} <span>{b.score}</span></li>)}</ol>}
+      {book && <AdlibBook ep={ep} />}
       <p className="hint">{all.total < ALL_GAGS.length ? 'Miss a cue, or reach for the wrong prop, and the cast covers in a new way. Some covers change the rest of the story.' : 'You have heard every ad-lib in the show.'}</p>
-      <div className="endbtns"><button className={next !== null ? 'link' : 'go'} onClick={() => onAgain()}>Do it again</button>{next !== null && <button className="go" onClick={() => onAgain(next)}>Next week's show: Episode {next + 1}</button>}</div>
+      <div className="endbtns"><button className="link" onClick={() => setBook(b => !b)}>{book ? 'Close the ad-lib book' : 'Ad-lib book'}</button><button className={next !== null ? 'link' : 'go'} onClick={() => onAgain()}>Do it again</button>{next !== null && <button className="go" onClick={() => onAgain(next)}>Next week's show: Episode {next + 1}</button>}</div>
+    </div>
+  );
+}
+
+/** Every cue and the covers found for it so far; unfound ones are a question mark. */
+function AdlibBook({ ep }: { ep: Episode }) {
+  const seen = seenAdlibs(ep);
+  const cues = ep.steps.filter(s => s.k === 'cue') as Extract<Episode['steps'][number], { k: 'cue' }>[];
+  const story = gagsOf(ep).filter(g => !g.startsWith('M_') && !g.startsWith('W_') && !g.startsWith('G_'));
+  const stray = gagsOf(ep).filter(g => g.startsWith('G_'));
+  return (
+    <div className="book">
+      {cues.map(s => (
+        <p key={s.id}><b>{s.label}</b> {[['M_' + s.id, 'missed'], ...Object.keys(s.wrong ?? {}).map(p => ['W_' + s.id + '_' + p, PROP_BY_ID.get(p as PropId)?.tag ?? p])].map(([g, name]) => <span key={g} className={seen.has(g) ? 'got' : 'q'}>{seen.has(g) ? name : '?'}</span>)}</p>
+      ))}
+      <p><b>Story lines that only play after a wrong prop</b> {story.filter(g => seen.has(g)).length} of {story.length}</p>
+      <p><b>Reactions to stray noises</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
     </div>
   );
 }

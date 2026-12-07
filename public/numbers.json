@@ -1,0 +1,306 @@
+{
+ "episodes": [
+  {
+   "id": "ep1",
+   "title": "At the Pine Cone Station",
+   "aired": "May 29, 1936",
+   "series": "Uncle Sam's Forest Rangers",
+   "year": 1936,
+   "source": "https://archive.org/details/CAT11087275201",
+   "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
+   "cues": 24,
+   "script_lines": 66,
+   "script_words": 810,
+   "adlibs_total": 63,
+   "adlibs_by_kind": {
+    "miss_covers": 24,
+    "wrong_prop_covers": 15,
+    "stray_noise_reactions": 20,
+    "story_branches": 4
+   },
+   "branch_flags": [
+    "cow",
+    "horse",
+    "storm"
+   ],
+   "props_cued": [
+    "bell",
+    "door_open",
+    "door_slam",
+    "gears",
+    "gunshot",
+    "horn",
+    "knock",
+    "motor",
+    "motor_up",
+    "phone",
+    "punch",
+    "siren",
+    "squeal"
+   ],
+   "cast": [
+    "ANNOUNCER",
+    "BESS",
+    "JERRY",
+    "JIM",
+    "MARY",
+    "SHERIFF",
+    "THIEF"
+   ]
+  },
+  {
+   "id": "ep2",
+   "title": "The Lost Mine",
+   "aired": "June 5, 1936",
+   "series": "Uncle Sam's Forest Rangers",
+   "year": 1936,
+   "source": "https://archive.org/details/CAT11087275202",
+   "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday June 5, 1936 (episode no. 202; cover sheet in the archive.org scan)",
+   "cues": 12,
+   "script_lines": 71,
+   "script_words": 817,
+   "adlibs_total": 51,
+   "adlibs_by_kind": {
+    "miss_covers": 12,
+    "wrong_prop_covers": 14,
+    "stray_noise_reactions": 20,
+    "story_branches": 5
+   },
+   "branch_flags": [
+    "cow",
+    "horse",
+    "storm"
+   ],
+   "props_cued": [
+    "coconuts",
+    "door_open",
+    "door_slam",
+    "knock",
+    "motor",
+    "motor_up",
+    "squeal"
+   ],
+   "cast": [
+    "ANNOUNCER",
+    "BESS",
+    "JERRY",
+    "JIM",
+    "KYGER",
+    "TOM"
+   ]
+  }
+ ],
+ "episode": {
+  "id": "ep1",
+  "title": "At the Pine Cone Station",
+  "aired": "May 29, 1936",
+  "series": "Uncle Sam's Forest Rangers",
+  "year": 1936,
+  "source": "https://archive.org/details/CAT11087275201",
+  "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
+  "cues": 24,
+  "script_lines": 66,
+  "script_words": 810,
+  "adlibs_total": 63,
+  "adlibs_by_kind": {
+   "miss_covers": 24,
+   "wrong_prop_covers": 15,
+   "stray_noise_reactions": 20,
+   "story_branches": 4
+  },
+  "branch_flags": [
+   "cow",
+   "horse",
+   "storm"
+  ],
+  "props_cued": [
+   "bell",
+   "door_open",
+   "door_slam",
+   "gears",
+   "gunshot",
+   "horn",
+   "knock",
+   "motor",
+   "motor_up",
+   "phone",
+   "punch",
+   "siren",
+   "squeal"
+  ],
+  "cast": [
+   "ANNOUNCER",
+   "BESS",
+   "JERRY",
+   "JIM",
+   "MARY",
+   "SHERIFF",
+   "THIEF"
+  ]
+ },
+ "n_episodes": 2,
+ "cues": 36,
+ "script_lines": 137,
+ "script_words": 1627,
+ "adlibs_total": 94,
+ "adlibs_note": "distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more",
+ "props": 19,
+ "props_never_cued": [
+  "bird",
+  "cellophane",
+  "cowbell",
+  "thunder",
+  "wind"
+ ],
+ "decoy_props": 5,
+ "decoy_props_ep1": 6,
+ "timing_windows_ms": {
+  "perfect": 60,
+  "good": 150,
+  "counts_late": 350,
+  "counts_early": 500
+ },
+ "audio_files": {
+  "voice_lines": 251,
+  "sound_effects": 27,
+  "music": 3,
+  "voices_designed": 10
+ },
+ "elevenlabs": {
+  "voices": "Voice Design (text-to-voice), 10 voices",
+  "lines": "Text to Speech with timestamps, eleven_multilingual_v2",
+  "sfx": "Sound Effects",
+  "music": "Music"
+ },
+ "cue_timing_with_without_timestamps": {
+  "what": "where the game puts each cue mark: 120 ms after the speech of the line before it ends",
+  "with": "ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines",
+  "without": "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
+  "truth": "end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files",
+  "n_lines": 251,
+  "mean_err_with_ms": 33.9,
+  "median_err_with_ms": 26.5,
+  "mean_err_without_ms": 496.1,
+  "median_err_without_ms": 345.9,
+  "mean_diff_ms": 462.2,
+  "ci95_ms": [
+   382.5,
+   561.6
+  ],
+  "resamples": 10000,
+  "share_without_beyond_perfect_window": 0.869,
+  "share_with_beyond_perfect_window": 0.155,
+  "silence_baseline": {
+   "what": "end of speech read off the audio file: last 10 ms frame within a threshold of the line peak, plus one constant offset fitted on the other lines (leave-one-out); the threshold is the best of 20 to 50 dB, chosen on these same lines, which favours this baseline",
+   "threshold_db": 40,
+   "mean_err_ms_by_threshold": {
+    "20": 115.0,
+    "25": 103.5,
+    "30": 94.1,
+    "35": 71.8,
+    "40": 61.9,
+    "45": 71.4,
+    "50": 122.7
+   },
+   "mean_err_ms": 61.9,
+   "median_err_ms": 30.8,
+   "mean_diff_vs_timestamps_ms": 28.1,
+   "ci95_ms": [
+    17.2,
+    40.0
+   ],
+   "share_beyond_perfect_window": 0.279
+  }
+ },
+ "dead_air": null,
+ "harness_runs": {
+  "ep1-human": {
+   "episode": "ep1",
+   "cues": 24,
+   "perfect": 13,
+   "good": 11,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 334,
+   "errors": 0
+  },
+  "ep1-miss": {
+   "episode": "ep1",
+   "cues": 24,
+   "perfect": 0,
+   "good": 0,
+   "miss": 24,
+   "wrong": 0,
+   "adlibs_heard": 24,
+   "seconds": 409,
+   "errors": 0
+  },
+  "ep1-perfect": {
+   "episode": "ep1",
+   "cues": 24,
+   "perfect": 24,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 331,
+   "errors": 0
+  },
+  "ep1-wrong": {
+   "episode": "ep1",
+   "cues": 24,
+   "perfect": 0,
+   "good": 0,
+   "miss": 0,
+   "wrong": 24,
+   "adlibs_heard": 26,
+   "seconds": 418,
+   "errors": 0
+  },
+  "ep2-human": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 6,
+   "good": 6,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 342,
+   "errors": 0
+  },
+  "ep2-miss": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 0,
+   "good": 0,
+   "miss": 12,
+   "wrong": 0,
+   "adlibs_heard": 12,
+   "seconds": 376,
+   "errors": 0
+  },
+  "ep2-perfect": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 12,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 341,
+   "errors": 0
+  },
+  "ep2-wrong": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 0,
+   "good": 0,
+   "miss": 0,
+   "wrong": 12,
+   "adlibs_heard": 15,
+   "seconds": 387,
+   "errors": 0
+  }
+ }
+}

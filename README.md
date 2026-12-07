@@ -20,11 +20,11 @@ The cast reads the script line by line. Each time it says SOUND, you fire the pr
 - Miss it and the actor covers on air ("Was that the telephone? I could have sworn I heard it ring.").
 - Grab the wrong prop and the cast explains it. Some covers change the rest of the story: let a cow bell ring for a slammed door and the cow keeps turning up, to the last line.
 
-Episode 1 has 63 ad-libs: 24 covers for missed cues, 15 for wrong props, 20 reactions to stray noises and 4 lines that only play after a branch. Episode 2 has 51: 12, 14, 20 and 5. Each episode keeps its own count and its own leaderboard. The end of the show prints the next day's review.
+Episode 1 has 63 ad-libs: 24 covers for missed cues, 15 for wrong props, 20 reactions to stray noises and 4 lines that only play after a branch. Episode 2 has 51: 12, 14, 20 and 5. Each episode keeps its own count of ad-libs found. On OpenGame each episode has its own leaderboard; elsewhere the paper lists your own best shows. The end of the show prints the next day's review.
 
 ## Controls
 
-Keys 1 to 0 and Q, W, E, A, S, D, F, G, H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms late or 500 ms early still counts. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
+Keys 1 to 0 and Q, W, E, A, S, D, F, G, H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms late or 500 ms early still counts. The SOUND line and the STAND BY sign light when the window opens, half a second before the mark; with prop hints on, a fuse in the sign fills up to the mark. Turn hints off to play by ear. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
 
 ## How ElevenLabs makes it work
 
@@ -36,14 +36,18 @@ All the sound is from ElevenLabs:
 
 Two features carry the game:
 
-1. **Character timestamps place every cue.** The mark for a cue is a beat (120 ms) after the line before it ends, so the game has to know where each line's speech ends. The timestamps put that end 33.9 ms (mean) from where the speech actually ends. Without timestamps, the best guess from the text alone (each voice's own speaking rate, fitted on its other lines, and given the true start of speech) is 496.1 ms off. Paired difference 462.2 ms, 95% bootstrap CI [382.5, 561.6], over 251 lines. Without timestamps, 87% of marks would land outside the 60 ms window, against 16% with them. The end of speech was measured by ElevenLabs Scribe speech to text on the same files.
+1. **Character timestamps place every cue.** The mark for a cue is a beat (120 ms) after the line before it ends, so the game has to know where each line's speech ends. The timestamps put that end 33.9 ms (mean) from where the speech actually ends. The strongest baseline without them reads the end off the audio file itself (the last 10 ms frame within 40 dB of the line's peak, the best of seven thresholds chosen on these same lines, plus a fitted constant): 61.9 ms off. Paired difference 28.1 ms, 95% bootstrap CI [17.2, 40.0], over 251 lines; 16% of marks land outside the 60 ms window with timestamps, against 28% from the waveform. Guessing from text length instead (each voice's own speaking rate, given the true start of speech) is 496.1 ms off. The end of speech was measured by ElevenLabs Scribe speech to text on the same files. The same timestamps light the script word by word as the cast speaks, and pick the word where an actor stops to react to a stray noise.
 2. **Pre-rendered covers leave no dead air.** Every cover line is generated ahead, scheduled on the audio clock when the cue opens, and cancelled if you hit it. Over 30 real cues, dead air after a miss is 8.7 ms (mean), against 272.8 ms for generating the same line live with ElevenLabs' fastest streaming model (paired difference 264.2 ms, 95% bootstrap CI [205.1, 351.4]). The live figure is a lower bound: time to first byte plus leading silence, with no browser decode.
 
-All numbers are in [numbers.json](numbers.json), written by `tools/numbers.py`.
+All numbers are in [numbers.json](numbers.json) (also served with the game at `/numbers.json`), written by `tools/numbers.py`.
+
+## Director's dares and the ad-lib book
+
+Every show, the director pins three dares to the table, each a wrong prop on a given cue (for example, the cow bell on DOOR SLAMS OFF MIKE). Covers you have not heard yet come first, story-changing ones before the rest. With hints on, the dared key shows on its SOUND line in purple. The paper counts the dares you pulled off, and its ad-lib book lists every cue with the covers you have found and a question mark for each one still hidden. A stray noise in the middle of a long line makes the actor stop at the next word, react, and pick the line up again.
 
 ## Tested
 
-A headless browser plays each whole show in four ways (`tools/play.mjs`, `EP=2` for Episode 2): every cue on the mark, every cue missed, every cue with the wrong prop, and a jittery human. Last runs, Episode 1: on the mark 24/24, missed 24/24 with 24 ad-libs heard, wrong prop 24/24. Episode 2: on the mark 12/12, missed 12/12 with 12 ad-libs heard, wrong prop 12/12. No console errors in any run. No human players have been measured.
+A headless browser plays each whole show in four ways (`tools/play.mjs`, `EP=2` for Episode 2): every cue on the mark, every cue missed, every cue with the wrong prop, and a jittery human. Last runs, Episode 1: on the mark 24/24, missed 24/24 with 24 ad-libs heard, wrong prop 24/24. Episode 2: on the mark 12/12, missed 12/12 with 12 ad-libs heard, wrong prop 12/12. Probes: with the main thread blocked 150 ms in every 170 ms, every missed cue is still called and covered (no hang); presses 600 ms before the mark grade as early, never as stray noises; a stray noise every 9 s makes the actor stop mid-line and pick it up again. No console errors in any run. No human players have been measured.
 
 ## Build
 

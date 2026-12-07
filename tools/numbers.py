@@ -37,7 +37,8 @@ def speech_bounds(mp3):
     for i in range(0, len(a) - F, F):
         s = sum(x * x for x in a[i:i + F]) / F; db.append(10 * math.log10(s + 1e-9))
     pk = max(db); on = [i for i, v in enumerate(db) if v > pk - 35]
-    return on[0] * 0.01, (on[-1] + 1) * 0.01, len(a) / 16000
+    ends = {th: ([i for i, v in enumerate(db) if v > pk - th][-1] + 1) * 0.01 for th in (20, 25, 30, 35, 40, 45, 50)}
+    return on[0] * 0.01, (on[-1] + 1) * 0.01, len(a) / 16000, ends
 STT = json.load(open('script/stt_scribe.json'))  # ElevenLabs Scribe word times, an independent ear
 rows = []
 for f in sorted(glob.glob('script/align/*.json')):
@@ -55,6 +56,24 @@ for r in rows:
     rate = loo(r, lambda o: sum(x['true_end'] - x['true_start'] for x in o) / sum(x['n'] for x in o), True)
     r['pred_without'] = r['true_start'] + rate * r['n']
     r['err_with'] = abs(r['pred_with'] - r['true_end']) * 1000; r['err_without'] = abs(r['pred_without'] - r['true_end']) * 1000
+# the strongest no-timestamp baseline: read the end of speech off the waveform (trailing silence), plus one constant offset fitted leave-one-out
+for r in rows:
+    r['sil_ends'] = speech_bounds('public/audio/lines/%s.mp3' % r['id'])[3]
+def sil_err(th):
+    e = []
+    for r in rows:
+        b = loo(r, lambda o: sum(x['true_end'] - x['sil_ends'][th] for x in o) / len(o))
+        e.append(abs(r['sil_ends'][th] + b - r['true_end']) * 1000)
+    return e
+SIL = {th: sil_err(th) for th in (20, 25, 30, 35, 40, 45, 50)}
+best_th = min(SIL, key=lambda th: st.mean(SIL[th]))  # chosen on the same lines: this favours the baseline
+for r, e in zip(rows, SIL[best_th]): r['err_silence'] = e
+def boot(d, seed=7):
+    random.seed(seed); B = []
+    for _ in range(10000):
+        s = [random.choice(d) for _ in d]; B.append(sum(s) / len(s))
+    B.sort(); return [round(B[249], 1), round(B[9749], 1)]
+d_sil = [r['err_silence'] - r['err_with'] for r in rows]
 random.seed(7); d = [r['err_without'] - r['err_with'] for r in rows]; B = []
 for _ in range(10000):
     s = [random.choice(d) for _ in d]; B.append(sum(s) / len(s))
@@ -67,7 +86,12 @@ ts = {'what': 'where the game puts each cue mark: 120 ms after the speech of the
       'mean_err_without_ms': round(st.mean(r['err_without'] for r in rows), 1), 'median_err_without_ms': round(st.median(r['err_without'] for r in rows), 1),
       'mean_diff_ms': round(sum(d) / len(d), 1), 'ci95_ms': [round(B[249], 1), round(B[9749], 1)], 'resamples': 10000,
       'share_without_beyond_perfect_window': round(sum(1 for r in rows if r['err_without'] > 60) / len(rows), 3),
-      'share_with_beyond_perfect_window': round(sum(1 for r in rows if r['err_with'] > 60) / len(rows), 3)}
+      'share_with_beyond_perfect_window': round(sum(1 for r in rows if r['err_with'] > 60) / len(rows), 3),
+      'silence_baseline': {'what': 'end of speech read off the audio file: last 10 ms frame within a threshold of the line peak, plus one constant offset fitted on the other lines (leave-one-out); the threshold is the best of 20 to 50 dB, chosen on these same lines, which favours this baseline',
+                           'threshold_db': best_th, 'mean_err_ms_by_threshold': {str(k): round(st.mean(v), 1) for k, v in SIL.items()},
+                           'mean_err_ms': round(st.mean(r['err_silence'] for r in rows), 1), 'median_err_ms': round(st.median(r['err_silence'] for r in rows), 1),
+                           'mean_diff_vs_timestamps_ms': round(sum(d_sil) / len(d_sil), 1), 'ci95_ms': boot(d_sil),
+                           'share_beyond_perfect_window': round(sum(1 for r in rows if r['err_silence'] > 60) / len(rows), 3)}}
 bl = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else None
 runs = {}
 for f in sorted(glob.glob('test-out/*/summary.json')):
@@ -88,5 +112,6 @@ N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'harness_runs': runs}
 if len(sys.argv) > 2 and os.path.exists(sys.argv[2]): N['film'] = json.load(open(sys.argv[2]))
 json.dump(N, open('numbers.json', 'w'), indent=1)
+json.dump(N, open('public/numbers.json', 'w'), indent=1)  # served with the game at /numbers.json
 json.dump(rows, open('test-out/timestamps_rows.json', 'w'), indent=1) if os.path.isdir('test-out') else None
 print(json.dumps({'ts': ts, 'adlibs': N['adlibs_total'], 'runs': runs}, indent=1))
