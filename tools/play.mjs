@@ -16,7 +16,7 @@ await page.goto('http://127.0.0.1:' + port + '/index.html?test=1&norender=1' + (
 await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/0-title.png' });
 await page.click('button.go');
 try { await page.waitForFunction(() => window.__sb, null, { timeout: 60000 }); } catch (e) { await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/err.png' }); console.log(JSON.stringify({ mode, stuck: true, errors, body: (await page.textContent('body')).slice(0, 100), dbg: await page.evaluate(() => ({ s: location.search, has: typeof window.__sb, scripts: [...document.scripts].map(s => s.src) })) })); process.exit(1); }
-const dbg = []; const presses = []; const jit = new Map(); const shots = [20, 60, 120, 200]; let si = 0; let done = false; let seen = new Set(); let k = 0;
+const dbg = []; const presses = []; const jit = new Map(); const shots = [20, 60, 120, 200]; let si = 0; let done = false; let seen = new Set(); let k = 0; let prevP = false; let justDone = 0;
 const human = () => { const u = Math.random(); return (u < 0.5 ? 1 : -1) * Math.pow(Math.random(), 1.5) * 0.12 + 0.03; };
 while (!done) {
   const st = await page.evaluate(() => { const s = window.__sb; const p = s.show.pending; const ended = s.log.some(e => e.t === 'end'); return { now: s.eng.pressTime(performance.now()) + s.eng.offsetMs / 1000, p: p ? { id: p.step.id, mark: p.mark, prop: p.step.prop } : null, ended }; });
@@ -25,12 +25,14 @@ while (!done) {
   if (process.env.MAXT && (Date.now() - t0) / 1000 > +process.env.MAXT) { console.log(JSON.stringify(dbg.filter((d, i) => i % 10 === 0).slice(-30))); console.log(JSON.stringify(await page.evaluate(() => window.__sb.log.filter(e => e.t !== 'line').map(e => e.t + ':' + (e.id || e.action || (e.r && e.r.id + e.r.grade) || '') + '@' + (e.at ?? e.mark ?? 0).toFixed?.(3))))); console.log(JSON.stringify(presses)); process.exit(0); }
   if (st.p && !seen.has(st.p.id)) {
     if (!jit.has(st.p.id)) jit.set(st.p.id, human());
-    const target = mode === 'human' ? st.p.mark + jit.get(st.p.id) : st.p.mark;
+    const target = (mode === 'human' ? st.p.mark + jit.get(st.p.id) : st.p.mark) + (+process.env.OFF || 0);
     if (mode === 'miss') seen.add(st.p.id);
-    else if (st.now >= target - 0.006) { seen.add(st.p.id); presses.push([st.p.id, st.now.toFixed(3), ((Date.now() - t0) / 1000).toFixed(2)]); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); }
+    else if (st.now >= target - 0.006) { seen.add(st.p.id); presses.push([st.p.id, st.now.toFixed(3), ((Date.now() - t0) / 1000).toFixed(2)]); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); if (process.env.DOUBLE) { await page.waitForTimeout(30); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); } }
   }
   const el = (Date.now() - t0) / 1000;
-  if (si < shots.length && el > shots[si]) { await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/' + (si + 1) + '-t' + shots[si] + '.png' }); si++; }
+  // screenshots only just after a cue resolves, so a slow software-GL render never covers a cue window
+  if (prevP && !st.p) justDone = Date.now(); prevP = !!st.p;
+  if (si < shots.length && el > shots[si] && !st.p && Date.now() - justDone < 1500) { await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/' + (si + 1) + '-t' + shots[si] + '.png' }); si++; }
   if (el > 900) { errors.push('timeout'); break; }
   await page.waitForTimeout(st.p ? 4 : 30);
 }

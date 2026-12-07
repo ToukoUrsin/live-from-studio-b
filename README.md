@@ -24,7 +24,7 @@ Episode 1 has 63 ad-libs: 24 covers for missed cues, 15 for wrong props, 20 reac
 
 ## Controls
 
-Keys 1-0 and Q-H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms away still counts. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
+Keys 1 to 0 and Q, W, E, A, S, D, F, G, H fire the 19 props on the foley table, or click them. On a touch screen, a pad of all 19 props sits under the studio. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms late or 500 ms early still counts. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P, Esc or the Pause button pauses the show; R switches between the studio and a 1936 radio at home.
 
 ## How ElevenLabs makes it work
 

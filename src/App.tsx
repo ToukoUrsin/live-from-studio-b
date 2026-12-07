@@ -130,7 +130,7 @@ export default function App() {
     <div className={'app phase-' + phase + (coarse ? ' coarse' : '')}>
       <canvas className="gl" ref={canvas} />
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
-      {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
+      {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
       {phase === 'title' && (
         <div className="title">
           <div className="onair off">ON AIR</div>

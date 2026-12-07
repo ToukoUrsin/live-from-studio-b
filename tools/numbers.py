@@ -80,7 +80,7 @@ sfx = len(glob.glob('public/audio/sfx/*.mp3')); music = len(glob.glob('public/au
 N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'cues': sum(e['cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': len(set().union(*[gag_ids(e) for e in EPS])), 'adlibs_note': 'distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more',
      'props': len(PROPS), 'props_never_cued': sorted(set(PROPS) - cued_any), 'decoy_props': len(set(PROPS) - cued_any), 'decoy_props_ep1': len(set(PROPS) - set(E[0]['props_cued'])),
-     'timing_windows_ms': {'perfect': 60, 'good': 150, 'counts': 350},
+     'timing_windows_ms': {'perfect': 60, 'good': 150, 'counts_late': 350, 'counts_early': 500},
      'audio_files': {'voice_lines': vo, 'sound_effects': sfx, 'music': music, 'voices_designed': len(json.load(open('script/voices.json')))},
      'elevenlabs': {'voices': 'Voice Design (text-to-voice), %d voices' % len(json.load(open('script/voices.json'))), 'lines': 'Text to Speech with timestamps, eleven_multilingual_v2', 'sfx': 'Sound Effects', 'music': 'Music'},
      'cue_timing_with_without_timestamps': ts,

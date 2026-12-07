@@ -19,7 +19,8 @@ export const EPISODE = EPISODES[0];
 const GENERIC = GEN as Record<string, Record<string, string>>;
 const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; e: number; w: [number, number, number, number][] }>;
 
-export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35 };
+// early: a press this far before the mark still counts (as early), so a press as the line ends is never a miss
+export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35, early: 0.5 };
 export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'miss' | 'wrong';
 export interface CueResult { id: string; label: string; expect: Action; got?: Action; grade: Grade; dms?: number; gag?: string }
 export type ShowEvent =
@@ -70,6 +71,8 @@ export class Show {
   private reaction: null | { who: Who; id: string; text: string } = null;
   private lastReaction = -99;
   private lastWho: Who | null = null;
+  private lastPress = -99;
+  private lastAct: Action | null = null;
   private skipLines = 0;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE) { this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
@@ -116,6 +119,9 @@ export class Show {
     if (this.stopped) return;
     const pt = this.a.pressTime(evStamp);
     const now = this.a.now;
+    // a doubled input (key bounce, or key and click on the same prop together) counts once
+    if (act === this.lastAct && pt - this.lastPress < 0.25) return;
+    this.lastPress = pt; this.lastAct = act;
     const real = this.perform(act, now);
     const p = this.pending;
     if (p && pt >= p.open && pt <= p.close + 0.02) {
@@ -189,7 +195,7 @@ export class Show {
 
   private async cue(step: Extract<Step, { k: 'cue' }>, mark: number): Promise<number> {
     const a = this.a;
-    const open = mark - WIN.edge, close = mark + WIN.edge;
+    const open = mark - WIN.early, close = mark + WIN.edge;
     await this.until(open - 0.25);
     if (this.under) { const u = this.under; this.under = null; u.gain.gain.cancelScheduledValues(a.now); u.gain.gain.setValueAtTime(u.gain.gain.value, a.now); u.gain.gain.linearRampToValueAtTime(0, a.now + 0.5); try { u.src.stop(a.now + 0.6); } catch { /* ended */ } }
     // the cover line is scheduled now and cancelled by a press, so a miss never waits on a timer
@@ -200,7 +206,9 @@ export class Show {
     this.on({ t: 'cue', id: step.id, label: step.label, mark, open, close, expect: step.prop });
     const r = await new Promise<{ kind: 'hit' | 'wrong' | 'miss'; at: number; act?: Action }>(resolve => {
       this.pending = { step, mark, open, close, missSrc: mp?.src ?? null, resolve };
-      const tick = () => { if (this.stopped) return; if (a.now >= close + 0.02) resolve({ kind: 'miss', at: close }); else setTimeout(tick, 5); };
+      // a miss is called only from a tick that follows a short wait: after a long main-thread stall, presses queued during it are handled first
+      let last = performance.now();
+      const tick = () => { if (this.stopped) return; const w = performance.now(); const stalled = w - last > 60; last = w; if (a.now >= close + 0.02 && !stalled) resolve({ kind: 'miss', at: close }); else setTimeout(tick, stalled ? 0 : 5); };
       tick();
     });
     this.pending = null;
@@ -229,8 +237,10 @@ export class Show {
     const sp = step.wrong?.[act];
     let id: string, who: Who, text: string;
     if (sp) { id = 'W_' + step.id + '_' + act; who = sp.who; text = sp.text; if (sp.flag) this.flags.add(sp.flag); this.skipLines = sp.skip ?? 0; }
+    else if (this.gags.has('G_' + act) && !this.gags.has(missId)) { id = missId; who = step.miss.who; text = step.miss.text; this.skipLines = step.miss.skip ?? 0; }
     else { who = this.jimHere ? 'JIM' : 'BESS'; const key = act; id = 'G_' + key + '_' + who; text = GENERIC[key]?.[who] ?? ''; }
-    const gag = sp ? id : 'G_' + act;
+    // the generic reaction to a prop is heard once a show; after that the actor covers the cue with its own line
+    const gag = sp || id === missId ? id : 'G_' + act;
     this.gags.add(gag);
     const res: CueResult = { id: step.id, label: step.label, expect: step.prop, got: act, grade: 'wrong', dms: Math.round(d * 1000), gag };
     this.results.push(res); this.on({ t: 'result', r: res });
