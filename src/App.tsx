@@ -131,10 +131,11 @@ export default function App() {
     }
     else if (e.t === 'result') {
       setStandby(false); lastRes.current = eng.current?.now ?? 0;
-      setRows(rs => rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
+      setRows(rs => e.r.quiet ? rs : rs.map(r => r.id === e.r.id && r.kind === 'cue' ? { ...r, result: e.r } : r));
       if (e.r.pre) { setStamp({ txt: GRADE_TXT[e.r.grade], sub: 'rehearsal · not scored', grade: e.r.grade, n: Date.now() }); return; }
+      if (e.r.quiet) return; // a pencilled sound left out: optional, not scored
       const dared = daresRef.current.some(d => d.gag === e.r.gag);
-      if (e.r.grade === 'wrong' && !dared && e.r.gag?.startsWith('W_') && !seenRef.current.has(e.r.gag)) e.r.fresh = true;
+      if (e.r.grade === 'wrong' && !dared && e.r.gag && (e.r.gag.startsWith('W_') || (e.r.gag.startsWith('G_') && e.r.gag !== 'G_again')) && !seenRef.current.has(e.r.gag)) e.r.fresh = true;
       if (e.r.gag) seenRef.current.add(e.r.gag);
       resultsRef.current = [...resultsRef.current, e.r];
       const t = tally(resultsRef.current, modeRef.current, new Set(daresRef.current.map(d => d.gag)), ridesRef.current);
@@ -164,7 +165,7 @@ export default function App() {
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
-  useEffect(() => { const el = scroller.current?.querySelector('.now'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [cur]);
+  useEffect(() => { const sc = scroller.current, el = sc?.querySelector('.now') as HTMLElement | null; if (!sc || !el) return; const top = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2 + el.offsetHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }, [cur]);
 
   const [coarseDev] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
   const coarse = coarseDev || no3d;
@@ -197,7 +198,7 @@ export default function App() {
     const get = async (k: string, u: string) => { for (let tries = 0; ; tries++) { try { await a.load(k, u); return; } catch (err) { if (tries >= 2) throw err; await new Promise(r => setTimeout(r, 800 * (tries + 1))); } } };
     try { await Promise.all(keys.map(([k, u]) => get(k, u).then(() => setLoad(++n / keys.length)))); }
     catch { setLoadErr('Some of the show\'s sound did not arrive. Check the connection and try again.'); return; }
-    const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; seenRef.current = seenAdlibs(e); strayRef.current = 0; resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
+    const dd = pickDares(e, seenAdlibs(e), mode); setDares(dd); daresRef.current = dd; seenRef.current = seenAdlibs(e); strayRef.current = 0; resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
     if (mode === 'veteran') a.play('sfx:onair', a.now + 0.05, { bus: a.room });
     const rehearse = mode !== 'veteran';
     setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
@@ -224,7 +225,7 @@ export default function App() {
           <p className="tag">Chicago, 1936. Real NBC radio scripts. You are the sound man.</p>
           <div className="eps">{EPISODES.map((e, i) => <button key={e.id} className={'ep' + (i === epi ? ' on' : '')} onClick={() => { setEpi(i); localStorage.setItem('sb.ep', String(i)); }}><b>Episode {i + 1}: {e.title}</b><span>NBC, {e.aired}</span></button>)}</div>
           <div className="modes">{(Object.keys(MODES) as Mode[]).map(m => <button key={m} className={'md' + (m === mode ? ' on' : '')} onClick={() => { setMode(m); localStorage.setItem('sb.mode', m); }}><b>{MODES[m].name} <i>×{MODES[m].mult}</i></b><span>{MODES[m].say}</span></button>)}</div>
-          <button className="go" onClick={() => start()}>Go on the air</button>
+          <button className="go" onClick={() => start()}>Go on the air<small>Episode {epi + 1} · {MODES[mode].name}</small></button>
           <button className="link" onClick={calibrate}>Sound late on your speakers or headphones? Calibrate ({savedOffset() > 0 ? '+' : ''}{savedOffset()} ms)</button>
           <p className="small">Sound on. Keys or clicks fire the props. Hit the marks, or find the covers: a wrong prop or a stray noise the cast has never covered for pays too.</p>
           <p className="small rotate">Best played sideways: turn your phone.</p>
@@ -330,12 +331,15 @@ function seenAdlibs(ep: Episode): Set<string> { const ok = new Set(gagsOf(ep)); 
 
 /** Director's dares: three wrong props to try tonight, story-changing covers not yet heard first. */
 type Dare = { gag: string; cue: string; prop: PropId; text: string; done?: boolean };
-function pickDares(ep: Episode, seen: Set<string>): Dare[] {
+function pickDares(ep: Episode, seen: Set<string>, mode: Mode = 'pro'): Dare[] {
   const all: (Dare & { w: number })[] = [];
-  for (const s of ep.steps) if (s.k === 'cue') for (const [p, said] of Object.entries(s.wrong ?? {})) {
+  let before = '';
+  for (const s of ep.steps) { if (s.k === 'line' && !s.pre) before = s.text; if (s.k === 'cue') for (const [p, said] of Object.entries(s.wrong ?? {})) {
     const gag = 'W_' + s.id + '_' + p;
-    all.push({ gag, cue: s.id, prop: p as PropId, text: (PROP_BY_ID.get(p as PropId)?.tag ?? p) + ' on ' + s.label, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
-  }
+    // Veteran hides the cues, so a dare names the line before the cue instead of the cue
+    const where = mode === 'veteran' ? 'the cue after “' + before.split(/[.!?]/)[0].split(' ').slice(0, 6).join(' ') + '…”' : s.label;
+    all.push({ gag, cue: s.id, prop: p as PropId, text: (PROP_BY_ID.get(p as PropId)?.tag ?? p) + ' on ' + where, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
+  } }
   all.sort((a, b) => b.w - a.w);
   const out: Dare[] = []; const cues = new Set<string>();
   for (const d of all) { if (cues.has(d.cue)) continue; cues.add(d.cue); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text }); if (out.length === 3) break; }
@@ -373,13 +377,13 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   const big = R.length >= 20; // a short show needs fewer slips to make the papers
   const nb = [cow, horse, storm].filter(Boolean).length;
   if (perfect + good === R.length && perfect >= R.length - 3) [head, deck] = H.flawless;
-  else if (nb === 3 && wrong >= 3) { head = 'COW, HORSE AND THUNDERSTORM: RANGER SHOW GOES WILD'; deck = 'Listeners report livestock, weather and a confused announcer; the cast never broke.'; }
-  else if (nb === 2 && wrong >= 2) { const w = [cow && 'COW', horse && 'HORSE', storm && 'STORM'].filter(Boolean) as string[]; head = w[0] + ' AND ' + w[1] + ' TAKE OVER RANGER SHOW'; deck = 'Two stories nobody wrote ran into each other on the air, and the actors kept both going.'; }
+  else if (nb === 3 && wrong >= 3) { head = ep.id === 'ep2' ? 'COW, HORSE AND THUNDERSTORM ON THE LOST MINE TRAIL' : 'COW, HORSE AND THUNDERSTORM: RANGER SHOW GOES WILD'; deck = 'Listeners report livestock, weather and a confused announcer; the cast never broke.'; }
+  else if (nb === 2 && wrong >= 2) { const w = [cow && 'COW', horse && 'HORSE', storm && 'STORM'].filter(Boolean) as string[]; head = w[0] + ' AND ' + w[1] + (ep.id === 'ep2' ? ' HIT THE ROAD TO BONANZA BASIN' : ' TAKE OVER RANGER SHOW'); deck = 'Two stories nobody wrote ran into each other on the air, and the actors kept both going.'; }
   else if (cow && wrong >= (big ? 3 : 1)) [head, deck] = H.cow;
   else if (horse && wrong >= (big ? 2 : 1)) [head, deck] = H.horse;
   else if (storm && wrong >= (big ? 2 : 1)) [head, deck] = H.storm;
   else if (miss >= R.length / 2) { head = 'DEAD AIR ON NBC: CAST CARRIES SILENT SHOW'; deck = 'Actors spoke the sound effects themselves. Sponsor not amused.'; }
-  else if (perfect + good >= R.length * 0.75) { head = 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = 'A steady hand at the sound table, with a slip or two.'; }
+  else if (perfect + good >= R.length * 0.75) { head = ep.id === 'ep2' ? 'CRISP EFFECTS ON THE TRAIL OF THE LOST MINE' : 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = 'A steady hand at the sound table, with a slip or two.'; }
   else { head = 'LIVELY, IF LOOSE, NIGHT AT STUDIO B'; deck = 'Some cues landed, some wandered; the actors covered.'; }
   return { head, deck, perfect, good, miss, wrong, off };
 }
@@ -416,7 +420,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found in “{ep.title}”, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
       </div>
       {board && board.length > 0 ? <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>
-        : mine.length > 1 && <ol className="board"><li className="bh">Your best shows</li>{mine.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>Show {i + 1} <span>{b.score}</span></li>)}</ol>}
+        : mine.length > 1 && <><p className="bhd">Your best shows of “{ep.title}”</p><ol className="board">{mine.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.me ? 'Tonight' : 'An earlier show'} <span>{b.score}</span></li>)}</ol></>}
       {book && <AdlibBook ep={ep} />}
       <p className="hint">{all.total < ALL_GAGS.length ? 'Miss a cue, or reach for the wrong prop, and the cast covers in a new way. Some covers change the rest of the story.' : 'You have heard every ad-lib in the show.'}</p>
       <div className="endbtns"><button className="link" onClick={() => setBook(b => !b)}>{book ? 'Close the ad-lib book' : 'Ad-lib book'}</button><button className={next !== null ? 'link' : 'go'} onClick={() => onAgain()}>Do it again</button>{next !== null && <button className="go" onClick={() => onAgain(next)}>Next week's show: Episode {next + 1}</button>}</div>
@@ -427,16 +431,16 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
 /** Every cue and the covers found for it so far; unfound ones are a question mark. */
 function AdlibBook({ ep }: { ep: Episode }) {
   const seen = seenAdlibs(ep);
-  const cues = ep.steps.filter(s => s.k === 'cue') as Extract<Episode['steps'][number], { k: 'cue' }>[];
+  const cues = (ep.steps.filter(s => s.k === 'cue' && !s.pre) as Extract<Episode['steps'][number], { k: 'cue' }>[]).filter(s => s.miss || s.wrong);
   const story = gagsOf(ep).filter(g => !g.startsWith('M_') && !g.startsWith('W_') && !g.startsWith('G_'));
   const stray = gagsOf(ep).filter(g => g.startsWith('G_'));
   return (
     <div className="book">
       {cues.map(s => (
-        <p key={s.id}><b>{s.label}</b> {[['M_' + s.id, 'missed'], ...Object.keys(s.wrong ?? {}).map(p => ['W_' + s.id + '_' + p, PROP_BY_ID.get(p as PropId)?.tag ?? p])].map(([g, name]) => <span key={g} className={seen.has(g) ? 'got' : 'q'}>{seen.has(g) ? name : '?'}</span>)}</p>
+        <p key={s.id}><b>{s.label}</b> {[...(s.miss ? [['M_' + s.id, 'missed']] : []), ...Object.keys(s.wrong ?? {}).map(p => ['W_' + s.id + '_' + p, PROP_BY_ID.get(p as PropId)?.tag ?? p])].map(([g, name]) => <span key={g} className={seen.has(g) ? 'got' : 'q'}>{seen.has(g) ? name : '?'}</span>)}</p>
       ))}
       <p><b>Story lines that only play after a wrong prop</b> {story.filter(g => seen.has(g)).length} of {story.length}</p>
-      <p><b>Reactions to stray noises</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
+      <p><b>Reactions to stray noises and props with no cover of their own</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
     </div>
   );
 }

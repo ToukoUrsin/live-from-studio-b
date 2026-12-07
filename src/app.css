@@ -193,3 +193,11 @@ body{font-family:Georgia,'Times New Roman',serif}
 .title{padding:0 14px;box-sizing:border-box}
 @media (max-height:600px),(max-width:960px){.dares{display:none}}
 @media (min-width:1000px) and (min-height:521px){.script{width:min(420px,32vw)}}
+html,body{overflow:hidden;overscroll-behavior:none}
+.go small{display:block;font:400 12px/1.2 Georgia,serif;opacity:.75;margin-top:3px;letter-spacing:.03em}
+.bhd{margin:10px 0 0;font-weight:700;font-family:Georgia,serif}
+.end{scrollbar-width:thin;scrollbar-color:#8a7350 #ece2c6}
+.end .endbtns{position:sticky;bottom:-22px;background:linear-gradient(#ece2c600,#ece2c6 30%);padding:14px 0 12px;margin-top:6px}
+@media (min-width:2000px) and (min-height:1100px){.script,.toggles,.dares,.rides,.onair,.standby,.scene,.end{zoom:1.4}}
+@media (min-width:3000px) and (min-height:1400px){.script,.toggles,.dares,.rides,.onair,.standby,.scene,.end{zoom:1.7}}
+.end .endbtns{background:#ece2c6;box-shadow:0 -8px 8px -4px #ece2c6;padding:10px 0 12px}

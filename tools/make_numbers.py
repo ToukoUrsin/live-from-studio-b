@@ -8,7 +8,7 @@ def gag_ids(ep):
     steps = [s for s in ep['steps'] if not s.get('pre')]; cues = [s for s in steps if s['k'] == 'cue']
     gags = set()
     for s in cues:
-        gags.add('M_' + s['id'])
+        if s.get('miss'): gags.add('M_' + s['id'])
         for p in (s.get('wrong') or {}): gags.add('W_%s_%s' % (s['id'], p))
         if (s.get('ride') or {}).get('drop'): gags.add('R_' + s['id'])
     for p in gen: gags.add('G_' + p)
@@ -28,9 +28,9 @@ def ep_stats(ep):
             'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'script_words': sum(len(s['text'].split()) for s in steps if s['k'] == 'line'),
             'pencil_cues': len(pencil), 'pencil_cue_props': sorted({s['prop'] for s in pencil}), 'rides': len(rides), 'rides_main': len([s for s in rides if not s.get('flag')]), 'rides_branch': len([s for s in rides if s.get('flag')]), 'stacked_branch_lines': sum(1 for s in steps for f in (s.get('alt') or {}) if '-' in f),
             'branch_cues': len(bcues), 'branch_cue_props': sorted({s['prop'] for s in bcues}), 'branch_ride_props': sorted({(s['ride'].get('prop') or s['prop']) for s in rides if s.get('flag')}), 'rehearsal_cues': len([s for s in ep['steps'] if s.get('pre') and s['k'] == 'cue']),
-            'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'pencil_cue_covers': len(pencil), 'ride_drop_covers': len([s for s in rides if (s['ride'] or {}).get('drop')]), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
+            'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'pencil_cue_covers': len([s for s in pencil if s.get('miss')]), 'ride_drop_covers': len([s for s in rides if (s['ride'] or {}).get('drop')]), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
             'branch_flags': flags, 'props_cued': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues}), 'props_cued_with_pencil': sorted({('motor' if s['prop'] in ('motor_stop',) else s['prop']) for s in cues + pencil}),
-            'cast': sorted({s['who'] for s in steps if s.get('who')} | {w['who'] for s in allcues for w in [s['miss']] + list((s.get('wrong') or {}).values())})}
+            'cast': sorted({s['who'] for s in steps if s.get('who')} | {w['who'] for s in allcues for w in ([s['miss']] if s.get('miss') else []) + list((s.get('wrong') or {}).values())})}
 E = [ep_stats(e) for e in EPS]
 cued_any = set(p for e in E for p in e['props_cued'])
 pencil_any = {p for e in E for p in e['pencil_cue_props']}

@@ -54,7 +54,8 @@ export function buildActor(who: string): Actor {
   const chin = mesh(new THREE.SphereGeometry(0.075, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skin, 0.025, 0, 0); chin.scale.set(1.05, 1.0, 0.95); jaw.add(chin);
   const mouth = mesh(new THREE.SphereGeometry(0.018, 10, 8), dark, 0.096, -0.048, 0); mouth.scale.set(0.5, 0.35, 1.5); head.add(mouth);
   const nose = mesh(new THREE.ConeGeometry(0.018, 0.05, 8), skin, 0.11, 0.0, 0); nose.rotation.z = -Math.PI / 2 + 0.3; head.add(nose);
-  for (const z of [-0.036, 0.036]) { head.add(mesh(new THREE.SphereGeometry(0.012, 8, 6), dark, 0.088, 0.03, z)); const br = mesh(new THREE.BoxGeometry(0.012, 0.008, 0.032), hair, 0.094, 0.058, z); head.add(br); head.add(mesh(new THREE.SphereGeometry(0.022, 8, 6), skin, -0.005, 0.0, z * 2.75)); }
+  const eyes: THREE.Mesh[] = [], brows: THREE.Mesh[] = []; const seed = Math.random() * 10;
+  for (const z of [-0.036, 0.036]) { const ey = mesh(new THREE.SphereGeometry(0.012, 8, 6), dark, 0.088, 0.03, z); head.add(ey); eyes.push(ey); const br = mesh(new THREE.BoxGeometry(0.012, 0.008, 0.032), hair, 0.094, 0.058, z); head.add(br); brows.push(br); head.add(mesh(new THREE.SphereGeometry(0.022, 8, 6), skin, -0.005, 0.0, z * 2.75)); }
   if (L.beard) { const bd = mesh(new THREE.SphereGeometry(0.078, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), M(L.beard, 0.95), 0.03, -0.03, 0); bd.scale.set(1.0, 1.1, 1.0); jaw.add(bd); }
   const cap = (r: number, m: THREE.Material, y: number, sy = 1, back = 0) => { const o = mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, -back, y, 0); o.scale.set(1, sy, 0.92); head.add(o); return o; };
   cap(0.106, hair, 0.015, 1.0, 0.012);
@@ -91,6 +92,10 @@ export function buildActor(who: string): Actor {
       // the speaker talks with one hand and nods on the vowels; the others turn their heads to whoever is talking
       const g = sway ? talk * Math.max(0, 0.4 + 0.35 * Math.sin(T * 2.2 + 1.3) + 0.25 * Math.sin(T * 3.7)) : 0;
       head.rotation.y = look;
+      // a blink every few seconds; brows go up at a fright and move a little with the words
+      const bl = sway && (T + seed) % (3.1 + seed * 0.13) < 0.13 ? 0.12 : 1;
+      for (const e of eyes) e.scale.y = bl;
+      brows.forEach((b, i) => { b.position.y = 0.058 + st * 0.016 + mo * talk * 0.006; b.rotation.x = (i ? -1 : 1) * st * 0.35; });
       body.rotation.z = -(L.stoop ?? 0) - lean * 0.14 + st * 0.08;
       head.rotation.z = -lean * 0.12 + st * 0.18 + (sway && mo > 0 ? Math.sin(T * 9) * 0.03 + mo * talk * 0.05 : 0);
       jaw.rotation.z = -mo * 0.28; mouth.scale.y = 0.35 + mo * 1.3; mouth.position.y = -0.048 - mo * 0.012;

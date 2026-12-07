@@ -770,7 +770,10 @@
    "miss": {
     "who": "JIM",
     "text": "Easy, Jerry. You can shut her off now. Jerry? Shut her off."
-   }
+   },
+   "ok": [
+    "siren"
+   ]
   },
   {
    "k": "scene",

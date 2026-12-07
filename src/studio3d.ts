@@ -307,7 +307,8 @@ export class Studio {
     // labels
     for (const p of PROPS) {
       const el = document.createElement('div'); el.className = 'plabel' + (p.decoy ? ' decoy' : ''); el.innerHTML = '<kbd>' + p.key.toUpperCase() + '</kbd><span>' + p.tag + '</span>';
-      el.addEventListener('pointerdown', e => { e.preventDefault(); this.onPress(p.id, e.timeStamp); });
+      // a label's text can lie over another prop's model: the model drawn under the pointer wins, the key chip always fires its own prop
+      el.addEventListener('pointerdown', e => { e.preventDefault(); const m = (e.target as HTMLElement).tagName === 'KBD' ? null : this.pick(e, true); this.onPress(m ?? p.id, e.timeStamp); });
       this.labelRoot.appendChild(el); this.labels.set(p.id, el);
     }
     void paper;
@@ -356,7 +357,7 @@ export class Studio {
   startle() { this.startleAt = this.clock.elapsedTime; }
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }
 
-  private pick(e: PointerEvent): PropId | null {
+  private pick(e: PointerEvent, seenOnly = false): PropId | null {
     const rc = this.canvas.getBoundingClientRect();
     this.ptr.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
     this.ray.setFromCamera(this.ptr, this.cam);
@@ -365,6 +366,7 @@ export class Studio {
     const all = this.ray.intersectObjects(groups, true);
     const seen = all.find(h => !h.object.userData.prop && (h.object as THREE.Mesh).isMesh);
     if (seen) { let o: THREE.Object3D | null = seen.object; while (o && !o.userData.pid) o = o.parent; if (o) return o.userData.pid as PropId; }
+    if (seenOnly) return null;
     const h = all.find(h => h.object.userData.prop);
     return (h?.object.userData.prop as PropId) ?? null;
   }

@@ -236,6 +236,18 @@
    "text": "I'm Jim Robbins, Forest Ranger here. Can I help you?"
   },
   {
+   "k": "cue",
+   "id": "KP3",
+   "prop": "coconuts",
+   "label": "THE RANGERS' HORSES AT THE HITCHING RAIL",
+   "pencil": true,
+   "ride": {
+    "label": "HORSES STAMPING UNDER",
+    "tap": "clop",
+    "until": "K023"
+   }
+  },
+  {
    "k": "line",
    "id": "K015",
    "who": "KYGER",
@@ -319,6 +331,18 @@
    "dir": "CHUCKLING"
   },
   {
+   "k": "cue",
+   "id": "KP4",
+   "prop": "bird",
+   "label": "BIRDS OUTSIDE, NOW HE IS GONE",
+   "pencil": true,
+   "ride": {
+    "label": "BIRDS UNDER",
+    "tap": "chirp",
+    "until": "K032"
+   }
+  },
+  {
    "k": "line",
    "id": "K026",
    "who": "BESS",
@@ -386,7 +410,7 @@
    "ride": {
     "label": "STOVE CRACKLING UNDER",
     "loop": "crackle_loop",
-    "until": "K041",
+    "until": "K046",
     "drop": {
      "who": "TOM",
      "text": "Dang stove's gone out again."
@@ -662,6 +686,18 @@
    "id": "K059",
    "who": "JIM",
    "text": "Nice work, Jerry. She'd have gone over the grade sure. What's the matter, Kyger?"
+  },
+  {
+   "k": "cue",
+   "id": "KP5",
+   "prop": "wind",
+   "label": "WIND ON THE GRADE",
+   "pencil": true,
+   "ride": {
+    "label": "WIND UNDER",
+    "loop": "wind_loop",
+    "until": "K073"
+   }
   },
   {
    "k": "line",
