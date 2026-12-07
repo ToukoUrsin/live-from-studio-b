@@ -89,6 +89,9 @@ export class Show {
   private lastPress = -99;
   private lastAct: Action | null = null;
   private skipLines = 0;
+  private strayAt: number[] = [];
+  /** the first line on air has been spoken */
+  private aired = false;
   /** what the run loop is waiting for: only a gap before a script line may be cut into by a reaction */
   private waiting: 'line' | 'other' = 'other';
   /** seconds the rest of the show moved back because an actor stopped mid-line to react */
@@ -180,10 +183,13 @@ export class Show {
     }
     this.noises++;
     this.on({ t: 'sound', action: real, at: now, scripted: false });
+    // a clatter (three or more stray noises inside two seconds) gets no reaction: the cast ignores a sound man mashing the table
+    this.strayAt = [...this.strayAt.filter(x => now - x < 2), now]; const mash = this.strayAt.length >= 3;
     // an unscripted noise: somebody on mike reacts after the current line, now and then
     const key = String(real === 'motor_stop' ? 'motor_stop' : real);
     // each prop's own reaction is heard once a show; after that a repeat gets "there it goes again" (at most every 15 s)
-    if (!p && !this.inPre && !this.reaction && now - this.lastReaction > 3.5) {
+    // and nobody reacts before the first line on air (the theme is still playing)
+    if (!p && !this.inPre && this.aired && !mash && !this.reaction && now - this.lastReaction > 3.5) {
       const who: Who = this.jimHere ? 'JIM' : 'BESS';
       let k = '';
       if (GENERIC[key] && !this.gags.has('G_' + key)) k = key;
@@ -332,6 +338,7 @@ export class Show {
         const at = t;
         this.endRidesAt(s.id, at);
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
+        if (!this.inPre) this.aired = true;
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene' && this.live(x) && !(x.k === 'line' && x.cut && !this.full));
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
         if (this.curLine && this.curLine.id === id) { this.curLine.toCue = !!nx && nx.k === 'cue'; this.curLine.ref = this.curLine.toCue ? said.spoken : said.end; }

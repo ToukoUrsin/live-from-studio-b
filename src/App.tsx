@@ -442,15 +442,18 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
 function AdlibBook({ ep }: { ep: Episode }) {
   const seen = seenAdlibs(ep);
   const cues = (ep.steps.filter(s => s.k === 'cue' && !s.pre) as Extract<Episode['steps'][number], { k: 'cue' }>[]).filter(s => s.miss || s.wrong);
-  const story = gagsOf(ep).filter(g => !g.startsWith('M_') && !g.startsWith('W_') && !g.startsWith('G_'));
+  const story = gagsOf(ep).filter(g => !g.startsWith('M_') && !g.startsWith('W_') && !g.startsWith('G_') && !g.startsWith('R_'));
+  const died = gagsOf(ep).filter(g => g.startsWith('R_'));
   const stray = gagsOf(ep).filter(g => g.startsWith('G_'));
   return (
     <div className="book">
+      <p><b>Story lines that only play after a wrong prop</b> {story.filter(g => seen.has(g)).length} of {story.length}</p>
+      <p><b>Covers for a sound let die under a scene</b> {died.filter(g => seen.has(g)).length} of {died.length}</p>
+      <p><b>Reactions to stray noises and props with no cover of their own</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
+      <p className="bhint">Every cue, {cues.length} in all (scroll):</p>
       {cues.map(s => (
         <p key={s.id}><b>{s.label}</b> {[...(s.miss ? [['M_' + s.id, 'missed']] : []), ...Object.keys(s.wrong ?? {}).map(p => ['W_' + s.id + '_' + p, PROP_BY_ID.get(p as PropId)?.tag ?? p])].map(([g, name]) => <span key={g} className={seen.has(g) ? 'got' : 'q'}>{seen.has(g) ? name : '?'}</span>)}</p>
       ))}
-      <p><b>Story lines that only play after a wrong prop</b> {story.filter(g => seen.has(g)).length} of {story.length}</p>
-      <p><b>Reactions to stray noises and props with no cover of their own</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
     </div>
   );
 }
