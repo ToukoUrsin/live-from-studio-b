@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine, prefetch } from './audio';
 import { Show, EPISODES, gagsOf, type Episode, type ShowEvent, type CueResult } from './show';
 import { PROPS, PROP_BY_KEY, PROP_BY_ID, type Action, type PropId } from './props';
-import { Studio } from './studio3d';
+import { Studio, hasWebGL } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
 
@@ -20,8 +20,8 @@ function scriptRows(ep: Episode): Row[] {
 }
 type Mode = 'rookie' | 'pro' | 'veteran';
 const MODES: Record<Mode, { name: string; mult: number; say: string }> = {
-  rookie: { name: 'Rookie', mult: 1, say: 'Prop keys on the script, a fuse to the mark' },
-  pro: { name: 'Pro', mult: 1.5, say: 'Read the cue, pick the prop yourself' },
+  rookie: { name: 'Rookie', mult: 1, say: 'The right key on each cue, a fuse to the mark' },
+  pro: { name: 'Pro', mult: 1.5, say: 'Read the cue, find the prop on the table' },
   veteran: { name: 'Veteran', mult: 2, say: 'Cues hidden, no lamp: follow the story by ear' },
 };
 const BASE: Record<string, number> = { perfect: 100, good: 60, early: 25, late: 25 };
@@ -36,7 +36,7 @@ export function tally(R: CueResult[], mode: Mode, dared: Set<string>) {
   }
   return { total, streak, best, pts };
 }
-function savedMode(): Mode { const m = localStorage.getItem('sb.mode'); if (m === 'rookie' || m === 'pro' || m === 'veteran') return m; return localStorage.getItem('sb.assist') === '0' ? 'pro' : 'rookie'; }
+function savedMode(): Mode { const m = localStorage.getItem('sb.mode'); if (m === 'rookie' || m === 'pro' || m === 'veteran') return m; return 'pro'; }
 const GRADE_TXT: Record<string, string> = { perfect: 'ON THE MARK', good: 'CLOSE', early: 'EARLY', late: 'LATE', miss: 'MISSED', wrong: 'WRONG PROP' };
 
 export default function App() {
@@ -56,11 +56,11 @@ export default function App() {
   const tick = useRef(0); const [, force] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null); const labels = useRef<HTMLDivElement>(null);
-  const studio = useRef<Studio | null>(null);
+  const studio = useRef<Studio | null>(null); const [no3d, setNo3d] = useState(false);
   const spk = useRef(0);
   const [mode, setMode] = useState<Mode>(savedMode);
   const [showMode, setShowMode] = useState<Mode>(mode); // fixed for the show once it is on the air
-  const assist = showMode === 'rookie';
+  const assist = showMode === 'rookie'; const fuse = showMode !== 'veteran';
   const modeRef = useRef(showMode); modeRef.current = showMode;
   const resultsRef = useRef<CueResult[]>([]);
   const [radio, setRadio] = useState(() => localStorage.getItem('sb.radio') === '1');
@@ -88,7 +88,7 @@ export default function App() {
         // ad-lib / reaction: insert after the current position
         const pos = rs.findIndex(r => r.key === cur);
         const row: Row = { key: e.id + ':' + e.at.toFixed(2), kind: e.kind === 'reaction' ? 'reaction' : 'adlib', who: e.who, text: e.text, id: e.id, at: e.at, dur: e.dur, words: e.words };
-        const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(Math.max(pos, lastLive) + 1, 0, row); return c;
+        const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); const firstSpoken = c.findIndex(r => r.kind !== 'scene' && r.kind !== 'music'); c.splice(Math.max(pos, lastLive, firstSpoken - 1) + 1, 0, row); return c;
       });
       setCur(e.row ?? e.id);
     } else if (e.t === 'cue') { cueAt.current = { open: e.open, mark: e.mark }; setCur(e.id); setStandby(true); }
@@ -102,7 +102,8 @@ export default function App() {
       const sub = (e.r.grade === 'wrong' ? (dared ? "dare pulled off · the cast covers" : 'the cast covers for you') : e.r.grade === 'miss' ? 'dead air: the cast covers for you' : (e.r.dms! > 0 ? '+' : '') + e.r.dms + ' ms') + (pts ? ' · +' + pts : '') + (t.streak > 1 ? ' · streak ' + t.streak : '');
       setStamp({ txt: dared ? "DIRECTOR'S DARE" : GRADE_TXT[e.r.grade], sub, grade: dared ? 'dare' : e.r.grade, n: Date.now() });
       if (e.r.gag) setDares(ds => ds.map(d => d.gag === e.r.gag ? { ...d, done: true } : d));
-    } else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
+    } else if (e.t === 'cut') setRows(rs => rs.map(r => r.id === e.id && r.kind === 'line' && r.at !== undefined ? { ...r, dur: Math.max(0, e.at - r.at), text: r.text.slice(0, (r.words ?? []).filter(w => w[0] < e.at - r.at!).at(-1)?.[3] ?? r.text.length) + ' —' } : r));
+    else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
     else if (e.t === 'scene') setScene(e.title);
     else if (e.t === 'sound') { setFlash(e.action + ':' + Date.now()); }
     else if (e.t === 'end') { setEnd(e); setPhase('end'); }
@@ -111,17 +112,22 @@ export default function App() {
 
   useEffect(() => {
     if (!canvas.current || !labels.current) return;
-    const s = new Studio(canvas.current, labels.current, (a, ts) => pressRef.current(a, ts)); studio.current = s;
+    prefetch(Show.audioKeys(EPISODES[epi]).map(k => k[1]));
+    let s: Studio;
+    // no WebGL: the show still runs, with the prop pad in place of the 3D table
+    try { if (!hasWebGL()) throw new Error('WebGL is not available'); s = new Studio(canvas.current, labels.current, (a, ts) => pressRef.current(a, ts)); }
+    catch (err) { console.warn('no 3D studio', err); setNo3d(true); requestAnimationFrame(() => requestAnimationFrame(ready)); return; }
+    studio.current = s;
     (window as unknown as { __studio?: Studio }).__studio = s;
     const ro = new ResizeObserver(() => s.resize()); ro.observe(canvas.current);
     requestAnimationFrame(() => requestAnimationFrame(ready));
-    prefetch(Show.audioKeys(EPISODES[epi]).map(k => k[1]));
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
   useEffect(() => { const el = scroller.current?.querySelector('.now'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [cur]);
 
-  const [coarse] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
+  const [coarseDev] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
+  const coarse = coarseDev || no3d;
   const [paused, setPaused] = useState(false); const pausedRef = useRef(false); pausedRef.current = paused;
   function togglePause() { const a = eng.current; if (!a) return; const p = !pausedRef.current; pausedRef.current = p; setPaused(p); if (p) void a.ctx.suspend(); else void a.ctx.resume(); }
   const press = useCallback((act: Action, stamp: number) => { if (pausedRef.current) return; show.current?.press(act, stamp); }, []);
@@ -132,6 +138,7 @@ export default function App() {
       if (e.key.toLowerCase() === 'r' && (phase === 'live' || phase === 'end')) { setRadio(r => !r); return; }
       if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && phase === 'live') { e.preventDefault(); togglePause(); return; }
       if (pausedRef.current) return;
+      if (e.key === ' ' && phase === 'live') { e.preventDefault(); show.current?.hurry(); return; }
       const p = PROP_BY_KEY.get(e.key.toLowerCase());
       if (p && phase === 'live') { e.preventDefault(); press(p.id, e.timeStamp); }
     };
@@ -162,7 +169,7 @@ export default function App() {
 
   const now = eng.current?.now ?? 0;
   return (
-    <div className={'app phase-' + phase + (coarse ? ' coarse' : '')}>
+    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode}>
       <canvas className="gl" ref={canvas} />
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
       {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
@@ -184,11 +191,12 @@ export default function App() {
       {(phase === 'live' || phase === 'end') && (
         <div className="stage">
           <div className={'onair ' + (phase === 'live' ? 'on' : 'off')}>ON AIR</div>
-          <div className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '')}>STAND BY{assist && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
+          <div className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
           {phase === 'live' && dares.length > 0 && <div className="dares"><b>Director's dares</b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>
           <div className="toggles">
-            <button className="tg" onClick={togglePause}>Pause (P)</button>
+            <div className="tgrow"><button className="tg" onClick={togglePause}>Pause (P)</button>
+            {phase === 'live' && <button className="tg" onClick={() => show.current?.hurry()} title="The director signals the actor to drop the rest of the line">Cut to the cue (Space)</button>}</div>
             <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
             {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag))); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
           </div>

@@ -1,0 +1,16 @@
+{
+ "what": "frame time while a show runs, software GPU (SwiftShader via ANGLE), headless Chromium, 1366x768, light tier (no MSAA, bloom, shadows or point lights, 0.35 pixel ratio); tools/fps_probe.mjs on a 4-core cloud machine (drun)",
+ "measured": "2026-12-07",
+ "w": 1366,
+ "h": 768,
+ "frames": 102,
+ "median_ms": 81.4,
+ "p90_ms": 149.3,
+ "sw": true,
+ "pr": 0.35,
+ "calls": 116,
+ "tris": 12814,
+ "lights": 7,
+ "meshes": 144,
+ "errors": []
+}

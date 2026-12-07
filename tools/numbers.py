@@ -68,6 +68,37 @@ def sil_err(th):
 SIL = {th: sil_err(th) for th in (20, 25, 30, 35, 40, 45, 50)}
 best_th = min(SIL, key=lambda th: st.mean(SIL[th]))  # chosen on the same lines: this favours the baseline
 for r, e in zip(rows, SIL[best_th]): r['err_silence'] = e
+# word level: what only the timestamps give. The script lights word by word and an actor breaks off at a word boundary.
+# without timestamps, the best one can do is spread the words over the speech read off the waveform, by character count.
+WROWS = []
+for f in sorted(glob.glob('script/align/*.json')):
+    a = json.load(open(f)); ch = a['chars']; w = STT[a['id']]['words']
+    runs, cur = [], []
+    for i, c in enumerate(ch):
+        if c.strip(): cur.append(i)
+        elif cur: runs.append(cur); cur = []
+    if cur: runs.append(cur)
+    if len(runs) != len(w) or len(runs) < 2: continue
+    r = next(x for x in rows if x['id'] == a['id'])
+    s0, _, _, ends = speech_bounds('public/audio/lines/%s.mp3' % a['id'])
+    e0 = ends[best_th]; first, last = runs[0][0], runs[-1][-1]
+    for k, run in enumerate(runs):
+        WROWS.append({'line': a['id'], 'ts': a['end'][run[-1]], 'wave': s0 + (e0 - s0) * (run[-1] + 1 - first) / (last + 1 - first), 'true': w[k][2]})
+def wl_err(key):
+    out = []
+    for x in WROWS:
+        o = [y for y in WROWS if y['line'] != x['line']]
+        b = sum(y['true'] - y[key] for y in o) / len(o)
+        out.append(abs(x[key] + b - x['true']) * 1000)
+    return out
+WE_ts, WE_wave = wl_err('ts'), wl_err('wave')
+def boot_lines(pairs, seed=7):
+    by = {}
+    for l, v in pairs: by.setdefault(l, []).append(v)
+    L = [(sum(v), len(v)) for v in by.values()]; random.seed(seed); B = []
+    for _ in range(10000):
+        s = [random.choice(L) for _ in L]; B.append(sum(a for a, _ in s) / sum(n for _, n in s))
+    B.sort(); return [round(B[249], 1), round(B[9749], 1)]
 def boot(d, seed=7):
     random.seed(seed); B = []
     for _ in range(10000):
@@ -91,15 +122,23 @@ ts = {'what': 'where the game puts each cue mark: 120 ms after the speech of the
                            'threshold_db': best_th, 'mean_err_ms_by_threshold': {str(k): round(st.mean(v), 1) for k, v in SIL.items()},
                            'mean_err_ms': round(st.mean(r['err_silence'] for r in rows), 1), 'median_err_ms': round(st.median(r['err_silence'] for r in rows), 1),
                            'mean_diff_vs_timestamps_ms': round(sum(d_sil) / len(d_sil), 1), 'ci95_ms': boot(d_sil),
-                           'share_beyond_perfect_window': round(sum(1 for r in rows if r['err_silence'] > 60) / len(rows), 3)}}
+                           'share_beyond_perfect_window': round(sum(1 for r in rows if r['err_silence'] > 60) / len(rows), 3)},
+      'word_level': {'what': 'end of every word, for the word-by-word script light and the word where an actor breaks off to react',
+                     'with': 'ElevenLabs character timestamps: end of the word\'s last character, plus one constant offset fitted on the other lines',
+                     'without': 'words spread over the speech span read off the waveform (start at peak - 35 dB, end at the best threshold above), by character position, plus one constant offset fitted on the other lines',
+                     'truth': 'word ends from ElevenLabs Scribe on the same files', 'lines_used': len({x['line'] for x in WROWS}), 'lines_skipped_word_count_mismatch': len(rows) - len({x['line'] for x in WROWS}), 'n_words': len(WROWS),
+                     'mean_err_with_ms': round(st.mean(WE_ts), 1), 'mean_err_without_ms': round(st.mean(WE_wave), 1),
+                     'median_err_with_ms': round(st.median(WE_ts), 1), 'median_err_without_ms': round(st.median(WE_wave), 1),
+                     'mean_diff_ms': round(st.mean([b - a for a, b in zip(WE_ts, WE_wave)]), 1), 'ci95_ms': boot_lines([(x['line'], b - a) for x, a, b in zip(WROWS, WE_ts, WE_wave)]), 'ci_note': 'bootstrap over lines (words of a line resampled together), 10000 resamples',
+                     'share_with_beyond_100ms': round(sum(1 for e in WE_ts if e > 100) / len(WE_ts), 3), 'share_without_beyond_100ms': round(sum(1 for e in WE_wave if e > 100) / len(WE_wave), 3)}}
 bl = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else None
 runs = {}
 for f in sorted(glob.glob('test-out/*/summary.json')):
     s = json.load(open(f)); name = f.split('/')[-2]
-    if not re.match(r'^(ep\d-)?(perfect|miss|wrong|human)$', name): continue
+    if not re.match(r'^(hurry-)?(ep\d-)?(perfect|miss|wrong|human)$', name): continue
     if s.get('results'):
         g = [x.split(':')[1].split('(')[0] for x in s['results']]
-        runs[name if name.startswith('ep') else 'ep1-' + name] = {'episode': name[:3] if name.startswith('ep') else 'ep1', 'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or [])}
+        runs[name if re.match(r'^(hurry-)?ep', name) else 'ep1-' + name] = {'episode': re.search(r'ep\d', name).group(0) if re.search(r'ep\d', name) else 'ep1', 'hurried': s.get('hurried'), 'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or [])}
 APP = open('src/App.tsx').read()
 SCORING = {'points': {k: int(v) for k, v in re.findall(r"(perfect|good|early|late): (\d+)", re.search(r"const BASE[^\n]*", APP).group(0))},
            'mode_multipliers': {k: float(v) for k, v in re.findall(r"(rookie|pro|veteran): \{ name: '\w+', mult: ([\d.]+)", APP)},
@@ -115,7 +154,8 @@ N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'elevenlabs': {'voices': 'Voice Design (text-to-voice), %d voices' % len(json.load(open('script/voices.json'))), 'lines': 'Text to Speech with timestamps, eleven_multilingual_v2', 'sfx': 'Sound Effects', 'music': 'Music'},
      'cue_timing_with_without_timestamps': ts,
      'dead_air': ({k: bl[k] for k in ('n', 'metric', 'method', 'baseline', 'mean_method', 'mean_baseline', 'median_baseline', 'mean_diff', 'ci95', 'resamples')} if bl else None),
-     'harness_runs': runs}
+     'harness_runs': runs,
+     'perf_software_gpu': json.load(open('data/perf_swiftshader.json')) if os.path.exists('data/perf_swiftshader.json') else None}
 if len(sys.argv) > 2 and os.path.exists(sys.argv[2]): N['film'] = json.load(open(sys.argv[2]))
 json.dump(N, open('numbers.json', 'w'), indent=1)
 json.dump(N, open('public/numbers.json', 'w'), indent=1)  # served with the game at /numbers.json

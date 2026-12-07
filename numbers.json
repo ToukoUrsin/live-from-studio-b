@@ -226,6 +226,27 @@
     40.0
    ],
    "share_beyond_perfect_window": 0.279
+  },
+  "word_level": {
+   "what": "end of every word, for the word-by-word script light and the word where an actor breaks off to react",
+   "with": "ElevenLabs character timestamps: end of the word's last character, plus one constant offset fitted on the other lines",
+   "without": "words spread over the speech span read off the waveform (start at peak - 35 dB, end at the best threshold above), by character position, plus one constant offset fitted on the other lines",
+   "truth": "word ends from ElevenLabs Scribe on the same files",
+   "lines_used": 225,
+   "lines_skipped_word_count_mismatch": 26,
+   "n_words": 2262,
+   "mean_err_with_ms": 35.0,
+   "mean_err_without_ms": 196.1,
+   "median_err_with_ms": 24.3,
+   "median_err_without_ms": 104.0,
+   "mean_diff_ms": 161.2,
+   "ci95_ms": [
+    131.1,
+    196.7
+   ],
+   "ci_note": "bootstrap over lines (words of a line resampled together), 10000 resamples",
+   "share_with_beyond_100ms": 0.047,
+   "share_without_beyond_100ms": 0.514
   }
  },
  "dead_air": {
@@ -246,61 +267,67 @@
  "harness_runs": {
   "ep1-human": {
    "episode": "ep1",
+   "hurried": 0,
    "cues": 24,
    "perfect": 16,
    "good": 8,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 334,
+   "seconds": 331,
    "errors": 0
   },
   "ep1-miss": {
    "episode": "ep1",
+   "hurried": 0,
    "cues": 24,
    "perfect": 0,
    "good": 0,
    "miss": 24,
    "wrong": 0,
    "adlibs_heard": 24,
-   "seconds": 409,
+   "seconds": 407,
    "errors": 0
   },
   "ep1-perfect": {
    "episode": "ep1",
+   "hurried": 0,
    "cues": 24,
    "perfect": 24,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 331,
+   "seconds": 330,
    "errors": 0
   },
   "ep1-wrong": {
    "episode": "ep1",
+   "hurried": 0,
    "cues": 24,
    "perfect": 0,
    "good": 0,
    "miss": 0,
    "wrong": 24,
    "adlibs_heard": 26,
-   "seconds": 417,
+   "seconds": 414,
    "errors": 0
   },
   "ep2-human": {
    "episode": "ep2",
+   "hurried": 0,
    "cues": 12,
-   "perfect": 6,
-   "good": 6,
+   "perfect": 7,
+   "good": 5,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 342,
+   "seconds": 337,
    "errors": 0
   },
   "ep2-miss": {
    "episode": "ep2",
+   "hurried": 0,
    "cues": 12,
    "perfect": 0,
    "good": 0,
@@ -312,25 +339,67 @@
   },
   "ep2-perfect": {
    "episode": "ep2",
+   "hurried": 0,
    "cues": 12,
    "perfect": 12,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 339,
+   "seconds": 336,
    "errors": 0
   },
   "ep2-wrong": {
    "episode": "ep2",
+   "hurried": 0,
    "cues": 12,
    "perfect": 0,
    "good": 0,
    "miss": 0,
    "wrong": 12,
    "adlibs_heard": 15,
-   "seconds": 387,
+   "seconds": 386,
+   "errors": 0
+  },
+  "hurry-ep1-perfect": {
+   "episode": "ep1",
+   "hurried": 59,
+   "cues": 24,
+   "perfect": 24,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 154,
+   "errors": 0
+  },
+  "hurry-ep2-human": {
+   "episode": "ep2",
+   "hurried": 63,
+   "cues": 12,
+   "perfect": 6,
+   "good": 6,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 145,
    "errors": 0
   }
+ },
+ "perf_software_gpu": {
+  "what": "frame time while a show runs, software GPU (SwiftShader via ANGLE), headless Chromium, 1366x768, light tier (no MSAA, bloom, shadows or point lights, 0.35 pixel ratio); tools/fps_probe.mjs on a 4-core cloud machine (drun)",
+  "measured": "2026-12-07",
+  "w": 1366,
+  "h": 768,
+  "frames": 102,
+  "median_ms": 81.4,
+  "p90_ms": 149.3,
+  "sw": true,
+  "pr": 0.35,
+  "calls": 116,
+  "tris": 12814,
+  "lights": 7,
+  "meshes": 144,
+  "errors": []
  }
 }

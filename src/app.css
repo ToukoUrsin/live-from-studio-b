@@ -139,3 +139,10 @@ body{font-family:Georgia,'Times New Roman',serif}
 .r.cue.hid{opacity:.55;letter-spacing:.08em}
 @media (max-height:520px){.tally{padding:2px 6px;min-width:0}.tally .pts{font-size:16px}.md{width:160px;padding:5px 8px}.md span{display:none}}
 @media (orientation:portrait) and (max-width:700px){.tally{flex-direction:row;gap:6px;align-items:center}.tally .pts{font-size:16px}}
+
+.tgrow{display:flex;gap:6px}
+.dares{top:190px;bottom:auto}
+.coarse .dares{top:190px}
+@media (max-height:520px){.dares{top:auto;bottom:8px}}
+/* Pro: the prop names stay on the table, so the player can find what the cue asks for */
+@media (min-width:1000px) and (min-height:521px){.m-pro .plabel span{opacity:.82}}

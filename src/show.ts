@@ -31,6 +31,7 @@ export type ShowEvent =
   | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action }
   | { t: 'result'; r: CueResult }
   | { t: 'sound'; action: Action; at: number; scripted: boolean }
+  | { t: 'cut'; id: string; at: number }
   | { t: 'end'; ep: string; results: CueResult[]; gags: string[]; noises: number };
 
 /** Every ad-lib an episode can produce: miss covers, wrong-prop covers, generic reactions, flag lines and alt lines. */
@@ -78,7 +79,7 @@ export class Show {
   private waiting: 'line' | 'other' = 'other';
   /** seconds the rest of the show moved back because an actor stopped mid-line to react */
   private shift = 0;
-  private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; words: [number, number, number, number][]; off: number } = null;
+  private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; words: [number, number, number, number][]; off: number; ref?: number; toCue?: boolean } = null;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   constructor(a: AudioEngine, on: (e: ShowEvent) => void, ep: Episode = EPISODE) { this.a = a; this.on = on; this.ep = ep; this.jimHere = ep.id !== 'ep1'; this.scene = ep.steps[0]?.id ?? 'S1'; }
 
@@ -162,13 +163,32 @@ export class Show {
     this.gags.add('G_' + r.id.split('_').slice(1, -1).join('_'));
     const resumeAt = said.end + 0.3, rest = c.dur - w[0];
     const p = a.play('line:' + c.id, resumeAt, { offset: c.off + w[0], dur: rest });
-    const back = { ...c, start: resumeAt - w[0], src: p?.src };
+    const back = { ...c, start: resumeAt - w[0], src: p?.src, ref: c.ref === undefined ? undefined : c.ref + (resumeAt - cutAt) };
     this.curLine = back;
     setTimeout(() => { if (!this.stopped) { this.on({ t: 'line', id: c.id, row: c.row, audio: 'line:' + c.id, who: c.who, text: c.text, dir: c.dir, at: back.start, dur: c.dur, words: c.words, kind: 'script' }); this.lastWho = c.who; } }, Math.max(0, (resumeAt - a.now) * 1000 - 30));
     this.shift += resumeAt - cutAt;
   }
 
   stop() { this.stopped = true; this.a.stopAllBeds(); }
+
+  /** The director's "cut to the cue" signal: the actor drops the rest of the line at the next word, and the show moves on. */
+  hurry(): boolean {
+    const c = this.curLine, a = this.a;
+    if (this.stopped || !c || !c.src || c.ref === undefined || this.pending) return false;
+    const now = a.now, rel = now + 0.06 - c.start;
+    if (rel < 0.2 || c.start + c.dur - now < 0.45) return false;
+    const w = c.words.find(x => x[0] >= rel);
+    const cutAt = w ? c.start + w[0] : now + 0.06;
+    if (c.start + c.dur - cutAt < 0.3) return false;
+    try { c.src.stop(cutAt); } catch { return false; }
+    // the next line follows at its usual gap; a cue gets its mark 0.9 s after the cut, so its window opens after the line stops
+    this.shift += cutAt - c.ref + (c.toCue ? 0.9 : 0);
+    this.curLine = null;
+    this.hurried++;
+    this.on({ t: 'cut', id: c.row ?? c.id, at: cutAt });
+    return true;
+  }
+  hurried = 0;
 
   async run() {
     const a = this.a;
@@ -215,6 +235,7 @@ export class Show {
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene');
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
+        if (this.curLine && this.curLine.id === id) { this.curLine.toCue = !!nx && nx.k === 'cue'; this.curLine.ref = this.curLine.toCue ? said.spoken : said.end; }
         continue;
       }
       if (s.k === 'cue') t = await this.cue(s, t);
@@ -226,9 +247,11 @@ export class Show {
 
   private async cue(step: Extract<Step, { k: 'cue' }>, mark: number): Promise<number> {
     const a = this.a;
-    const open = mark - WIN.early, close = mark + WIN.edge;
+    let open = mark - WIN.early, close = mark + WIN.edge;
     this.shift = 0;
     await this.until(open - 0.25);
+    // the line before the cue was cut short: the mark moves with it
+    if (this.shift) { mark += this.shift; open = mark - WIN.early; close = mark + WIN.edge; this.shift = 0; }
     this.curLine = null;
     if (this.under) { const u = this.under; this.under = null; u.gain.gain.cancelScheduledValues(a.now); u.gain.gain.setValueAtTime(u.gain.gain.value, a.now); u.gain.gain.linearRampToValueAtTime(0, a.now + 0.5); try { u.src.stop(a.now + 0.6); } catch { /* ended */ } }
     // the cover line is scheduled now and cancelled by a press, so a miss never waits on a timer

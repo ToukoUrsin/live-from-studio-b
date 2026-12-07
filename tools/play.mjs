@@ -17,7 +17,7 @@ await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot
 await page.click('button.go');
 try { await page.waitForFunction(() => window.__sb, null, { timeout: 60000 }); } catch (e) { await page.evaluate(() => window.__studio?.comp.render()); await page.screenshot({ path: out + '/err.png' }); console.log(JSON.stringify({ mode, stuck: true, errors, body: (await page.textContent('body')).slice(0, 100), dbg: await page.evaluate(() => ({ s: location.search, has: typeof window.__sb, scripts: [...document.scripts].map(s => s.src) })) })); process.exit(1); }
 if (process.env.STALL) await page.evaluate(ms => { setInterval(() => { const t = performance.now(); while (performance.now() - t < ms); }, 20); }, +process.env.STALL);
-let lastStray = Date.now();
+let lastStray = Date.now(); let lastHurry = Date.now();
 const dbg = []; const presses = []; const jit = new Map(); const shots = [20, 60, 120, 200]; let si = 0; let done = false; let seen = new Set(); let k = 0; let prevP = false; let justDone = 0;
 const human = () => { const u = Math.random(); return (u < 0.5 ? 1 : -1) * Math.pow(Math.random(), 1.5) * 0.12 + 0.03; };
 while (!done) {
@@ -31,6 +31,7 @@ while (!done) {
     if (mode === 'miss') seen.add(st.p.id);
     else if (st.now >= target - 0.006) { seen.add(st.p.id); presses.push([st.p.id, st.now.toFixed(3), ((Date.now() - t0) / 1000).toFixed(2)]); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); if (process.env.DOUBLE) { await page.waitForTimeout(30); await page.keyboard.press(mode === 'wrong' ? 'a' : KEY[st.p.prop]); } }
   }
+  if (process.env.HURRY && !st.p && Date.now() - lastHurry > 1200) { lastHurry = Date.now(); await page.keyboard.press(' '); }
   if (process.env.STRAY && !st.p && Date.now() - lastStray > 9000) { lastStray = Date.now(); await page.keyboard.press('g'); }
   const el = (Date.now() - t0) / 1000;
   // screenshots only just after a cue resolves, so a slow software-GL render never covers a cue window
@@ -45,7 +46,7 @@ if (process.env.STRAY) console.log('STRAY ' + JSON.stringify(await page.evaluate
 const log = await page.evaluate(() => window.__sb.log);
 const end = log.find(e => e.t === 'end');
 fs.writeFileSync(out + '/log.json', JSON.stringify(log));
-const res = { mode, seconds: Math.round((Date.now() - t0) / 1000), errors, results: end?.results?.map(r => r.id + ':' + r.grade + (r.dms !== undefined ? '(' + r.dms + ')' : '')), gags: end?.gags?.length, noises: end?.noises };
+const res = { mode, hurried: await page.evaluate(() => window.__sb.show.hurried), seconds: Math.round((Date.now() - t0) / 1000), errors, results: end?.results?.map(r => r.id + ':' + r.grade + (r.dms !== undefined ? '(' + r.dms + ')' : '')), gags: end?.gags?.length, noises: end?.noises };
 fs.writeFileSync(out + '/summary.json', JSON.stringify(res, null, 1));
 console.log(JSON.stringify(res));
 await browser.close(); srv.close();

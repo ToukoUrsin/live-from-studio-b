@@ -127,15 +127,17 @@ export class Studio {
   mic!: THREE.Group;
   hover: PropId | null = null; clock = new THREE.Clock(); raf = 0; dead = false; reduced = false;
   /** tests: draw rarely so a software GPU cannot stall the page */ sparse = new URLSearchParams(location.search).has('norender');
-  private nf = 0; private slow = 0; private fxLevel = 2; bloom!: UnrealBloomPass;
+  private nf = 0; private slow = 0; private fxLevel = 2; bloom!: UnrealBloomPass; software = false;
   onPress: (a: PropId, ts: number) => void;
   labels = new Map<PropId, HTMLElement>(); labelRoot: HTMLElement; viewShift = 0;
   private ray = new THREE.Raycaster(); private ptr = new THREE.Vector2();
   constructor(private canvas: HTMLCanvasElement, labelRoot: HTMLElement, onPress: (a: PropId, ts: number) => void) {
     this.onPress = onPress; this.labelRoot = labelRoot;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    // a software GPU (SwiftShader, llvmpipe) gets the light tier from the first frame: no MSAA, no bloom, no shadows, half resolution
+    this.software = softwareGL();
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance' });
+    r.setPixelRatio(this.software ? 0.35 : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.25;
     this.scene.background = new THREE.Color('#0d0906'); this.scene.fog = new THREE.Fog('#0d0906', 6, 14);
@@ -400,10 +402,12 @@ export class Studio {
     void slot;
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
     this.dir.m.position.y = -0.15 + (this.reduced ? 0 : Math.sin(T * 0.9) * 0.006);
+    if (this.nf === 0 && this.software) { this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = -1; this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }
     this.nf++;
-    if (!this.sparse) this.comp.render();
+    // the lightest tier draws straight to the screen, skipping the composer's full-screen passes
+    if (!this.sparse) { if (this.fxLevel < 0) this.r.render(this.scene, this.cam); else this.comp.render(); }
     // keep the frame rate: drop bloom, then shadows and resolution, if frames run long
-    if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > 0) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.r.shadowMap.enabled = false; this.r.setPixelRatio(1); this.resize(); } } }
+    if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > -1) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.r.shadowMap.enabled = false; this.r.setPixelRatio(this.fxLevel === 0 ? 1 : 0.6); this.resize(); } } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
     for (const [id, el] of this.labels) {
@@ -415,4 +419,17 @@ export class Studio {
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.canvas.removeEventListener('pointerdown', this.pd); this.canvas.removeEventListener('pointermove', this.pm); for (const el of this.labels.values()) el.remove(); this.r.dispose(); }
 }
 
+export function hasWebGL() {
+  try { const c = document.createElement('canvas'); const gl = c.getContext('webgl2') ?? c.getContext('webgl'); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return !!gl; } catch { return false; }
+}
+function softwareGL() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+    if (!gl) return false;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch { return false; }
+}
 const POP: Record<PropId, string> = { bell: 'BRRRING!', phone: 'CLACK', door_slam: 'SLAM!', door_open: 'CREEAK', knock: 'KNOCK KNOCK', motor: 'VROOM', motor_up: 'VRRRRM!', gears: 'GRRIND', siren: 'WEE-OOO!', horn: 'AH-OOGA!', squeal: 'SCREEE!', punch: 'POW!', gunshot: 'BANG!', cowbell: 'CLONK?', coconuts: 'CLIP-CLOP', thunder: 'KA-BOOM!', wind: 'WHOOOSH', bird: 'TWEET!', cellophane: 'CRACKLE' };
