@@ -171,7 +171,7 @@
   "music": "Music"
  },
  "cue_timing_with_without_timestamps": {
-  "what": "where the game puts each cue mark: the end of the line before it",
+  "what": "where the game puts each cue mark: 120 ms after the speech of the line before it ends",
   "with": "ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines",
   "without": "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
   "truth": "end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files",
@@ -205,70 +205,15 @@
   "resamples": 10000
  },
  "harness_runs": {
-  "ep1-perfect": {
-   "episode": "ep1",
-   "cues": 24,
-   "perfect": 24,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 345,
-   "errors": 0
-  },
-  "ep2-human": {
-   "episode": "ep2",
-   "cues": 12,
-   "perfect": 6,
-   "good": 6,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 344,
-   "errors": 0
-  },
-  "ep2-miss": {
-   "episode": "ep2",
-   "cues": 12,
-   "perfect": 0,
-   "good": 0,
-   "miss": 12,
-   "wrong": 0,
-   "adlibs_heard": 12,
-   "seconds": 378,
-   "errors": 0
-  },
-  "ep2-perfect": {
-   "episode": "ep2",
-   "cues": 12,
-   "perfect": 12,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 340,
-   "errors": 0
-  },
-  "ep2-wrong": {
-   "episode": "ep2",
-   "cues": 12,
-   "perfect": 0,
-   "good": 0,
-   "miss": 0,
-   "wrong": 12,
-   "adlibs_heard": 8,
-   "seconds": 382,
-   "errors": 0
-  },
   "ep1-human": {
    "episode": "ep1",
    "cues": 24,
-   "perfect": 18,
-   "good": 6,
+   "perfect": 14,
+   "good": 10,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 354,
+   "seconds": 336,
    "errors": 0
   },
   "ep1-miss": {
@@ -279,7 +224,18 @@
    "miss": 24,
    "wrong": 0,
    "adlibs_heard": 24,
-   "seconds": 434,
+   "seconds": 409,
+   "errors": 0
+  },
+  "ep1-perfect": {
+   "episode": "ep1",
+   "cues": 24,
+   "perfect": 24,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 333,
    "errors": 0
   },
   "ep1-wrong": {
@@ -290,7 +246,51 @@
    "miss": 0,
    "wrong": 24,
    "adlibs_heard": 9,
-   "seconds": 423,
+   "seconds": 401,
+   "errors": 0
+  },
+  "ep2-human": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 7,
+   "good": 5,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 339,
+   "errors": 0
+  },
+  "ep2-miss": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 0,
+   "good": 0,
+   "miss": 12,
+   "wrong": 0,
+   "adlibs_heard": 12,
+   "seconds": 376,
+   "errors": 0
+  },
+  "ep2-perfect": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 12,
+   "good": 0,
+   "miss": 0,
+   "wrong": 0,
+   "adlibs_heard": 0,
+   "seconds": 339,
+   "errors": 0
+  },
+  "ep2-wrong": {
+   "episode": "ep2",
+   "cues": 12,
+   "perfect": 0,
+   "good": 0,
+   "miss": 0,
+   "wrong": 12,
+   "adlibs_heard": 8,
+   "seconds": 379,
    "errors": 0
   }
  }

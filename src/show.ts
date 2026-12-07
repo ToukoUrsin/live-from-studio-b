@@ -17,7 +17,7 @@ export type Episode = { id: string; title: string; series: string; year: number;
 export const EPISODES = [EP1, EP2] as unknown as Episode[];
 export const EPISODE = EPISODES[0];
 const GENERIC = GEN as Record<string, Record<string, string>>;
-const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; w: [number, number, number, number][] }>;
+const AL = ALIGN as unknown as Record<string, { t0: number; t1: number; e: number; w: [number, number, number, number][] }>;
 
 export const WIN = { perfect: 0.06, good: 0.15, edge: 0.35 };
 export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'miss' | 'wrong';
@@ -51,7 +51,8 @@ function lineIds(ep: Episode): string[] {
   return Object.keys(AL).filter(id => own.has(id) || id.startsWith('G_'));
 }
 
-const GAP_SAME = 0.18, GAP_OTHER = 0.32, CUE_AFTER = 0.16, LOOKAHEAD = 0.45;
+// BEAT: a cue's mark sits this long after the speech of the line before it ends (end from the ElevenLabs timestamps)
+const GAP_SAME = 0.18, GAP_OTHER = 0.32, BEAT = 0.12, LOOKAHEAD = 0.45;
 
 export class Show {
   a: AudioEngine;
@@ -84,13 +85,13 @@ export class Show {
   private async until(t: number) { while (!this.stopped && this.a.now < t) await new Promise(r => setTimeout(r, Math.min(40, Math.max(4, (t - this.a.now) * 1000 - 8)))); }
 
   private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string, row?: string) {
-    const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at }; }
+    const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at, spoken: at }; }
     const dur = al.t1 - al.t0;
     const p = this.a.play('line:' + id, at, { offset: al.t0, dur });
     const start = p?.at ?? at;
     this.on({ t: 'line', id, row, audio: 'line:' + id, who, text, dir, at: start, dur, words: al.w, kind });
     this.lastWho = who;
-    return { start, end: start + dur, src: p?.src };
+    return { start, end: start + dur, spoken: start + al.e, src: p?.src };
   }
   private gapFor(who: Who) { return this.lastWho === who ? GAP_SAME : GAP_OTHER; }
 
@@ -99,7 +100,9 @@ export class Show {
     let real: Action = act; let sfx: string = act;
     const expect = this.pending?.step.prop;
     if (act === 'motor') {
-      if (this.a.hasBed('motor') || expect === 'motor_stop') { real = 'motor_stop'; sfx = 'motor_stop'; this.a.stopBed('motor', 1.4); }
+      const on = this.a.hasBed('motor');
+      if (expect === 'motor_stop' || (on && expect !== 'motor')) { real = 'motor_stop'; sfx = 'motor_stop'; this.a.stopBed('motor', 1.4); }
+      else if (on) { this.a.bedGain('motor', 0.8, 0.3); sfx = ''; } // the cue wants the motor and it is already running: keep it going
       else { this.a.bed('motor', this.scene === 'S1' ? 'sfx:motor' : 'sfx:motor_run', this.scene === 'S1' ? 0.45 : 0.6, 0.25); sfx = ''; }
     } else if (act === 'motor_up') { this.a.bedGain('motor', 1.0, 0.8); }
     else if (act === 'phone') { sfx = this.offHook ? 'hangup' : 'phone'; this.offHook = !this.offHook; }
@@ -174,7 +177,7 @@ export class Show {
         const at = t + (this.lastWho ? 0 : 0);
         const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene');
-        t = said.end + (nx && (nx.k === 'line' || nx.k === 'flagline') ? (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : CUE_AFTER);
+        t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;
         continue;
       }
       if (s.k === 'cue') t = await this.cue(s, t);

@@ -24,7 +24,7 @@ Episode 1 has 63 ad-libs: 24 covers for missed cues, 15 for wrong props, 20 reac
 
 ## Controls
 
-Keys 1-0 and Q-H fire the 19 props on the foley table, or click and tap them. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms away still counts. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen.
+Keys 1-0 and Q-H fire the 19 props on the foley table, or click and tap them. 5 of them are never in either script (in Episode 1, the coconut shells are a decoy too; in Episode 2 they are the horses). Timing is judged on the audio clock: within 60 ms of the mark is on the mark, within 150 ms is close, and a press up to 350 ms away still counts. If your speakers or Bluetooth headphones play late, use **Calibrate** on the title screen. P or Esc pauses the show; R switches between the studio and a 1936 radio at home.
 
 ## How ElevenLabs makes it work
 
@@ -36,7 +36,7 @@ All the sound is from ElevenLabs:
 
 Two features carry the game:
 
-1. **Character timestamps place every cue.** The mark for a cue is the end of the line before it. The timestamps put that mark 33.9 ms (mean) from where the speech actually ends. Without timestamps, the best guess from the text alone (each voice's own speaking rate, fitted on its other lines, and given the true start of speech) is 496.1 ms off. Paired difference 462.2 ms, 95% bootstrap CI [382.5, 561.6], over 251 lines. Without timestamps, 87% of marks would land outside the 60 ms window, against 16% with them. The end of speech was measured by ElevenLabs Scribe speech to text on the same files.
+1. **Character timestamps place every cue.** The mark for a cue is a beat (120 ms) after the line before it ends, so the game has to know where each line's speech ends. The timestamps put that end 33.9 ms (mean) from where the speech actually ends. Without timestamps, the best guess from the text alone (each voice's own speaking rate, fitted on its other lines, and given the true start of speech) is 496.1 ms off. Paired difference 462.2 ms, 95% bootstrap CI [382.5, 561.6], over 251 lines. Without timestamps, 87% of marks would land outside the 60 ms window, against 16% with them. The end of speech was measured by ElevenLabs Scribe speech to text on the same files.
 2. **Pre-rendered covers leave no dead air.** Every cover line is generated ahead, scheduled on the audio clock when the cue opens, and cancelled if you hit it. Over 30 real cues, dead air after a miss is 8.7 ms (mean), against 272.8 ms for generating the same line live with ElevenLabs' fastest streaming model (paired difference 264.2 ms, 95% bootstrap CI [205.1, 351.4]). The live figure is a lower bound: time to first byte plus leading silence, with no browser decode.
 
 All numbers are in [numbers.json](numbers.json), written by `tools/numbers.py`.

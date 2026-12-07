@@ -57,7 +57,7 @@ export default function App() {
     }
     if (e.t === 'line') {
       setRows(rs => {
-        const i = rs.findIndex(r => r.id === (e.row ?? e.id));
+        const i = e.kind === 'script' ? rs.findIndex(r => r.id === (e.row ?? e.id)) : -1;
         if (i >= 0) { const c = rs.slice(); c[i] = { ...c[i], text: e.text, at: e.at, dur: e.dur, words: e.words }; return c; }
         // ad-lib / reaction: insert after the current position
         const pos = rs.findIndex(r => r.key === cur);
@@ -90,17 +90,21 @@ export default function App() {
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
   useEffect(() => { const el = scroller.current?.querySelector('.now'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [cur]);
 
-  const press = useCallback((act: Action, stamp: number) => { show.current?.press(act, stamp); }, []);
+  const [paused, setPaused] = useState(false); const pausedRef = useRef(false); pausedRef.current = paused;
+  function togglePause() { const a = eng.current; if (!a) return; const p = !pausedRef.current; pausedRef.current = p; setPaused(p); if (p) void a.ctx.suspend(); else void a.ctx.resume(); }
+  const press = useCallback((act: Action, stamp: number) => { if (pausedRef.current) return; show.current?.press(act, stamp); }, []);
   const pressRef = useRef(press); pressRef.current = press;
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key.toLowerCase() === 'r' && (phase === 'live' || phase === 'end')) { setRadio(r => !r); return; }
+      if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && phase === 'live') { e.preventDefault(); togglePause(); return; }
+      if (pausedRef.current) return;
       const p = PROP_BY_KEY.get(e.key.toLowerCase());
       if (p && phase === 'live') { e.preventDefault(); press(p.id, e.timeStamp); }
     };
     window.addEventListener('keydown', kd); return () => window.removeEventListener('keydown', kd);
-  }, [phase, press]);
+  }, [phase, press]); // eslint-disable-line
 
   function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); eng.current.setRadio(radio); bindAudio(eng.current); } return eng.current; }
   async function start(i = epi) {
@@ -110,7 +114,7 @@ export default function App() {
     const keys = Show.audioKeys(e); let n = 0;
     await Promise.all(keys.map(([k, u]) => a.load(k, u).then(() => setLoad(++n / keys.length))));
     a.play('sfx:onair', a.now + 0.05, { bus: a.room });
-    setRows(scriptRows(e)); setEnd(null); setStamp(null); setScene('');
+    setRows(scriptRows(e)); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
     const s = new Show(a, ev => onRef.current(ev), e); show.current = s;
     if (location.search.includes('test=1')) (window as unknown as { __sb: unknown }).__sb = { show: s, eng: a, log: [] as unknown[] };
     track('show_start', { step: 1, mode: e.id });
@@ -165,6 +169,7 @@ export default function App() {
               })}
             </div>
           </div>
+          {paused && <div className="paused" onClick={togglePause}><b>PAUSED</b><span>Press P or Esc, or tap, to go back on the air</span></div>}
           {stamp && <div key={stamp.n} className={'stamp g-' + stamp.grade}><b>{stamp.txt}</b><span>{stamp.sub}</span></div>}
           {phase === 'end' && end && <EndCard key={ep.id + end.results.length + end.gags.join()} end={end} ep={ep} next={epi + 1 < EPISODES.length ? epi + 1 : null} onAgain={again} />}
         </div>

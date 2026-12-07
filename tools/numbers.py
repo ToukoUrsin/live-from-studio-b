@@ -56,7 +56,7 @@ random.seed(7); d = [r['err_without'] - r['err_with'] for r in rows]; B = []
 for _ in range(10000):
     s = [random.choice(d) for _ in d]; B.append(sum(s) / len(s))
 B.sort()
-ts = {'what': 'where the game puts each cue mark: the end of the line before it',
+ts = {'what': 'where the game puts each cue mark: 120 ms after the speech of the line before it ends',
       'with': 'ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines',
       'without': "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
       'truth': 'end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files',
