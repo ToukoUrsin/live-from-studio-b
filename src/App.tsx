@@ -28,8 +28,8 @@ const MODES: Record<Mode, { name: string; mult: number; say: string }> = {
   veteran: { name: 'Veteran', mult: 2, say: 'Cues hidden, no lamp: follow the story by ear' },
 };
 const BASE: Record<string, number> = { perfect: 100, good: 60, early: 25, late: 25 };
-/** Points per cue: a streak of on-the-mark or close hits adds 10% a cue (up to +50%); a dared wrong prop pays 120 and keeps the streak; a wrong prop whose cover you have never heard pays 80 and keeps it too; a ride pays up to 150 by the share of it kept going; the mode multiplies it all. */
-export function tally(R: CueResult[], mode: Mode, dared: Set<string>, rides: CueResult[] = []) {
+/** Points per cue: a streak of on-the-mark or close hits adds 10% a cue (up to +50%); a dared wrong prop pays 120 and keeps the streak; a wrong prop whose cover you have never heard pays 80 and keeps it too; a stray noise that gets a reaction you have never heard pays 40; a ride pays up to 150 by the share of it kept going; the mode multiplies it all. */
+export function tally(R: CueResult[], mode: Mode, dared: Set<string>, rides: CueResult[] = [], strays = 0) {
   let total = 0, streak = 0, best = 0; const pts: number[] = [];
   for (const r of R) {
     let p: number;
@@ -40,10 +40,12 @@ export function tally(R: CueResult[], mode: Mode, dared: Set<string>, rides: Cue
     p = Math.round(p * MODES[mode].mult); pts.push(p); total += p;
   }
   for (const r of rides) total += Math.round(RIDE_PTS * (r.ride ?? 0) * MODES[mode].mult);
+  total += strays * Math.round(NEW_STRAY * MODES[mode].mult);
   return { total, streak, best, pts };
 }
 const RIDE_PTS = 150;
 const NEW_COVER = 80;
+const NEW_STRAY = 40;
 function savedMode(): Mode { const m = localStorage.getItem('sb.mode'); if (m === 'rookie' || m === 'pro' || m === 'veteran') return m; return 'pro'; }
 const GRADE_TXT: Record<string, string> = { perfect: 'ON THE MARK', good: 'CLOSE', early: 'EARLY', late: 'LATE', miss: 'MISSED', wrong: 'WRONG PROP' };
 
@@ -78,6 +80,7 @@ export default function App() {
   const cueAt = useRef({ open: 0, mark: 0 });
   const [dares, setDares] = useState<Dare[]>([]); const daresRef = useRef<Dare[]>([]); daresRef.current = dares;
   const seenRef = useRef<Set<string>>(new Set()); // every cover heard before this moment, all shows
+  const strayRef = useRef(0); // stray noises this show that drew a reaction never heard before
   const [loadErr, setLoadErr] = useState('');
 
   const onEvent = useCallback((e: ShowEvent) => {
@@ -91,6 +94,11 @@ export default function App() {
       else if (e.t === 'scene') st.setScene(e.id);
       else if (e.t === 'onair') st.setOnAir(true);
       else if (e.t === 'end') { st.setOnAir(false); st.setSpeaker(null); localStorage.setItem('sb.shows', String(Number(localStorage.getItem('sb.shows') || 0) + 1)); }
+    }
+    if (e.t === 'line' && e.kind === 'reaction' && e.id.startsWith('G_')) {
+      // a stray noise drew a reaction nobody has heard before: that pays too
+      const g = e.id.slice(0, e.id.lastIndexOf('_'));
+      if (g !== 'G_again' && !seenRef.current.has(g)) { seenRef.current.add(g); strayRef.current++; setStamp({ txt: 'NEW COVER', sub: 'a stray noise they had not covered · +' + Math.round(NEW_STRAY * MODES[modeRef.current].mult), grade: 'dare', n: Date.now() }); }
     }
     if (e.t === 'line') {
       setRows(rs => {
@@ -138,7 +146,7 @@ export default function App() {
     else if (e.t === 'skip') setRows(rs => rs.map(r => r.id === e.id ? { ...r, cut: true } : r));
     else if (e.t === 'scene') setScene(e.title);
     else if (e.t === 'sound') { setFlash(e.action + ':' + Date.now()); }
-    else if (e.t === 'end') { setEnd(e); setPhase('end'); }
+    else if (e.t === 'end') { setEnd({ ...e, strays: strayRef.current }); setPhase('end'); }
   }, [cur]);
   const onRef = useRef(onEvent); onRef.current = onEvent;
 
@@ -189,7 +197,7 @@ export default function App() {
     const get = async (k: string, u: string) => { for (let tries = 0; ; tries++) { try { await a.load(k, u); return; } catch (err) { if (tries >= 2) throw err; await new Promise(r => setTimeout(r, 800 * (tries + 1))); } } };
     try { await Promise.all(keys.map(([k, u]) => get(k, u).then(() => setLoad(++n / keys.length)))); }
     catch { setLoadErr('Some of the show\'s sound did not arrive. Check the connection and try again.'); return; }
-    const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; seenRef.current = seenAdlibs(e); resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
+    const dd = pickDares(e, seenAdlibs(e)); setDares(dd); daresRef.current = dd; seenRef.current = seenAdlibs(e); strayRef.current = 0; resultsRef.current = []; ridesRef.current = []; lastRes.current = -9; setShowMode(mode); modeRef.current = mode;
     if (mode === 'veteran') a.play('sfx:onair', a.now + 0.05, { bus: a.room });
     const rehearse = mode !== 'veteran';
     setRows(scriptRows(e, rehearse)); setAir(!rehearse); setEnd(null); setStamp(null); setScene(''); setPaused(false); pausedRef.current = false;
@@ -218,7 +226,7 @@ export default function App() {
           <div className="modes">{(Object.keys(MODES) as Mode[]).map(m => <button key={m} className={'md' + (m === mode ? ' on' : '')} onClick={() => { setMode(m); localStorage.setItem('sb.mode', m); }}><b>{MODES[m].name} <i>×{MODES[m].mult}</i></b><span>{MODES[m].say}</span></button>)}</div>
           <button className="go" onClick={() => start()}>Go on the air</button>
           <button className="link" onClick={calibrate}>Sound late on your speakers or headphones? Calibrate ({savedOffset() > 0 ? '+' : ''}{savedOffset()} ms)</button>
-          <p className="small">Sound on. Keys or clicks fire the props. Hit the marks, or find the covers: a wrong prop the cast has never covered for pays too.</p>
+          <p className="small">Sound on. Keys or clicks fire the props. Hit the marks, or find the covers: a wrong prop or a stray noise the cast has never covered for pays too.</p>
           <p className="small rotate">Best played sideways: turn your phone.</p>
         </div>
       )}
@@ -236,7 +244,7 @@ export default function App() {
             <div className="tgrow"><button className="tg" onClick={togglePause}>Pause (P)</button>
             {phase === 'live' && <button className="tg" onClick={() => show.current?.hurry()} title="The director signals the actor to drop the rest of the line">Cut to the cue (Space)</button>}</div>
             <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
-            {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag)), ridesRef.current); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
+            {phase === 'live' && (() => { const t = tally(resultsRef.current, showMode, new Set(dares.map(d => d.gag)), ridesRef.current, strayRef.current); return <div className="tally"><span className="md-tag">{MODES[showMode].name} ×{MODES[showMode].mult}</span><b key={t.total} className="pts">{t.total.toLocaleString('en-US')}</b>{t.streak > 1 && <span className="streak">streak {t.streak} · +{Math.min(t.streak - 1, 5) * 10}%</span>}</div>; })()}
           </div>
           <div className="script" ref={scroller}>
             <div className="sheet">
@@ -380,7 +388,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
   const ALL_GAGS = gagsOf(ep);
   const [all] = useState(() => { const s = seenAdlibs(ep); const before = s.size; for (const g of end.gags) s.add(g); localStorage.setItem(adlibKey(ep), JSON.stringify([...s])); return { total: s.size, fresh: s.size - before }; });
   const v = review(end, ep);
-  const T = tally(end.results, mode, new Set(dares.map(d => d.gag)), end.rides ?? []); const score = T.total;
+  const T = tally(end.results, mode, new Set(dares.map(d => d.gag)), end.rides ?? [], end.strays ?? 0); const score = T.total;
   const [mine] = useState(() => bestShows(ep, score));
   const [book, setBook] = useState(false);
   const daresDone = dares.filter(d => end.gags.includes(d.gag)).length;
@@ -404,7 +412,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
         {(end.rides ?? []).length > 0 && <p>Kept going: {end.rides.map(r => r.label.toLowerCase().replace(/ under.*| until.*/, '').replace(/^keep the /, '') + ' ' + Math.round((r.ride ?? 0) * 100) + '%').join(' · ')}</p>}
         <p className="score">Show score <b>{score.toLocaleString('en-US')}</b> · {MODES[mode].name} ×{MODES[mode].mult} · best streak {T.best}</p>
         {dares.length > 0 && <p>Director's dares: <b>{daresDone}</b> of {dares.length}</p>}
-        {end.results.some(r => r.fresh) && <p>New covers found: <b>{end.results.filter(r => r.fresh).length}</b></p>}
+        {(end.results.some(r => r.fresh) || (end.strays ?? 0) > 0) && <p>New covers found: <b>{end.results.filter(r => r.fresh).length + (end.strays ?? 0)}</b></p>}
         <p className="adl">Ad-libs heard tonight: <b>{end.gags.length}</b>{all.fresh > 0 && <> ({all.fresh} new)</>}<br />Ad-libs found in “{ep.title}”, all shows: <b>{all.total}</b> of {ALL_GAGS.length}</p>
       </div>
       {board && board.length > 0 ? <ol className="board">{board.map((b, i) => <li key={i} className={b.me ? 'me' : ''}>{b.name} <span>{b.score}</span></li>)}</ol>

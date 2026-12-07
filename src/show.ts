@@ -39,7 +39,7 @@ export type ShowEvent =
   | { t: 'cut'; id: string; at: number }
   | { t: 'ride'; id: string; label: string; prop: Action }
   | { t: 'rideEnd'; r: CueResult }
-  | { t: 'end'; ep: string; results: CueResult[]; rides: CueResult[]; gags: string[]; noises: number };
+  | { t: 'end'; strays?: number; ep: string; results: CueResult[]; rides: CueResult[]; gags: string[]; noises: number };
 
 /** Every ad-lib an episode can produce: miss covers, wrong-prop covers, generic reactions, flag lines and alt lines. */
 export function gagsOf(ep: Episode): string[] {

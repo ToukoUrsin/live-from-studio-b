@@ -1,30 +1,30 @@
 {
  "mode": "human",
  "hurried": 0,
- "seconds": 424,
+ "seconds": 421,
  "errors": [],
  "results": [
-  "KP1:good(134)",
-  "K01:perfect(14)",
-  "K02:perfect(-37)",
-  "K03:perfect(36)",
-  "K04:perfect(-12)",
-  "KP2:good(83)",
-  "K05:good(68)",
-  "K06:perfect(25)",
-  "K07:good(117)",
-  "K08:perfect(6)",
-  "K09:perfect(-8)",
-  "K10:perfect(-21)",
-  "K11:perfect(-22)",
-  "K12:perfect(-26)"
+  "KP1:perfect(-22)",
+  "K01:good(-85)",
+  "K02:perfect(-40)",
+  "K03:perfect(46)",
+  "K04:perfect(49)",
+  "KP2:perfect(42)",
+  "K05:perfect(19)",
+  "K06:perfect(-53)",
+  "K07:perfect(40)",
+  "K08:perfect(12)",
+  "K09:perfect(-10)",
+  "K10:good(89)",
+  "K11:perfect(-18)",
+  "K12:perfect(35)"
  ],
- "score": 3270,
+ "score": 3504,
  "rides": [
   "KP1~:1",
   "KP2~:1",
   "K06~:1"
  ],
  "gags": 2,
- "noises": 43
+ "noises": 42
 }
