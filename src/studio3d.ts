@@ -68,7 +68,7 @@ function figure(who: string, pose: 'stand' | 'lean' | 'startle' = 'stand', open 
     // a head in profile, turned to the microphone: brow, nose, lips and chin read in silhouette, and the jaw drops when the line is spoken
     const head = (x: number, y: number, r: number) => {
       if (who === 'DIRECTOR') { g.beginPath(); g.ellipse(x, y, r * 0.86, r, 0, 0, 7); g.fill(); return; }
-      const o = open ? r * 0.16 : 0, f = (dx: number, dy: number): [number, number] => [x + dx * r, y + dy * r];
+      const o = open ? r * 0.22 : 0, f = (dx: number, dy: number): [number, number] => [x + dx * r, y + dy * r];
       g.beginPath(); g.ellipse(x - r * 0.12, y - r * 0.12, r * 0.9, r * 0.92, 0, 0, 7); g.fill();
       g.beginPath(); g.moveTo(...f(0.3, -0.85));
       const pts: [number, number][] = [[0.68, -0.55], [0.8, -0.22], [0.78, -0.08], [1.1, 0.16], [0.86, 0.26], [0.9, 0.36], [0.8, 0.42]];
@@ -418,7 +418,7 @@ export class Studio {
       const speaking = who === this.speaker;
       let target: THREE.Vector3;
       if (who === 'ANNOUNCER') target = c.home.clone().setZ(speaking ? -3.1 : -3.3);
-      else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.24 : -0.24), c.home.y, -3.15); // the face in profile just beside the mic
+      else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.36 : -0.36), c.home.y, -3.15); // the face in profile just clear of the mic, seen from the audience
       else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.35, -0.85, 0.35, 0.85, -1.85, 1.3][Math.max(0, i)], c.home.y, -3.65); }
       if (!here) target = new THREE.Vector3(-4.4, c.home.y, -3.7);
       if (!c.m.visible && here) { c.m.position.copy(target).setX(-4.4); }
