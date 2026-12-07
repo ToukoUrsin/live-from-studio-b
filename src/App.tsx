@@ -178,6 +178,7 @@ export default function App() {
     s.run();
   }
   function again(i = epi) { start(i); }
+  function leave() { show.current?.stop(); show.current = null; pausedRef.current = false; setPaused(false); void eng.current?.ctx.resume(); studio.current?.setOnAir(false); studio.current?.setSpeaker(null); setEnd(null); setStamp(null); setPhase('title'); }
   async function calibrate() { const a = engine(); await a.resume(); setPhase('calib'); }
 
   const now = eng.current?.now ?? 0;
@@ -231,7 +232,7 @@ export default function App() {
               })}
             </div>
           </div>
-          {paused && <div className="paused" onClick={togglePause}><b>PAUSED</b><span>Press P or Esc, or tap, to go back on the air</span></div>}
+          {paused && <div className="paused" onClick={togglePause}><b>PAUSED</b><span>Press P or Esc, or tap, to go back on the air</span><button className="link" onClick={ev => { ev.stopPropagation(); leave(); }}>Leave the show (back to the title)</button></div>}
           {stamp && <div key={stamp.n} className={'stamp g-' + stamp.grade}><b>{stamp.txt}</b><span>{stamp.sub}</span></div>}
           {phase === 'end' && end && <EndCard key={end.ep + end.results.length + end.gags.join()} end={end} ep={EPISODES.find(x => x.id === end.ep) ?? ep} dares={dares} mode={showMode} next={epi + 1 < EPISODES.length ? epi + 1 : null} onAgain={again} />}
         </div>
