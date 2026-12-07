@@ -8,6 +8,15 @@ const lastChar = a => { let k = a.chars.length - 1; while (k > 0 && /\s/.test(a.
 const diffs = [];
 for (const f of fs.readdirSync('script/align')) { const a = JSON.parse(fs.readFileSync('script/align/' + f)); const w = STT[a.id]?.words; if (w?.length) diffs.push(w.at(-1)[2] - lastChar(a)); }
 const B = diffs.length ? diffs.reduce((s, x) => s + x, 0) / diffs.length : 0;
+// when the speaker's mouth is open: runs of vowel characters, timed by the character timestamps (at least 60 ms each)
+function mouth(a, t0) {
+  const m = []; let cur = null;
+  a.chars.forEach((c, i) => {
+    if (/[aeiouyAEIOUY]/.test(c)) { if (cur && a.start[i] - cur[1] < 0.03) cur[1] = a.end[i]; else { if (cur) m.push(cur); cur = [a.start[i], a.end[i]]; } }
+  });
+  if (cur) m.push(cur);
+  return m.map(([s, e]) => [+(s - t0).toFixed(2), +(Math.max(e, s + 0.06) - t0).toFixed(2)]).flat();
+}
 for (const f of fs.readdirSync('script/align')) {
   const a = JSON.parse(fs.readFileSync('script/align/' + f));
   const words = []; let cur = null;
@@ -17,7 +26,7 @@ for (const f of fs.readdirSync('script/align')) {
   });
   if (cur) words.push(cur);
   const t0 = Math.max(0, (words[0]?.[0] ?? 0) - 0.03), t1 = (words.at(-1)?.[1] ?? a.end.at(-1)) + 0.12;
-  out[a.id] = { t0: +t0.toFixed(3), t1: +t1.toFixed(3), e: +Math.min(t1 - t0, Math.max(0.05, lastChar(a) + B - t0)).toFixed(3), w: words.map(w => [+(w[0] - t0).toFixed(3), +(w[1] - t0).toFixed(3), w[2], w[3]]) };
+  out[a.id] = { t0: +t0.toFixed(3), t1: +t1.toFixed(3), e: +Math.min(t1 - t0, Math.max(0.05, lastChar(a) + B - t0)).toFixed(3), w: words.map(w => [+(w[0] - t0).toFixed(3), +(w[1] - t0).toFixed(3), w[2], w[3]]), m: mouth(a, t0) };
 }
 fs.mkdirSync('src/data', { recursive: true });
 fs.writeFileSync('src/data/align.json', JSON.stringify(out));

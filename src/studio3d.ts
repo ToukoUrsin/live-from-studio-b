@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PROPS, type Action, type PropId } from './props';
+import ALIGN from './data/align.json';
 
 type Anim = (t: number, p: PropRig) => void;
 interface PropRig { id: PropId; group: THREE.Group; parts: Record<string, THREE.Object3D>; hit: THREE.Mesh; anchor: THREE.Vector3; t: number; anim: Anim; state: Record<string, number>; mats: THREE.MeshStandardMaterial[] }
@@ -51,6 +52,7 @@ function shadeFig(g: CanvasRenderingContext2D, who: string) {
   const gr = g.createLinearGradient(0, 60, 0, h); gr.addColorStop(0, top); gr.addColorStop(0.55, bot); gr.addColorStop(1, '#0a0706');
   g.clearRect(0, 0, w, h);
   g.drawImage(tint('#f0c890', -3, -3), 0, 0);
+  if (who !== 'DIRECTOR') g.drawImage(tint('#d89a5c', 3, -1), 0, 0);
   g.drawImage(tint(gr), 0, 0);
 }
 function glowOf(src: THREE.Texture) {
@@ -60,10 +62,23 @@ function glowOf(src: THREE.Texture) {
   const sg = s.getContext('2d')!; sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, 0, s.width, s.height);
   return canvasTex(c.width, c.height, g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb060'; g.fillRect(0, 0, c.width, c.height); });
 }
-function figure(who: string, pose: 'stand' | 'lean' | 'startle' = 'stand') {
+function figure(who: string, pose: 'stand' | 'lean' | 'startle' = 'stand', open = false) {
   return canvasTex(256, 512, g => {
     g.fillStyle = '#000'; const cx = 128; const lean = pose === 'lean' ? 10 : 0;
-    const head = (x: number, y: number, r: number) => { g.beginPath(); g.ellipse(x, y, r * 0.86, r, 0, 0, 7); g.fill(); };
+    // a head in profile, turned to the microphone: brow, nose, lips and chin read in silhouette, and the jaw drops when the line is spoken
+    const head = (x: number, y: number, r: number) => {
+      if (who === 'DIRECTOR') { g.beginPath(); g.ellipse(x, y, r * 0.86, r, 0, 0, 7); g.fill(); return; }
+      const o = open ? r * 0.16 : 0, f = (dx: number, dy: number): [number, number] => [x + dx * r, y + dy * r];
+      g.beginPath(); g.ellipse(x - r * 0.12, y - r * 0.12, r * 0.9, r * 0.92, 0, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(...f(0.3, -0.85));
+      const pts: [number, number][] = [[0.68, -0.55], [0.8, -0.22], [0.78, -0.08], [1.1, 0.16], [0.86, 0.26], [0.9, 0.36], [0.8, 0.42]];
+      for (const p of pts) g.lineTo(...f(p[0], p[1]));
+      for (const p of [[0.88, 0.5], [0.8, 0.62], [0.84, 0.8], [0.56, 0.9], [0.2, 0.88], [0.0, 1.35], [-0.6, 1.3], [-0.7, 0.3]] as [number, number][]) g.lineTo(x + p[0] * r, y + p[1] * r + o * (p[1] > 0.45 && p[0] > 0 ? 1 : 0));
+      g.closePath(); g.fill();
+      if (open) { g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(...f(0.95, 0.42)); g.lineTo(...f(0.68, 0.46)); g.lineTo(x + 0.95 * r, y + 0.5 * r + o); g.closePath(); g.fill(); g.restore(); }
+      // an ear and the eye socket, cut faintly so the face reads at a distance
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.35; g.beginPath(); g.ellipse(x + r * 0.5, y - r * 0.18, r * 0.09, r * 0.05, 0.2, 0, 7); g.fill(); g.restore();
+    };
     const body = (w: number, top: number, skirt = false) => {
       g.beginPath(); g.moveTo(cx - 18 + lean, top); g.quadraticCurveTo(cx - w, top + 10, cx - w + 4, top + 60);
       if (skirt) { g.lineTo(cx - w - 4, 330); g.quadraticCurveTo(cx, 344, cx + w + 4, 330); }
@@ -75,14 +90,14 @@ function figure(who: string, pose: 'stand' | 'lean' | 'startle' = 'stand') {
     const ranger = (x: number, y: number) => { g.beginPath(); g.ellipse(x, y, 50, 6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 22, y); g.lineTo(x - 6, y - 34); g.lineTo(x, y - 26); g.lineTo(x + 6, y - 34); g.lineTo(x + 22, y); g.fill(); };
     const hx = cx + lean * 2;
     switch (who) {
-      case 'BESS': body(62, 150, true); head(hx, 112, 30); g.beginPath(); g.arc(hx + 4, 80, 18, 0, 7); g.fill(); break; // bun
+      case 'BESS': body(62, 150, true); head(hx, 112, 30); g.beginPath(); g.arc(hx - 24, 96, 15, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx - 4, 88, 30, 18, -0.2, Math.PI, 0); g.fill(); break; // bun at the back, waved hair
       case 'MARY': body(58, 156, true); head(hx, 118, 28); g.beginPath(); g.ellipse(hx, 96, 40, 12, -0.15, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 2, 86, 22, 16, 0, 0, 7); g.fill(); break; // cloche
       case 'JIM': body(70, 150); head(hx, 112, 30); ranger(hx, 88); break;
       case 'JERRY': body(64, 160); head(hx, 122, 29); g.beginPath(); g.ellipse(hx, 98, 30, 14, 0, Math.PI, 0); g.fill(); g.fillRect(hx, 94, 40, 6); break; // cap
       case 'SHERIFF': body(78, 152); head(hx, 114, 31); g.beginPath(); g.ellipse(hx, 90, 60, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(hx - 26, 90); g.quadraticCurveTo(hx - 30, 50, hx - 8, 60); g.quadraticCurveTo(hx, 52, hx + 8, 60); g.quadraticCurveTo(hx + 30, 50, hx + 26, 90); g.fill(); break;
       case 'THIEF': body(60, 158); head(hx, 120, 28); fedora(hx, 98, 40); g.fillRect(cx - 70, 200, 30, 8); break;
       case 'KYGER': body(56, 160); head(hx, 120, 27); fedora(hx, 98, 46); g.fillRect(cx + 40, 214, 34, 22); break; // city hat, briefcase
-      case 'TOM': body(72, 146); head(hx + 6, 118, 29); g.beginPath(); g.ellipse(hx + 6, 98, 36, 6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 6, 92, 26, 12, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(hx - 14, 130); g.quadraticCurveTo(hx + 6, 168, hx + 26, 130); g.fill(); break; // cap, beard, stoop
+      case 'TOM': body(72, 146); head(hx + 6, 118, 29); g.beginPath(); g.ellipse(hx + 6, 98, 36, 6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 6, 92, 26, 12, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(hx + 2, 132); g.quadraticCurveTo(hx + 20, 168, hx + 34, 134); g.fill(); break; // cap, beard, stoop
       case 'ANNOUNCER': body(66, 150); head(hx, 112, 29); g.fillRect(hx - 30, 80, 60, 10); /* slick hair */ g.beginPath(); g.moveTo(cx - 6, 150); g.lineTo(cx + 6, 150); g.lineTo(cx, 168); g.fill(); break;
       case 'DIRECTOR': body(70, 150); head(hx, 112, 30); g.lineWidth = 8; g.strokeStyle = '#000'; g.beginPath(); g.arc(hx, 112, 38, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillRect(hx - 44, 104, 14, 24); g.fillRect(hx + 30, 104, 14, 24); break;
     }
@@ -119,7 +134,7 @@ function directorTex(m: Mood) {
 export class Studio {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; comp: EffectComposer;
   props = new Map<PropId, PropRig>(); hits: THREE.Mesh[] = [];
-  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; startle: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture; startleG: THREE.Texture } }>();
+  cast = new Map<string, { m: THREE.Mesh; home: THREE.Vector3; at: THREE.Vector3; mat: THREE.MeshBasicMaterial; rim: THREE.Mesh; tex: { stand: THREE.Texture; lean: THREE.Texture; leanO: THREE.Texture; startle: THREE.Texture; standG: THREE.Texture; leanG: THREE.Texture; startleG: THREE.Texture } }>();
   speaker: string | null = null; present = new Set<string>(['ANNOUNCER']);
   dir!: { m: THREE.Mesh; tex: Record<Mood, THREE.Texture>; mood: Mood; until: number };
   onair!: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight; on: boolean };
@@ -135,7 +150,7 @@ export class Studio {
     this.onPress = onPress; this.labelRoot = labelRoot;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // a software GPU (SwiftShader, llvmpipe) gets the light tier from the first frame: no MSAA, no bloom, no shadows, half resolution
-    this.software = softwareGL();
+    this.software = softwareGL() && !new URLSearchParams(location.search).has('hq'); // hq: captures on a software GPU at full quality
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance' });
     r.setPixelRatio(this.software ? 0.35 : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -193,13 +208,13 @@ export class Studio {
     // cast silhouettes
     const homes: Record<string, [number, number]> = { BESS: [-1.4, -3.6], JIM: [-0.9, -3.65], JERRY: [0.4, -3.65], MARY: [0.9, -3.6], SHERIFF: [-1.9, -3.65], THIEF: [1.4, -3.7], ANNOUNCER: [1.55, -3.3], KYGER: [1.4, -3.7], TOM: [-1.9, -3.65] };
     for (const who of CAST) {
-      const st = figure(who), le = figure(who, 'lean'), sl = figure(who, 'startle'); const tex = { stand: st, lean: le, startle: sl, standG: glowOf(st), leanG: glowOf(le), startleG: glowOf(sl) };
-      const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false });
+      const st = figure(who), le = figure(who, 'lean'), lo = figure(who, 'lean', true), sl = figure(who, 'startle'); const tex = { stand: st, lean: le, leanO: lo, startle: sl, standG: glowOf(st), leanG: glowOf(le), startleG: glowOf(sl) };
+      const mat = new THREE.MeshBasicMaterial({ map: tex.stand, transparent: true, color: '#ffffff', depthWrite: false, side: THREE.DoubleSide });
       const h = who === 'MARY' || who === 'BESS' ? 1.72 : 1.85;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), mat);
       const [x, z] = homes[who]; const home = new THREE.Vector3(x, h / 2, z);
       m.position.copy(home); m.visible = who === 'ANNOUNCER'; S.add(m);
-      const rim = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), new THREE.MeshBasicMaterial({ map: tex.standG, transparent: true, color: '#ffffff', opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const rim = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.5, h), new THREE.MeshBasicMaterial({ map: tex.standG, transparent: true, color: '#ffffff', opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       rim.position.set(0, 0, -0.01); rim.scale.setScalar(1.04); m.add(rim);
       this.cast.set(who, { m, home, at: home.clone(), mat, rim, tex });
     }
@@ -322,6 +337,13 @@ export class Studio {
     document.querySelectorAll('.pad [data-prop="' + id + '"]').forEach(b => { b.classList.remove('hit'); void (b as HTMLElement).offsetWidth; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 180); });
   }
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
+  /** the line being spoken: the speaker's jaw follows its vowels, timed by the ElevenLabs character timestamps */
+  private talkLine: { who: string; at: number; m: number[] } | null = null; now: () => number = () => 0;
+  talk(who: string, id: string, at: number) { const m = (ALIGN as Record<string, { m?: number[] }>)[id]?.m; this.talkLine = m ? { who, at, m } : null; }
+  private mouthOpen(who: string) {
+    const l = this.talkLine; if (!l || l.who !== who) return false;
+    const t = this.now() - l.at; for (let i = 0; i < l.m.length; i += 2) { if (t < l.m[i]) return false; if (t <= l.m[i + 1]) return true; } return false;
+  }
   setScene(id: string) {
     const by: Record<string, string[]> = { S1: ['ANNOUNCER', 'BESS'], S2: ['ANNOUNCER', 'JIM', 'JERRY'], S3: ['ANNOUNCER', 'JIM', 'JERRY'], S4: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY'], K1: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY'], K2: ['JIM', 'JERRY', 'TOM'], K3: ['ANNOUNCER', 'JIM', 'JERRY', 'KYGER'] };
     this.present = new Set(by[id] ?? ['ANNOUNCER']);
@@ -329,7 +351,7 @@ export class Studio {
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
-  private kick = 0; private zoom = 1; private startleAt = -9;
+  private kick = 0; private zoom = 1; private startleAt = -9; private camBase = new THREE.Vector3(); private camLook = new THREE.Vector3(); private lookX = 0;
   /** the cast jumps at a wrong prop or a stray noise */
   startle() { this.startleAt = this.clock.elapsedTime; }
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }
@@ -356,8 +378,9 @@ export class Studio {
     // portrait: widen the lens until the whole table fits across the phone
     this.cam.aspect = w / h; this.cam.fov = portrait ? Math.min(100, Math.max(66, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(24)) / (w / h)) * 180 / Math.PI)) : 50;
     // camera: the sound man's eye over the table, looking up the studio to the cast and the booth
-    if (portrait) { this.cam.position.set(0, 2.25, 2.2); this.cam.lookAt(0, 0.8, -0.6); }
-    else { this.cam.position.set(0, 2.05, 2.35); this.cam.lookAt(0, 0.98, -0.75); }
+    if (portrait) { this.camBase.set(0, 2.25, 2.2); this.camLook.set(0, 0.8, -0.6); }
+    else { this.camBase.set(0, 2.05, 2.35); this.camLook.set(0, 0.98, -0.75); }
+    this.cam.position.copy(this.camBase); this.cam.lookAt(this.camLook);
     // in landscape the script sheet covers the left; shift the picture right
     const shift = portrait ? 0 : Math.min(0.4, 500 / w) * 0.5;
     this.viewShift = shift;
@@ -382,6 +405,12 @@ export class Studio {
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
     // the camera leans in while a cue is lit and jolts a little on each sound
     if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
+    // a camera operator's slow drift, and a glance toward the microphone while someone is on it
+    if (!this.reduced && this.camBase.lengthSq() > 0) {
+      this.lookX = ease(this.lookX, this.speaker && this.speaker !== 'ANNOUNCER' ? -0.06 : 0, 0.8);
+      this.cam.position.set(this.camBase.x + Math.sin(T * 0.11) * 0.04, this.camBase.y + Math.sin(T * 0.07 + 1) * 0.025, this.camBase.z);
+      this.cam.lookAt(this.camLook.x + this.lookX, this.camLook.y, this.camLook.z);
+    }
     // cast: the speaker steps up to the mic and leans in; the rest wait in the wash
     let slot = 0; const waiting = [...this.present].filter(w => w !== 'ANNOUNCER' && w !== this.speaker);
     for (const [who, c] of this.cast) {
@@ -389,7 +418,7 @@ export class Studio {
       const speaking = who === this.speaker;
       let target: THREE.Vector3;
       if (who === 'ANNOUNCER') target = c.home.clone().setZ(speaking ? -3.1 : -3.3);
-      else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.12 : -0.12), c.home.y, -3.15);
+      else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.24 : -0.24), c.home.y, -3.15); // the face in profile just beside the mic
       else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.35, -0.85, 0.35, 0.85, -1.85, 1.3][Math.max(0, i)], c.home.y, -3.65); }
       if (!here) target = new THREE.Vector3(-4.4, c.home.y, -3.7);
       if (!c.m.visible && here) { c.m.position.copy(target).setX(-4.4); }
@@ -400,7 +429,9 @@ export class Studio {
       c.m.rotation.z = sway + (speaking ? -0.02 : 0);
       const st = T - this.startleAt < 0.75 + (who.length % 3) * 0.08;
       if (st && !this.reduced) { const u = T - this.startleAt; c.m.position.y = c.home.y + Math.max(0, Math.sin(Math.min(1, u / 0.32) * Math.PI)) * 0.09; c.m.rotation.z += Math.sin(u * 30) * 0.02 * Math.max(0, 1 - u); }
-      c.mat.map = st ? c.tex.startle : speaking ? c.tex.lean : c.tex.stand;
+      c.mat.map = st ? c.tex.startle : speaking ? (this.mouthOpen(who) ? c.tex.leanO : c.tex.lean) : c.tex.stand;
+      // everyone faces the microphone; the announcer faces the cast
+      c.m.scale.x = who === 'ANNOUNCER' || c.m.position.x > this.mic.position.x + 0.02 ? -1 : 1;
       (c.rim.material as THREE.MeshBasicMaterial).map = st ? c.tex.startleG : speaking ? c.tex.leanG : c.tex.standG;
       (c.rim.material as THREE.MeshBasicMaterial).opacity = ease((c.rim.material as THREE.MeshBasicMaterial).opacity, speaking ? 0.9 : 0.15, 6);
     }
