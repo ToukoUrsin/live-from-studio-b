@@ -296,13 +296,14 @@ export class Studio {
     if (id === 'motor_up') p.state.up = 1;
     if (id === 'motor') { this.props.get('motor_up')!.state.up = 0; }
     const el = this.labels.get(id); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    document.querySelectorAll('.pad [data-prop="' + id + '"]').forEach(b => { b.classList.remove('hit'); void (b as HTMLElement).offsetWidth; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 180); });
   }
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
   setScene(id: string) {
     const by: Record<string, string[]> = { S1: ['ANNOUNCER', 'BESS'], S2: ['ANNOUNCER', 'JIM', 'JERRY'], S3: ['ANNOUNCER', 'JIM', 'JERRY'], S4: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY', 'MARY'], K1: ['ANNOUNCER', 'BESS', 'JIM', 'JERRY'], K2: ['JIM', 'JERRY', 'TOM'], K3: ['ANNOUNCER', 'JIM', 'JERRY', 'KYGER'] };
     this.present = new Set(by[id] ?? ['ANNOUNCER']);
   }
-  hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); }
+  hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
   mood(m: Mood, secs = 2.2) { this.dir.mood = m; this.dir.until = this.clock.elapsedTime + secs; (this.dir.m.material as THREE.MeshBasicMaterial).map = this.dir.tex[m]; (this.dir.m.material as THREE.MeshBasicMaterial).needsUpdate = true; }

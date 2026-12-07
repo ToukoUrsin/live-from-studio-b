@@ -4,7 +4,7 @@ import json, os, sys, glob, re, subprocess, random, statistics as st
 gen = json.load(open('script/generic.json'))
 EPS = [json.load(open(f)) for f in sorted(glob.glob('script/episode*.json'))]
 PROPS = re.findall(r"\{ id: '(\w+)'", open('src/props.ts').read())
-def ep_stats(ep):
+def gag_ids(ep):
     steps = ep['steps']; cues = [s for s in steps if s['k'] == 'cue']
     gags = set()
     for s in cues:
@@ -15,6 +15,9 @@ def ep_stats(ep):
         if s['k'] == 'flagline': gags.add(s['id'])
         elif s['k'] == 'line' and s.get('alt'):
             for f in s['alt']: gags.add(s['id'] + '_' + f)
+    return gags
+def ep_stats(ep):
+    steps = ep['steps']; cues = [s for s in steps if s['k'] == 'cue']; gags = gag_ids(ep)
     flags = sorted({w.get('flag') for s in cues for w in (s.get('wrong') or {}).values() if w.get('flag')})
     branches = len([s for s in steps if s['k'] == 'flagline']) + sum(len(s.get('alt') or {}) for s in steps if s['k'] == 'line')
     return {'id': ep['id'], 'title': ep['title'], 'aired': ep.get('aired'), 'series': ep['series'], 'year': ep['year'], 'source': ep['source']['url'], 'broadcast': ep['source'].get('broadcast'),
@@ -75,7 +78,7 @@ for f in sorted(glob.glob('test-out/*/summary.json')):
         runs[name if name.startswith('ep') else 'ep1-' + name] = {'episode': name[:3] if name.startswith('ep') else 'ep1', 'cues': len(g), 'perfect': g.count('perfect'), 'good': g.count('good'), 'miss': g.count('miss'), 'wrong': g.count('wrong'), 'adlibs_heard': s.get('gags'), 'seconds': s.get('seconds'), 'errors': len(s.get('errors') or [])}
 sfx = len(glob.glob('public/audio/sfx/*.mp3')); music = len(glob.glob('public/audio/music/*.mp3')); vo = len(glob.glob('public/audio/lines/*.mp3'))
 N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
-     'cues': sum(e['cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': sum(e['adlibs_total'] for e in E),
+     'cues': sum(e['cues'] for e in E), 'script_lines': sum(e['script_lines'] for e in E), 'script_words': sum(e['script_words'] for e in E), 'adlibs_total': len(set().union(*[gag_ids(e) for e in EPS])), 'adlibs_note': 'distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more',
      'props': len(PROPS), 'props_never_cued': sorted(set(PROPS) - cued_any), 'decoy_props': len(set(PROPS) - cued_any), 'decoy_props_ep1': len(set(PROPS) - set(E[0]['props_cued'])),
      'timing_windows_ms': {'perfect': 60, 'good': 150, 'counts': 350},
      'audio_files': {'voice_lines': vo, 'sound_effects': sfx, 'music': music, 'voices_designed': len(json.load(open('script/voices.json')))},

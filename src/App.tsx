@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine, prefetch } from './audio';
 import { Show, EPISODES, gagsOf, type Episode, type ShowEvent, type CueResult } from './show';
-import { PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
+import { PROPS, PROP_BY_KEY, PROP_BY_ID, type Action } from './props';
 import { Studio } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
 import './app.css';
@@ -90,6 +90,7 @@ export default function App() {
   useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
   useEffect(() => { const el = scroller.current?.querySelector('.now'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [cur]);
 
+  const [coarse] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
   const [paused, setPaused] = useState(false); const pausedRef = useRef(false); pausedRef.current = paused;
   function togglePause() { const a = eng.current; if (!a) return; const p = !pausedRef.current; pausedRef.current = p; setPaused(p); if (p) void a.ctx.suspend(); else void a.ctx.resume(); }
   const press = useCallback((act: Action, stamp: number) => { if (pausedRef.current) return; show.current?.press(act, stamp); }, []);
@@ -126,9 +127,10 @@ export default function App() {
 
   const now = eng.current?.now ?? 0;
   return (
-    <div className={'app phase-' + phase}>
+    <div className={'app phase-' + phase + (coarse ? ' coarse' : '')}>
       <canvas className="gl" ref={canvas} />
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
+      {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
       {phase === 'title' && (
         <div className="title">
           <div className="onair off">ON AIR</div>
@@ -149,6 +151,7 @@ export default function App() {
           <div className={'standby ' + (standby ? 'lit' : '')}>STAND BY</div>
           <div className="scene">{scene}</div>
           <div className="toggles">
+            <button className="tg" onClick={togglePause}>Pause (P)</button>
             <button className={'tg' + (radio ? ' on' : '')} onClick={() => setRadio(r => !r)} title="Hear the show as listeners at home did">{radio ? 'Hearing: the radio at home' : 'Hearing: the studio'}</button>
             <button className={'tg' + (assist ? ' on' : '')} onClick={() => { setAssist(a => { localStorage.setItem('sb.assist', a ? '0' : '1'); return !a; }); }}>Prop hints {assist ? 'on' : 'off'}</button>
           </div>

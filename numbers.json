@@ -142,7 +142,8 @@
  "cues": 36,
  "script_lines": 137,
  "script_words": 1627,
- "adlibs_total": 114,
+ "adlibs_total": 94,
+ "adlibs_note": "distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more",
  "props": 19,
  "props_never_cued": [
   "bird",
