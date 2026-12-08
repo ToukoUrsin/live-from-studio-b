@@ -211,3 +211,5 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .dares b em{font-style:normal;font-size:12px;opacity:.7;margin-left:6px}.dares.mini{padding:4px 10px}.dares.mini span,.dares.mini p{display:none}.dares.mini:hover span,.dares.mini:hover p{display:block}
 /* the lightest tiers skip the vignette pass: the page draws it instead */
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 55%,#0008 100%)}
+/* big windows: the HUD, the prop names and the script scale with --k (set from the window size) */
+@media (min-height:521px){.plabel{font-size:calc(12px*var(--k,1))}.plabel kbd{font-size:calc(13px*var(--k,1))}.sheet{font-size:calc(15px*var(--k,1))}.toggles,.dares,.rides,.standby,.scene{zoom:var(--k,1)}.rides{left:calc((min(460px,38vw) + 40px) / var(--k,1))}}

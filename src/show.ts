@@ -104,7 +104,9 @@ export class Show {
   pending: null | { step: Extract<Step, { k: 'cue' }>; mark: number; open: number; close: number; missSrc: AudioBufferSourceNode | null; resolve: (v: { kind: 'hit' | 'wrong'; at: number; act: Action }) => void } = null;
   private reaction: null | { who: Who; id: string; text: string; gag: string } = null;
   private lastReaction = -99;
-  private lastAgain = -99;
+  private lastAgain = -99; private agains = 0;
+  /** when each prop last hit its cue: a second tap on it straight after is not a stray noise */
+  private hitAt = new Map<string, number>();
   /** rides running now: sounds the player keeps going (siren crank, hooves, wind machine) */
   rides: Ride[] = [];
   rideResults: CueResult[] = [];
@@ -203,7 +205,9 @@ export class Show {
       return;
     }
     // the ride just ended: a tap or two that runs on past it is absorbed, not a stray noise
-    if (!ride && now - (this.rideEnded.get(act) ?? -99) < 2.5 && !(pe && pt >= pe.open && pt <= pe.close + 0.02)) return;
+    if (!ride && now - (this.rideEnded.get(act) ?? -99) < 3 && !(pe && pt >= pe.open && pt <= pe.close + 0.02)) return;
+    // a second tap on the prop that just hit its cue is part of the same hit, not a stray noise
+    if (now - (this.hitAt.get(act) ?? -99) < 1.5 && !(pe && pt >= pe.open && pt <= pe.close + 0.02)) return;
     // a doubled input (key bounce, or key and click on the same prop together) counts once
     if (act === this.lastAct && pt - this.lastPress < 0.25) return;
     this.lastPress = pt; this.lastAct = act;
@@ -212,6 +216,7 @@ export class Show {
     if (p && pt >= p.open && pt <= p.close + 0.02) {
       this.on({ t: 'sound', action: real, at: now, scripted: true });
       const same = real === p.step.prop || !!p.step.ok?.includes(real) || (!!FAMILY[real] && FAMILY[real] === FAMILY[p.step.prop] && !p.step.wrong?.[real]);
+      if (same) this.hitAt.set(act, now);
       p.resolve({ kind: same ? 'hit' : 'wrong', at: pt, act: real });
       return;
     }
@@ -221,13 +226,13 @@ export class Show {
     this.strayAt = [...this.strayAt.filter(x => now - x < 2), now]; const mash = this.strayAt.length >= 3;
     // an unscripted noise: somebody on mike reacts after the current line, now and then
     const key = String(real === 'motor_stop' ? 'motor_stop' : real);
-    // each prop's own reaction is heard once a show; after that a repeat gets "there it goes again" (at most every 15 s)
+    // each prop's own reaction is heard once a show; after that a repeat gets "there it goes again" (at most every 15 s, twice a show), then only a jump
     // and nobody reacts before the first line on air (the theme is still playing)
     if (!p && !this.inPre && this.aired && !mash && !this.reaction && now - this.lastReaction > 3.5) {
       const who: Who = this.jimHere ? 'JIM' : 'BESS';
       let k = '';
       if (GENERIC[key] && !this.gags.has('G_' + key)) k = key;
-      else if (now - this.lastAgain > 15) { k = 'again'; this.lastAgain = now; }
+      else if (now - this.lastAgain > 15 && this.agains < 2) { k = 'again'; this.lastAgain = now; this.agains++; }
       if (k) { this.reaction = { who, id: 'G_' + k + '_' + who, text: GENERIC[k][who], gag: 'G_' + k }; this.lastReaction = now; this.cutIn(); }
     }
   }

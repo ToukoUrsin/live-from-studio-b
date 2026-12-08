@@ -429,7 +429,7 @@ export class Studio {
   }
 
   private frame() {
-    const dt = Math.min(0.05, this.clock.getDelta()); const T = this.clock.elapsedTime;
+    const raw = this.clock.getDelta(), dt = Math.min(0.05, raw); const T = this.clock.elapsedTime;
     for (const p of this.props.values()) {
       p.t += dt; p.anim(p.t, p);
       if (p.id === 'motor' && p.state.on) p.parts.rec.rotation.y -= dt * 4.6;
@@ -504,7 +504,8 @@ export class Studio {
     // frames over 24 ms (under about 42 fps) most of the time: one tier down, at most once every 2 s
     if (!this.sparse && !this.pinned && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.024 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > (this.software ? -1 : -2)) { this.slow = -0.5; this.setFx(this.fxLevel - 1); try { if (!this.software) localStorage.setItem('sb.fx', JSON.stringify({ gpu: this.gpu, level: this.fxLevel })); } catch { /* private mode */ } } }
     // the lightest tier still under 10 fps for 4 s: give up the 3D table (the show runs on the audio clock either way)
-    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 1 / 15) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
+    // (measured on the true frame time: the animation step is capped at 50 ms, which would hide anything under 20 fps; a pinned tier keeps the 3D table)
+    if (!this.sparse && !this.pinned && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(raw); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 1 / 15) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
     // label sizes are read now and then, not every frame (a read forces layout)

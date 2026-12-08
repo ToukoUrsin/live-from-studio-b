@@ -184,6 +184,8 @@ export default function App() {
   useEffect(() => { if (phase !== 'live') return; history.pushState({ sb: 1 }, ''); const f = () => { if (!pausedRef.current) togglePause(); history.pushState({ sb: 1 }, ''); }; addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, [phase]); // eslint-disable-line
   const press = useCallback((act: Action, stamp: number) => { if (pausedRef.current) return; show.current?.press(act, stamp); }, []);
   const pressRef = useRef(press); pressRef.current = press;
+  // the HUD, the prop names and the script grow with a big window (1 up to 1366x900, then with the height, at most 1.6x)
+  useEffect(() => { const f = () => document.documentElement.style.setProperty('--k', String(Math.max(1, Math.min(1.6, innerHeight / 900, innerWidth / 1500)).toFixed(3))); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -191,6 +193,7 @@ export default function App() {
       if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && phase === 'live') { e.preventDefault(); togglePause(); return; }
       if (pausedRef.current) return;
       if (e.key === ' ' && phase === 'live') { e.preventDefault(); show.current?.hurry(); return; }
+      if (e.key === 'Enter' && phase === 'title' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); start(); return; }
       const p = PROP_BY_KEY.get(e.key.toLowerCase());
       if (p && phase === 'live') { e.preventDefault(); press(p.id, e.timeStamp); }
     };
@@ -198,7 +201,10 @@ export default function App() {
   }, [phase, press]); // eslint-disable-line
 
   function engine() { if (!eng.current) { eng.current = new AudioEngine(); eng.current.offsetMs = savedOffset(); eng.current.setRadio(radio); bindAudio(eng.current); } return eng.current; }
+  const starting = useRef(false);
   async function start(i = epi) {
+    // two presses of Go in the same moment start one show
+    if (starting.current) return; starting.current = true; setTimeout(() => { starting.current = false; }, 600);
     // leave the old show's paper first, so it is never re-read as the new episode's
     show.current?.stop(); setEnd(null); setPhase('loading'); setLoadErr('');
     const e = EPISODES[i]; setEpi(i); localStorage.setItem('sb.ep', String(i));
@@ -224,7 +230,7 @@ export default function App() {
   const now = eng.current?.now ?? 0;
   return (
     <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + (studio.current && !no3d ? ' has3d' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
-      <canvas className="gl" ref={canvas} />
+      <canvas className="gl" ref={canvas} style={no3d ? { visibility: 'hidden' } : undefined} />
       {studio.current && !no3d && studio.current.fxLevel < 0 && <div className="vig" />}
       {FPS && <div className="fpsbox">{fpsText(fpsRing.current, studio.current, no3d)}</div>}
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
@@ -252,7 +258,7 @@ export default function App() {
           <div key={'sb' + againN} className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '') + (againN && showMode !== 'veteran' ? ' again' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
           {phase === 'live' && dares.length > 0 && <div className={'dares' + (air && now - airAt.current > 15 ? ' mini' : '')} title="Director's dares"><b>Director's dares <em>{dares.filter(d => d.done).length}/{dares.length}</em></b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>
-          {phase === 'live' && (show.current?.rides.length ?? 0) > 0 && <div className="rides">{show.current!.rides.map(r => <div key={r.id} className={'ride' + (r.e < 0.3 && now > r.grace ? ' low' : '')}><span>{showMode === 'veteran' ? 'KEEP IT GOING' : r.label}</span><kbd>{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()}</kbd><em><i style={{ width: Math.round(Math.min(1, r.e) * 100) + '%' }} /></em><small>tap to keep it going</small></div>)}</div>}
+          {phase === 'live' && (show.current?.rides.length ?? 0) > 0 && <div className="rides">{show.current!.rides.map(r => <div key={r.id} className={'ride' + (r.e < 0.3 && now > r.grace ? ' low' : '')}><span>{showMode === 'veteran' ? 'KEEP IT GOING' : r.label}</span>{showMode !== 'pro' && <kbd>{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()}</kbd>}<em><i style={{ width: Math.round(Math.min(1, r.e) * 100) + '%' }} /></em><small>tap to keep it going</small></div>)}</div>}
           <div className="toggles">
             <div className="tgrow"><button className="tg" onClick={togglePause}>Pause (P)</button>
             {phase === 'live' && <button className="tg" onClick={() => show.current?.hurry()} title="The director signals the actor to drop the rest of the line">Cut to the cue (Space)</button>}</div>
@@ -267,7 +273,7 @@ export default function App() {
                 const isNow = r.id === cur && (r.kind !== 'cue' || !!r.result || (showMode !== 'veteran' && now >= cueAt.current.open));
                 if (r.kind === 'scene') return <div key={r.key} className="r scene-h">{r.text}</div>;
                 if (r.kind === 'music') return <div key={r.key} className="r music">MUSIC</div>;
-                if (r.kind === 'ride') return <div key={r.key} className={'r cue ride ' + (r.result ? 'g-' + r.result.grade : 'now')}>{r.text}{!r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()} · tap</kbd>}{r.result && <span className="mark">{Math.round((r.result.ride ?? 0) * 100)}% KEPT UP</span>}</div>;
+                if (r.kind === 'ride') return <div key={r.key} className={'r cue ride ' + (r.result ? 'g-' + r.result.grade : 'now')}>{r.text}{!r.result && r.prop && <kbd className="hintk">{showMode === 'pro' ? 'tap' : PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase() + ' · tap'}</kbd>}{r.result && <span className="mark">{Math.round((r.result.ride ?? 0) * 100)}% KEPT UP</span>}</div>;
                 if (r.kind === 'cue') return <div key={r.key} className={'r cue ' + (r.pencil ? 'pencil ' : '') + (isNow ? 'now ' : '') + (r.result ? 'g-' + r.result.grade : '') + (showMode === 'veteran' && !r.result && !r.pencil ? ' hid' : '')}>{showMode === 'veteran' && !r.result && !r.pencil ? 'SOUND: ( · · · )' : r.text}{assist && !r.result && r.prop && <kbd className="hintk">{PROP_BY_ID.get(r.prop === 'motor_stop' ? 'motor' : r.prop)?.key.toUpperCase()}</kbd>}{!r.result && showMode !== 'veteran' && dares.filter(d => d.cue === r.id && !d.done).map(d => <kbd key={d.gag} className="hintk dare" title={"Director's dare: " + d.text}>{PROP_BY_ID.get(d.prop)?.key.toUpperCase()}?</kbd>)}{r.result && <span className="mark">{GRADE_TXT[r.result.grade]}</span>}</div>;
                 return (
                   <div key={r.key} className={'r line ' + r.kind + (r.cut ? ' cut' : '') + (isNow ? ' now' : '') + (r.at !== undefined && now > r.at + (r.dur ?? 0) ? ' past' : '')}>
