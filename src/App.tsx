@@ -230,7 +230,7 @@ export default function App() {
   const now = eng.current?.now ?? 0;
   return (
     <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + (studio.current && !no3d ? ' has3d' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
-      <canvas className="gl" ref={canvas} style={no3d ? { visibility: 'hidden' } : undefined} />
+      <canvas className="gl" ref={canvas} style={no3d ? { filter: 'brightness(.4) saturate(.5)' } : undefined} />
       {studio.current && !no3d && studio.current.fxLevel < 0 && <div className="vig" />}
       {FPS && <div className="fpsbox">{fpsText(fpsRing.current, studio.current, no3d)}</div>}
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
@@ -371,8 +371,9 @@ function pickDares(ep: Episode, seen: Set<string>, mode: Mode = 'pro'): Dare[] {
     else all.push({ gag, cue: s.id, prop: p as PropId, text: tag + ' on ' + s.label, w: (seen.has(gag) ? 0 : 2) + (said.flag ? 1 : 0) + Math.random() });
   } }
   all.sort((a, b) => b.w - a.w);
-  const out: Dare[] = []; const cues = new Set<string>();
-  for (const d of all) { if (cues.has(d.cue)) continue; cues.add(d.cue); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text, any: d.any }); if (out.length === 3) break; }
+  const out: Dare[] = []; const cues = new Set<string>(), props = new Set<string>();
+  // three different cues and three different props
+  for (const d of all) { if (cues.has(d.cue) || props.has(d.prop)) continue; cues.add(d.cue); props.add(d.prop); out.push({ gag: d.gag, cue: d.cue, prop: d.prop, text: d.text, any: d.any }); if (out.length === 3) break; }
   return out;
 }
 function bestShows(ep: Episode, score?: number): { score: number; me: boolean }[] {
@@ -436,7 +437,7 @@ function EndCard({ end, ep, dares, mode, next, onAgain }: { end: Extract<ShowEve
   const timed = end.results.filter(r => r.dms !== undefined && r.grade !== 'wrong');
   const mean = timed.length ? Math.round(timed.reduce((a, r) => a + Math.abs(r.dms!), 0) / timed.length) : 0;
   return (
-    <div className="end paper">
+    <div className={'end paper' + (book ? ' booking' : '')}>
       <div className="mast">RADIO DIGEST <span>Chicago · {ep.aired ?? ep.year}</span></div>
       <h2>{v.head}</h2>
       <p className="deck">{v.deck}</p>

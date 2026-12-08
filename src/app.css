@@ -213,3 +213,6 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 55%,#0008 100%)}
 /* big windows: the HUD, the prop names and the script scale with --k (set from the window size) */
 @media (min-height:521px){.plabel{font-size:calc(12px*var(--k,1))}.plabel kbd{font-size:calc(13px*var(--k,1))}.sheet{font-size:calc(15px*var(--k,1))}.toggles,.dares,.rides,.standby,.scene{zoom:var(--k,1)}.rides{left:calc((min(460px,38vw) + 40px) / var(--k,1))}}
+/* the ad-lib book takes the whole paper while it is open */
+.end.booking .deck,.end.booking .cols,.end.booking .board,.end.booking .bhd,.end.booking .hint{display:none}.end.booking .book{max-height:none;-webkit-mask-image:none;mask-image:none}
+.coarse .fpsbox{bottom:auto;top:6px;left:50%;transform:translateX(-50%)}

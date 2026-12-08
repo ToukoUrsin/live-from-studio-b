@@ -175,7 +175,7 @@ export class Studio {
     canvas.addEventListener('pointerdown', this.pd);
     canvas.addEventListener('pointermove', this.pm);
     // ?fx=2|1|0|-1 pins a quality tier (full, no bloom, no shadows, lightest) for measurement; the tier then stays put
-    const pin = new URLSearchParams(location.search).get('fx'); if (pin !== null && !this.software && /^-?[0-2]$/.test(pin)) { this.pinned = true; this.setFx(+pin); }
+    const pin = new URLSearchParams(location.search).get('fx'); if (pin !== null && /^-?[0-2]$/.test(pin)) { this.pinned = true; this.setFx(this.software ? Math.min(+pin, -1) : +pin); }
     else if (!this.software) { let saved = NaN; try { const s = JSON.parse(localStorage.getItem('sb.fx') ?? 'null'); if (s?.gpu === this.gpu) saved = s.level; } catch { /* none */ } const start = Math.min(this.igpu ? -1 : 2, Number.isFinite(saved) ? saved : 2); if (start < 2) this.setFx(start); }
     this.resize();
     const loop = () => { if (this.dead) return; this.frame(); this.raf = requestAnimationFrame(loop); };
@@ -496,7 +496,7 @@ export class Studio {
     this.spk.intensity = ease(this.spk.intensity, this.speaker && this.speaker !== 'DIRECTOR' ? 3.2 : 0, 4);
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
     this.dir.m.position.y = -0.15 + (this.reduced ? 0 : Math.sin(T * 0.9) * 0.006);
-    if (this.nf === 0 && this.software) { this.shaft.visible = false; this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = -1; this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }
+    if (this.nf === 0 && this.software) { this.shaft.visible = false; this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = Math.min(this.fxLevel, -1); this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }
     this.nf++;
     // the lightest tier draws straight to the screen, skipping the composer's full-screen passes
     if (!this.sparse) { if (this.fxLevel < 0) this.r.render(this.scene, this.cam); else this.comp.render(); }
