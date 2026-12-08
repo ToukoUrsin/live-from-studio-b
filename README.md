@@ -2,7 +2,7 @@
 
 Chicago, 1936. A real radio play goes out live, and you are the sound man.
 
-**Play:** https://hk-game-jam-1.fly.dev
+**Play:** https://hk-game-jam-1.fly.dev · **Video:** https://youtu.be/ONbMm_EWnEI
 
 The scripts are two consecutive broadcasts of *Uncle Sam's Forest Rangers*, a US Forest Service radio serial on NBC's Farm and Home Hour, read from scans of the originals. As works of the US government they have no copyright (17 U.S.C. 105).
 
