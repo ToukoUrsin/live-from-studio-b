@@ -174,7 +174,7 @@ export default function App() {
     const s3 = studio.current; if (s3?.tooSlow) { console.warn('3D too slow on this machine: prop pad instead'); s3.dispose(); studio.current = null; setNo3d(true); }
     force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
   const fpsRing = useRef<number[]>([]);
-  useEffect(() => { const sc = scroller.current, el = sc?.querySelector('.now') as HTMLElement | null; if (!sc || !el) return; const top = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2 + el.offsetHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }, [cur]);
+  useEffect(() => { const sc = scroller.current, el = sc?.querySelector('.now') as HTMLElement | null; if (!sc || !el) return; const top = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2 + el.offsetHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: Math.abs(top - sc.scrollTop) > sc.clientHeight * 0.6 ? 'auto' : 'smooth' }); }, [cur]);
 
   const [coarseDev] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
   const coarse = coarseDev || no3d;
@@ -463,7 +463,7 @@ function AdlibBook({ ep }: { ep: Episode }) {
       <p><b>Story lines that only play after a wrong prop</b> {story.filter(g => seen.has(g)).length} of {story.length}</p>
       <p><b>Covers for a sound let die under a scene</b> {died.filter(g => seen.has(g)).length} of {died.length}</p>
       <p><b>Reactions to stray noises and props with no cover of their own</b> {stray.filter(g => seen.has(g)).length} of {stray.length}</p>
-      <p className="bhint">Every cue, {cues.length} in all (scroll):</p>
+      <p className="bhint">Every cue with a cover to find, {cues.length} in all (scroll; pencilled cues with no cover are left out):</p>
       {cues.map(s => (
         <p key={s.id}><b>{s.label}</b> {[...(s.miss ? [['M_' + s.id, 'missed']] : []), ...Object.keys(s.wrong ?? {}).map(p => ['W_' + s.id + '_' + p, PROP_BY_ID.get(p as PropId)?.tag ?? p])].map(([g, name]) => <span key={g} className={seen.has(g) ? 'got' : 'q'}>{seen.has(g) ? name : '?'}</span>)}</p>
       ))}

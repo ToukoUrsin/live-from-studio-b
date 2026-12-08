@@ -10,17 +10,17 @@
    "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
    "cues": 24,
    "script_lines": 66,
-   "lines_cut_for_time": 18,
+   "lines_cut_for_time": 15,
    "lines_trimmed_for_time": 6,
    "script_words": 810,
-   "pencil_cues": 3,
+   "pencil_cues": 4,
    "pencil_cue_props": [
     "bird",
     "cellophane",
     "door_open"
    ],
-   "rides": 5,
-   "rides_main": 3,
+   "rides": 6,
+   "rides_main": 4,
    "rides_branch": 2,
    "stacked_branch_lines": 9,
    "branch_cues": 3,
@@ -101,7 +101,7 @@
    "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday June 5, 1936 (episode no. 202; cover sheet in the archive.org scan)",
    "cues": 12,
    "script_lines": 71,
-   "lines_cut_for_time": 19,
+   "lines_cut_for_time": 18,
    "lines_trimmed_for_time": 6,
    "script_words": 817,
    "pencil_cues": 5,
@@ -181,17 +181,17 @@
   "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
   "cues": 24,
   "script_lines": 66,
-  "lines_cut_for_time": 18,
+  "lines_cut_for_time": 15,
   "lines_trimmed_for_time": 6,
   "script_words": 810,
-  "pencil_cues": 3,
+  "pencil_cues": 4,
   "pencil_cue_props": [
    "bird",
    "cellophane",
    "door_open"
   ],
-  "rides": 5,
-  "rides_main": 3,
+  "rides": 6,
+  "rides_main": 4,
   "rides_branch": 2,
   "stacked_branch_lines": 9,
   "branch_cues": 3,
@@ -264,8 +264,8 @@
  },
  "n_episodes": 2,
  "cues": 36,
- "pencil_cues": 8,
- "rides": 12,
+ "pencil_cues": 9,
+ "rides": 13,
  "stacked_branch_lines": 16,
  "branch_cues": 6,
  "rehearsal_cues": 6,
@@ -412,15 +412,15 @@
   "ep1-human": {
    "episode": "ep1",
    "hurried": 0,
-   "cues": 27,
-   "perfect": 17,
-   "good": 10,
+   "cues": 28,
+   "perfect": 23,
+   "good": 4,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 234,
+   "seconds": 251,
    "errors": 0,
-   "rides": 3,
+   "rides": 4,
    "rides_kept_up_mean": 1.0,
    "stray_noises": 0
   },
@@ -433,7 +433,7 @@
    "miss": 26,
    "wrong": 0,
    "adlibs_heard": 26,
-   "seconds": 324,
+   "seconds": 333,
    "errors": 0,
    "rides": 0,
    "rides_kept_up_mean": null,
@@ -442,43 +442,43 @@
   "ep1-perfect": {
    "episode": "ep1",
    "hurried": 0,
-   "cues": 27,
-   "perfect": 27,
+   "cues": 28,
+   "perfect": 28,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 235,
+   "seconds": 244,
    "errors": 0,
-   "rides": 3,
+   "rides": 4,
    "rides_kept_up_mean": 1.0,
    "stray_noises": 0
   },
   "ep1-stray": {
    "episode": "ep1",
    "hurried": 0,
-   "cues": 27,
-   "perfect": 27,
+   "cues": 28,
+   "perfect": 28,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 2,
-   "seconds": 280,
+   "seconds": 287,
    "errors": 0,
-   "rides": 3,
+   "rides": 4,
    "rides_kept_up_mean": 1.0,
-   "stray_noises": 28
+   "stray_noises": 25
   },
   "ep1-wrong": {
    "episode": "ep1",
    "hurried": 0,
-   "cues": 28,
+   "cues": 29,
    "perfect": 1,
    "good": 0,
    "miss": 0,
-   "wrong": 27,
+   "wrong": 28,
    "adlibs_heard": 11,
-   "seconds": 337,
+   "seconds": 351,
    "errors": 0,
    "rides": 0,
    "rides_kept_up_mean": null,
@@ -488,12 +488,12 @@
    "episode": "ep2",
    "hurried": 0,
    "cues": 17,
-   "perfect": 14,
-   "good": 3,
+   "perfect": 13,
+   "good": 4,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 271,
+   "seconds": 273,
    "errors": 0,
    "rides": 6,
    "rides_kept_up_mean": 1.0,
@@ -508,7 +508,7 @@
    "miss": 14,
    "wrong": 0,
    "adlibs_heard": 14,
-   "seconds": 317,
+   "seconds": 320,
    "errors": 0,
    "rides": 0,
    "rides_kept_up_mean": null,
@@ -523,7 +523,7 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 270,
+   "seconds": 274,
    "errors": 0,
    "rides": 6,
    "rides_kept_up_mean": 1.0,
@@ -538,7 +538,7 @@
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 2,
-   "seconds": 316,
+   "seconds": 322,
    "errors": 0,
    "rides": 6,
    "rides_kept_up_mean": 1.0,
@@ -553,7 +553,7 @@
    "miss": 0,
    "wrong": 17,
    "adlibs_heard": 10,
-   "seconds": 341,
+   "seconds": 343,
    "errors": 0,
    "rides": 0,
    "rides_kept_up_mean": null,
@@ -561,29 +561,29 @@
   },
   "hurry-ep1-perfect": {
    "episode": "ep1",
-   "hurried": 36,
-   "cues": 27,
-   "perfect": 27,
+   "hurried": 44,
+   "cues": 28,
+   "perfect": 28,
    "good": 0,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 183,
+   "seconds": 151,
    "errors": 0,
-   "rides": 3,
+   "rides": 4,
    "rides_kept_up_mean": 1.0,
    "stray_noises": 0
   },
   "hurry-ep2-human": {
    "episode": "ep2",
-   "hurried": 43,
+   "hurried": 51,
    "cues": 17,
-   "perfect": 8,
-   "good": 9,
+   "perfect": 11,
+   "good": 6,
    "miss": 0,
    "wrong": 0,
    "adlibs_heard": 0,
-   "seconds": 163,
+   "seconds": 141,
    "errors": 0,
    "rides": 6,
    "rides_kept_up_mean": 1.0,
@@ -694,6 +694,66 @@
   "what": "stretches of the show with nothing to do, from the event log of a harness run with every cue on the mark (tools/gaps.py): a cue window or a ride (from its cue until the script reaches the step it runs until) counts as something to do; the sign-off (closing theme and credits) is left out",
   "cut_for_time": {
    "ep1": {
+    "on_air_to_signoff_s": 198,
+    "longest_nothing_to_do_s": [
+     19.8,
+     11.3,
+     9.2
+    ],
+    "stretches_over_10s": 2,
+    "longest_without_a_cue_rides_not_counted_s": [
+     19.8,
+     13.1,
+     12.7
+    ]
+   },
+   "ep2": {
+    "on_air_to_signoff_s": 221,
+    "longest_nothing_to_do_s": [
+     16.6,
+     10.1,
+     9.5
+    ],
+    "stretches_over_10s": 2,
+    "longest_without_a_cue_rides_not_counted_s": [
+     33.4,
+     31.2,
+     30.0
+    ]
+   }
+  },
+  "every_line": {
+   "ep1": {
+    "on_air_to_signoff_s": 302,
+    "longest_nothing_to_do_s": [
+     42.3,
+     26.7,
+     19.4
+    ],
+    "stretches_over_10s": 7,
+    "longest_without_a_cue_rides_not_counted_s": [
+     42.3,
+     26.7,
+     26.2
+    ]
+   },
+   "ep2": {
+    "on_air_to_signoff_s": 303,
+    "longest_nothing_to_do_s": [
+     16.6,
+     11.8,
+     10.8
+    ],
+    "stretches_over_10s": 4,
+    "longest_without_a_cue_rides_not_counted_s": [
+     60.3,
+     42.5,
+     38.1
+    ]
+   }
+  },
+  "previous_cut_commit_8fc9356": {
+   "ep1": {
     "on_air_to_signoff_s": 186,
     "longest_nothing_to_do_s": [
      20.4,
@@ -719,66 +779,6 @@
      33.4,
      31.2,
      27.5
-    ]
-   }
-  },
-  "every_line": {
-   "ep1": {
-    "on_air_to_signoff_s": 301,
-    "longest_nothing_to_do_s": [
-     42.3,
-     39.7,
-     19.4
-    ],
-    "stretches_over_10s": 7,
-    "longest_without_a_cue_rides_not_counted_s": [
-     42.3,
-     39.7,
-     26.2
-    ]
-   },
-   "ep2": {
-    "on_air_to_signoff_s": 303,
-    "longest_nothing_to_do_s": [
-     16.6,
-     11.8,
-     10.8
-    ],
-    "stretches_over_10s": 4,
-    "longest_without_a_cue_rides_not_counted_s": [
-     60.3,
-     42.5,
-     38.1
-    ]
-   }
-  },
-  "previous_cut_commit_9109d6a": {
-   "ep1": {
-    "on_air_to_signoff_s": 273,
-    "longest_nothing_to_do_s": [
-     37.6,
-     33.8,
-     18.8
-    ],
-    "stretches_over_10s": 6,
-    "longest_without_a_cue_rides_not_counted_s": [
-     37.6,
-     33.8,
-     22.2
-    ]
-   },
-   "ep2": {
-    "on_air_to_signoff_s": 253,
-    "longest_nothing_to_do_s": [
-     16.6,
-     11.8,
-     10.8
-    ],
-    "stretches_over_10s": 4,
-    "longest_without_a_cue_rides_not_counted_s": [
-     52.6,
-     37.3,
-     32.3
     ]
    }
   }

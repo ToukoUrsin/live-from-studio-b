@@ -66,12 +66,13 @@ export function trimLine(id: string, text: string, keep?: [number, number][]) {
   const al = AL[id]; if (!keep?.length || !al) return null;
   const W = al.w, D = al.t1 - al.t0, BREATH = 0.35;
   const segs: { from: number; to: number; v: number }[] = []; const words: [number, number, number, number][] = []; const m: number[] = [];
-  let v = 0, out = '', e = 0;
+  // a head or a tail left out shows as "…" too, so every trimmed line says so on the page
+  let v = 0, out = keep[0][0] > 0 ? '… ' : '', e = 0, first = true;
   for (const [a, b] of keep) {
     // a little air either side of the kept words, never into a dropped word
     const from = Math.max(0, W[a][0] - 0.05, a > 0 ? W[a - 1][1] + 0.01 : 0), to = Math.min(D, W[b][1] + 0.12, b + 1 < W.length ? W[b + 1][0] - 0.01 : D);
-    const c0 = a === 0 ? 0 : W[a - 1][3], piece = text.slice(c0, W[b][3]).trim();
-    if (out) out += ' … ';
+    const raw = text.slice(a === 0 ? 0 : W[a - 1][3], W[b][3]), lead = raw.length - raw.trimStart().length, c0 = (a === 0 ? 0 : W[a - 1][3]) + lead, piece = raw.trim();
+    if (!first) out += ' … '; first = false;
     const base = out.length; out += piece;
     for (let k = a; k <= b; k++) words.push([W[k][0] - from + v, W[k][1] - from + v, Math.min(out.length, base + Math.max(0, W[k][2] - 1 - c0)), Math.min(out.length, base + W[k][3] - c0)]);
     const mo = AL[id] as unknown as { m?: number[] };
@@ -79,6 +80,7 @@ export function trimLine(id: string, text: string, keep?: [number, number][]) {
     e = W[b][1] - from + v;
     segs.push({ from, to, v }); v += to - from + BREATH;
   }
+  if (keep[keep.length - 1][1] < W.length - 1) out += ' …';
   return { segs, words, text: out, m, dur: v - BREATH, e };
 }
 
@@ -118,7 +120,7 @@ export class Show {
   private waiting: 'line' | 'other' = 'other';
   /** seconds the rest of the show moved back because an actor stopped mid-line to react */
   private shift = 0;
-  private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; words: [number, number, number, number][]; off: number; ref?: number; toCue?: boolean } = null;
+  private curLine: null | { id: string; row?: string; who: Who; text: string; dir?: string; start: number; dur: number; src?: AudioBufferSourceNode; srcs?: AudioBufferSourceNode[]; words: [number, number, number, number][]; off: number; ref?: number; toCue?: boolean } = null;
   private under: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   /** play the director's rehearsal before the show */
   rehearse: boolean;
@@ -141,12 +143,12 @@ export class Show {
     const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at, spoken: at }; }
     const tr = trimLine(id, text, keep);
     if (tr) {
-      // a line cut for time inside: its kept runs play back to back; the director cannot cut it shorter still, and a stray noise waits for its end
-      let start = at;
-      tr.segs.forEach((g, i) => { const p = this.a.play('line:' + id, start + g.v, { offset: al.t0 + g.from, dur: g.to - g.from }); if (i === 0 && p) start = p.at; });
+      // a line cut for time inside: its kept runs play back to back; the director's signal stops every piece still to come, and a stray noise waits for its end
+      let start = at; const srcs: AudioBufferSourceNode[] = [];
+      tr.segs.forEach((g, i) => { const p = this.a.play('line:' + id, start + g.v, { offset: al.t0 + g.from, dur: g.to - g.from }); if (i === 0 && p) start = p.at; if (p?.src) srcs.push(p.src); });
       this.on({ t: 'line', id, row, audio: 'line:' + id, who, text: tr.text, dir, at: start, dur: tr.dur, words: tr.words, kind, m: tr.m });
       this.lastWho = who;
-      if (kind === 'script') this.curLine = { id, row, who, text: tr.text, dir, start, dur: tr.dur, words: tr.words, off: al.t0 };
+      if (kind === 'script') this.curLine = { id, row, who, text: tr.text, dir, start, dur: tr.dur, words: tr.words, off: al.t0, srcs };
       return { start, end: start + tr.dur, spoken: start + tr.e };
     }
     const dur = al.t1 - al.t0;
@@ -293,13 +295,13 @@ export class Show {
   /** The director's "cut to the cue" signal: the actor drops the rest of the line at the next word, and the show moves on. */
   hurry(): boolean {
     const c = this.curLine, a = this.a;
-    if (this.stopped || !c || !c.src || c.ref === undefined || this.pending) return false;
+    if (this.stopped || !c || !(c.src || c.srcs?.length) || c.ref === undefined || this.pending) return false;
     const now = a.now, rel = now + 0.06 - c.start;
     if (rel < 0.2 || c.start + c.dur - now < 0.45) return false;
     const w = c.words.find(x => x[0] >= rel);
     const cutAt = w ? c.start + w[0] : now + 0.06;
     if (c.start + c.dur - cutAt < 0.3) return false;
-    try { c.src.stop(cutAt); } catch { return false; }
+    try { for (const s of c.srcs ?? [c.src!]) s.stop(cutAt); } catch { return false; }
     // the next line follows at its usual gap; a cue gets its mark 0.9 s after the cut, so its window opens after the line stops
     this.shift += cutAt - c.ref + (c.toCue ? 0.9 : 0);
     this.curLine = null;

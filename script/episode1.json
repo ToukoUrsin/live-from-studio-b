@@ -418,8 +418,7 @@
    "k": "line",
    "id": "L021",
    "who": "JIM",
-   "text": "Hello, Sheriff. Lookin' for somebody, are you?",
-   "cut": true
+   "text": "Hello, Sheriff. Lookin' for somebody, are you?"
   },
   {
    "k": "cue",
@@ -450,6 +449,10 @@
    "text": "I sure am. I gotta have your help too, Jim. It's a guy escaped out of jail. I just got a call from Willow Glen that he's stole a car and headin' this way. Black sedan, one man driving. They say he's armed.",
    "keep": [
     [
+     0,
+     2
+    ],
+    [
      10,
      16
     ],
@@ -477,8 +480,7 @@
    "k": "line",
    "id": "L025",
    "who": "BESS",
-   "text": "Jim, do you have to get into this?",
-   "cut": true
+   "text": "Jim, do you have to get into this?"
   },
   {
    "k": "line",
@@ -608,8 +610,7 @@
    "k": "line",
    "id": "L034",
    "who": "JERRY",
-   "text": "Pretty fair, Jim. Sure needs new rings, though.",
-   "cut": true
+   "text": "Pretty fair, Jim. Sure needs new rings, though."
   },
   {
    "k": "line",
@@ -1066,6 +1067,18 @@
    "who": "JERRY",
    "text": "Maybe not, Jim. The old crate looks good for another ten years.",
    "cut": true
+  },
+  {
+   "k": "cue",
+   "id": "P04",
+   "prop": "bird",
+   "label": "BIRDS OUTSIDE THE STATION (ALL SAFE)",
+   "pencil": true,
+   "ride": {
+    "label": "BIRDS UNDER",
+    "tap": "chirp",
+    "until": "L066"
+   }
   },
   {
    "k": "line",
