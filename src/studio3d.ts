@@ -145,7 +145,7 @@ export class Studio {
   mic!: THREE.Group;
   hover: PropId | null = null; clock = new THREE.Clock(); raf = 0; dead = false; reduced = false;
   /** tests: draw rarely so a software GPU cannot stall the page */ sparse = new URLSearchParams(location.search).has('norender');
-  private nf = 0; private slow = 0; private pinned = false; fxLevel = 2; bloom!: UnrealBloomPass; vig!: ShaderPass; software = false;
+  private nf = 0; private slow = 0; private pinned = false; private igpu = false; fxLevel = 2; bloom!: UnrealBloomPass; vig!: ShaderPass; software = false;
   /** the light shaft and the dust in it: drawn on the GPU tiers only */ private shaft!: THREE.Group; private dust!: THREE.Points; private dust0!: Float32Array;
   /** set when even the lightest tier cannot reach 10 fps (an old CPU drawing in software): the app swaps to the 2D prop pad */ tooSlow = false; private sdt: number[] = [];
   /** the GPU name the browser reports, for the ?fps readout */ gpu = '';
@@ -157,6 +157,8 @@ export class Studio {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // a software GPU (SwiftShader, llvmpipe) gets the light tier from the first frame: no MSAA, no bloom, no shadows, half resolution
     this.gpu = glName(); this.software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpu) && !new URLSearchParams(location.search).has('hq'); // hq: captures on a software GPU at full quality
+    // an integrated or mobile GPU starts on the lightest tier, and a tier this GPU stepped down to before is where the next visit starts
+    this.igpu = !this.software && /intel|iris|uhd|hd graphics|mali|adreno|powervr/i.test(this.gpu);
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance' });
     r.setPixelRatio(this.software ? Math.max(0.35, Math.min(1, Math.sqrt(300000 / Math.max(1, innerWidth * innerHeight)))) : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -174,6 +176,7 @@ export class Studio {
     canvas.addEventListener('pointermove', this.pm);
     // ?fx=2|1|0|-1 pins a quality tier (full, no bloom, no shadows, lightest) for measurement; the tier then stays put
     const pin = new URLSearchParams(location.search).get('fx'); if (pin !== null && !this.software && /^-?[0-2]$/.test(pin)) { this.pinned = true; this.setFx(+pin); }
+    else if (!this.software) { let saved = NaN; try { const s = JSON.parse(localStorage.getItem('sb.fx') ?? 'null'); if (s?.gpu === this.gpu) saved = s.level; } catch { /* none */ } const start = Math.min(this.igpu ? -1 : 2, Number.isFinite(saved) ? saved : 2); if (start < 2) this.setFx(start); }
     this.resize();
     const loop = () => { if (this.dead) return; this.frame(); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
@@ -360,8 +363,13 @@ export class Studio {
   }
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
   /** the line being spoken: the speaker's jaw follows its vowels, timed by the ElevenLabs character timestamps */
-  private talkLine: { who: string; at: number; m: number[] } | null = null; now: () => number = () => 0;
-  talk(who: string, id: string, at: number, trimmed?: number[]) { const m = trimmed ?? (ALIGN as Record<string, { m?: number[] }>)[id]?.m; this.talkLine = m ? { who, at, m } : null; }
+  private talkLine: { who: string; at: number; m: number[] } | null = null; private acc: { who: string; t: number; k: '!' | '?' }[] = []; now: () => number = () => 0;
+  talk(who: string, id: string, at: number, trimmed?: number[], text?: string, words?: [number, number, number, number][]) {
+    const m = trimmed ?? (ALIGN as Record<string, { m?: number[] }>)[id]?.m; this.talkLine = m ? { who, at, m } : null;
+    // gestures land on the words the ElevenLabs timestamps place: a beat on a word the line exclaims, a shrug on a question
+    this.acc = []; if (text && words) for (const [, t1, , c1] of words) { const k = /^[^\s\w]*[!?]/.exec(text.slice(c1 - 1, c1 + 3))?.[0].slice(-1); if (k === '!' || k === '?') this.acc.push({ who, t: at + t1 - 0.25, k }); }
+  }
+  private gest(who: string, k: '!' | '?') { const n = this.now(); let v = 0; for (const a of this.acc) if (a.who === who && a.k === k && n > a.t - 0.2 && n < a.t + 0.9) v = Math.max(v, Math.sin(Math.PI * Math.min(1, (n - a.t + 0.2) / 1.1))); return v; }
   private mouthOpen(who: string) {
     const l = this.talkLine; if (!l || l.who !== who) return false;
     const t = this.now() - l.at; for (let i = 0; i < l.m.length; i += 2) { if (t < l.m[i]) return false; if (t <= l.m[i + 1]) return true; } return false;
@@ -373,9 +381,9 @@ export class Studio {
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
 
-  /** quality tiers: 2 full (MSAA, bloom, shadows, light shaft), 1 no bloom, 0 no shadows or shaft at 1x, -1 straight to the screen at 0.75x (0.6x on a software GPU), -2 the same at 0.55x (GPU only) */
+  /** quality tiers: 2 full (MSAA, bloom, shadows, light shaft), 1 no bloom, 0 no shadows or shaft at 1x, -1 straight to the screen at 0.75x with the key light's shadow (0.6x and no shadow on a software GPU), -2 no shadow at 0.55x (GPU only); the page draws a CSS vignette over the two lightest */
   setFx(level: number) {
-    this.fxLevel = level; this.bloom.enabled = level >= 2; this.shaft.visible = level >= 1 && !this.software; this.r.shadowMap.enabled = level >= 1;
+    this.fxLevel = level; this.bloom.enabled = level >= 2; this.shaft.visible = level >= 1 && !this.software; this.r.shadowMap.enabled = level >= 1 || (level === -1 && !this.software);
     this.r.setPixelRatio(level >= 1 ? Math.min(devicePixelRatio, 1.5) : level === 0 ? 1 : this.software ? 0.6 : level === -1 ? 0.75 : 0.55); this.resize();
   }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
@@ -436,14 +444,14 @@ export class Studio {
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
     // the camera leans in while a cue is lit and jolts a little on each sound
     this.push = ease(this.push, !this.cueLamp.on && this.now() < this.coverUntil ? 1 : 0, 1.8);
-    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 0.3; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
+    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 0.08; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
     // a camera operator's slow drift, and a glance toward the microphone while someone is on it
     if (!this.reduced && this.camBase.lengthSq() > 0) {
       this.lookX = ease(this.lookX, this.speaker && this.speaker !== 'ANNOUNCER' ? -0.06 : 0, 0.8);
       this.cam.position.set(this.camBase.x + Math.sin(T * 0.11) * 0.04, this.camBase.y + Math.sin(T * 0.07 + 1) * 0.025, this.camBase.z);
       // pushed in on a cover: the look swings up to the face at the microphone, held so the table stays in the bottom of the frame
-      const pk = this.push * 0.5, sp = this.cast.get(this.speaker ?? '')?.m.position; if (sp) this.pushAt.lerp(sp, Math.min(1, dt * 4));
-      this.cam.lookAt(this.camLook.x + this.lookX * (1 - pk) + (this.pushAt.x - this.camLook.x) * pk, this.camLook.y + (1.42 - this.camLook.y) * pk, this.camLook.z + (this.pushAt.z - this.camLook.z) * pk * 0.35);
+      const pk = this.push * 0.35, sp = this.cast.get(this.speaker ?? '')?.m.position; if (sp) this.pushAt.lerp(sp, Math.min(1, dt * 4));
+      this.cam.lookAt(this.camLook.x + this.lookX * (1 - pk) + (this.pushAt.x - this.camLook.x) * pk, this.camLook.y + (1.42 - this.camLook.y) * pk * 0.3, this.camLook.z + (this.pushAt.z - this.camLook.z) * pk * 0.35);
     }
     // cast: the speaker steps up to the mic and leans in; the rest wait in the wash
     let slot = 0; const waiting = [...this.present].filter(w => w !== 'ANNOUNCER' && w !== this.speaker);
@@ -472,7 +480,7 @@ export class Studio {
       const sp = !speaking && this.speaker ? this.cast.get(this.speaker)?.m : undefined;
       let lk = 0; if (sp?.visible) { let d = Math.atan2(-(sp.position.z - c.m.position.z), sp.position.x - c.m.position.x) - c.m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); lk = Math.max(-0.75, Math.min(0.75, d)) * 0.8; }
       c.look = ease(c.look, this.reduced ? 0 : lk, 3);
-      c.a.set({ lean: c.lean, startle: this.reduced ? Math.min(c.st, 0.5) : c.st, mouth: c.mo, lit: c.lit, T, sway: !this.reduced, talk: c.lean, look: c.look });
+      c.a.set({ lean: c.lean, startle: this.reduced ? Math.min(c.st, 0.5) : c.st, mouth: c.mo, lit: c.lit, T, sway: !this.reduced, talk: c.lean, look: c.look, jab: speaking && !this.reduced ? this.gest(who, '!') : 0, shrug: speaking && !this.reduced ? this.gest(who, '?') : 0 });
       if (speaking) { this.spk.position.set(c.m.position.x + dir * 0.5, 2.2, c.m.position.z + 0.9); }
     }
     void slot;
@@ -494,9 +502,9 @@ export class Studio {
     if (!this.sparse) { if (this.fxLevel < 0) this.r.render(this.scene, this.cam); else this.comp.render(); }
     // keep the frame rate: drop bloom, then shadows and resolution, if frames run long
     // frames over 24 ms (under about 42 fps) most of the time: one tier down, at most once every 2 s
-    if (!this.sparse && !this.pinned && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.024 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > (this.software ? -1 : -2)) { this.slow = -0.5; this.setFx(this.fxLevel - 1); } }
+    if (!this.sparse && !this.pinned && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.024 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > (this.software ? -1 : -2)) { this.slow = -0.5; this.setFx(this.fxLevel - 1); try { if (!this.software) localStorage.setItem('sb.fx', JSON.stringify({ gpu: this.gpu, level: this.fxLevel })); } catch { /* private mode */ } } }
     // the lightest tier still under 10 fps for 4 s: give up the 3D table (the show runs on the audio clock either way)
-    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 0.08) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
+    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 1 / 15) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
     // label sizes are read now and then, not every frame (a read forces layout)

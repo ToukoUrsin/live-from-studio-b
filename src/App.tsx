@@ -89,7 +89,7 @@ export default function App() {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     const st = studio.current;
     if (st) {
-      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at, e.m); if (e.kind !== 'script' && !e.id.startsWith('M_R')) { st.cover(e.at + e.dur); coverRef.current = [e.at, e.at + e.dur]; } const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
+      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at, e.m, e.text, e.words); if (e.kind !== 'script' && !e.id.startsWith('M_R')) { st.cover(e.at + e.dur); coverRef.current = [e.at, e.at + e.dur]; } const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
       else if (e.t === 'cue') { const ms = (e.open - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (cueAt.current.mark === e.mark && show.current?.pending) { if (modeRef.current !== 'veteran') st.setCue(true); if (modeRef.current === 'rookie') st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); } }, Math.max(0, ms)); }
       else if (e.t === 'result') { st.setCue(false); st.hint(null); if (e.r.grade === 'wrong') st.startle(); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
@@ -225,6 +225,7 @@ export default function App() {
   return (
     <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + (studio.current && !no3d ? ' has3d' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
       <canvas className="gl" ref={canvas} />
+      {studio.current && !no3d && studio.current.fxLevel < 0 && <div className="vig" />}
       {FPS && <div className="fpsbox">{fpsText(fpsRing.current, studio.current, no3d)}</div>}
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
       {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && !s.pre && !s.flag && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
@@ -407,6 +408,7 @@ function review(end: Extract<ShowEvent, { t: 'end' }>, ep: Episode) {
   else if (storm && wrong >= (big ? 2 : 1)) [head, deck] = H.storm;
   else if (miss >= R.length / 2) { head = 'DEAD AIR ON NBC: CAST CARRIES SILENT SHOW'; deck = 'Actors spoke the sound effects themselves. Sponsor not amused.'; }
   else if (perfect + good >= R.length * 0.75) { head = ep.id === 'ep2' ? 'CRISP EFFECTS ON THE TRAIL OF THE LOST MINE' : 'CRISP EFFECTS LIFT FOREST RANGERS'; deck = miss + wrong === 0 ? 'Not a cue missed, not a prop wrong; a few landed a hair off the mark.' : 'A steady hand at the sound table, with a slip or two.'; }
+  else if (perfect + good === 0) { head = 'SOUND MAN PLAYS HIS OWN SHOW ON NBC'; deck = 'Not one cue as written; the cast covered for every sound.'; }
   else { head = 'LIVELY, IF LOOSE, NIGHT AT STUDIO B'; deck = 'Some cues landed, some wandered; the actors covered.'; }
   return { head, deck, perfect, good, miss, wrong, off };
 }

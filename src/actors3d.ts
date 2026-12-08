@@ -16,7 +16,7 @@ const LOOKS: Record<string, Look> = {
   TOM: { coat: '#7a6040', shirt: '#b8a888', skin: '#cf9a74', hair: '#cfc8bc', legs: '#4a4232', shoes: '#2a1c10', hat: 'cap', hatC: '#5a4a34', hairStyle: 'grey', h: 1.74, bulk: 1.04, beard: '#d8d2c8', stoop: 0.14 },
 };
 
-export type Actor = { root: THREE.Group; set: (o: { lean: number; startle: number; mouth: number; lit: number; T: number; sway: boolean; talk?: number; look?: number }) => void };
+export type Actor = { root: THREE.Group; set: (o: { lean: number; startle: number; mouth: number; lit: number; T: number; sway: boolean; talk?: number; look?: number; jab?: number; shrug?: number }) => void };
 
 const paperTex = (() => { let t: THREE.CanvasTexture | null = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d')!; g.fillStyle = '#efe4c8'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#8a7a5c'; for (let y = 12; y < 90; y += 7) g.fillRect(8, y, 36 + ((y * 13) % 14), 2); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
 
@@ -88,7 +88,8 @@ export function buildActor(who: string): Actor {
   const glow = new THREE.Color('#ff9a40');
   return {
     root,
-    set: ({ lean, startle: st, mouth: mo, lit, T, sway, talk = 0, look = 0 }) => {
+    set: ({ lean, startle: st, mouth: mo, lit, T, sway, talk = 0, look = 0, jab = 0, shrug = 0 }) => {
+      // jab: a beat of the free hand on a word the line exclaims; shrug: shoulders up and palms out on a question
       // the speaker talks with one hand and nods on the vowels; the others turn their heads to whoever is talking
       const g = sway ? talk * Math.max(0, 0.4 + 0.35 * Math.sin(T * 2.2 + 1.3) + 0.25 * Math.sin(T * 3.7)) : 0;
       head.rotation.y = look;
@@ -97,12 +98,12 @@ export function buildActor(who: string): Actor {
       for (const e of eyes) e.scale.y = bl;
       brows.forEach((b, i) => { b.position.y = 0.058 + st * 0.016 + mo * talk * 0.006; b.rotation.x = (i ? -1 : 1) * st * 0.35; });
       body.rotation.z = -(L.stoop ?? 0) - lean * 0.14 + st * 0.08;
-      head.rotation.z = -lean * 0.12 + st * 0.18 + (sway && mo > 0 ? Math.sin(T * 9) * 0.03 + mo * talk * 0.05 : 0);
+      head.rotation.z = -lean * 0.12 + st * 0.18 + (sway && mo > 0 ? Math.sin(T * 9) * 0.03 + mo * talk * 0.05 : 0) - jab * 0.09 + shrug * 0.05; head.rotation.x = shrug * 0.16;
       jaw.rotation.z = -mo * 0.28; mouth.scale.y = 0.35 + mo * 1.3; mouth.position.y = -0.048 - mo * 0.012;
       arms.forEach(({ sh, el }, i) => {
         const side = i ? 1 : -1;
-        sh.rotation.z = lerp(0.12, 2.7, st) + (i ? g * 0.55 : 0); sh.rotation.x = lerp(side * 0.22, side * 0.35, st) - (i ? g * 0.2 : 0);
-        el.rotation.z = lerp(1.45, 0.35, st) - (i ? g * 0.45 : 0); el.rotation.x = lerp(-side * 0.35, 0, st);
+        sh.rotation.z = lerp(0.12, 2.7, st) + (i ? g * 0.55 + jab * 0.85 : 0); sh.rotation.x = lerp(side * 0.22, side * 0.35, st) - (i ? g * 0.2 : 0) + side * shrug * 0.25; sh.position.y = 0.47 + shrug * 0.035;
+        el.rotation.z = lerp(1.45, 0.35, st) - (i ? g * 0.45 + jab * 0.7 : 0) - (i ? shrug * 0.5 : 0); el.rotation.x = lerp(-side * 0.35, 0, st) + (i ? side * shrug * 0.7 : 0);
       });
       paper.position.set(lerp(0.27, 0.36, st), lerp(0.3, 0.95, st), 0); paper.rotation.z = lerp(0.55, 1.2, st);
       for (const m of mats) { m.emissive.copy(glow); m.emissiveIntensity = lit; }

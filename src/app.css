@@ -209,3 +209,5 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .app.has3d .stage>.onair{display:none}.app.has3d .standby{right:20px}
 /* after the first seconds on air the dares fold to a tab (hover to read them): the stage stays clear */
 .dares b em{font-style:normal;font-size:12px;opacity:.7;margin-left:6px}.dares.mini{padding:4px 10px}.dares.mini span,.dares.mini p{display:none}.dares.mini:hover span,.dares.mini:hover p{display:block}
+/* the lightest tiers skip the vignette pass: the page draws it instead */
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 55%,#0008 100%)}
