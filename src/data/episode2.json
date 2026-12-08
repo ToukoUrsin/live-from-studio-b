@@ -377,14 +377,21 @@
    "k": "line",
    "id": "K031",
    "who": "BESS",
-   "text": "For goodness sake, what for? Don't you get enough to eat at home?"
+   "text": "For goodness sake, what for? Don't you get enough to eat at home?",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K032",
    "who": "JIM",
    "text": "Sure we do, Bess. But I've a hunch old Tom Kyger knows more about the Lost Mine than anybody.",
-   "dir": "CHUCKLES"
+   "dir": "CHUCKLES",
+   "keep": [
+    [
+     4,
+     18
+    ]
+   ]
   },
   {
    "k": "music",
@@ -460,13 +467,15 @@
    "k": "line",
    "id": "K039",
    "who": "JIM",
-   "text": "I was just thinkin' you might know somethin' about that Lost Mine up there."
+   "text": "I was just thinkin' you might know somethin' about that Lost Mine up there.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "K040",
    "who": "TOM",
-   "text": "Thunder 'n tarnation! Don't you do it, Jim! In forty-one year I ain't seen one man go in that shaft and come back alive."
+   "text": "Thunder 'n tarnation! Don't you do it, Jim! In forty-one year I ain't seen one man go in that shaft and come back alive.",
+   "cut": true
   },
   {
    "k": "line",
@@ -478,7 +487,17 @@
    "k": "line",
    "id": "K042",
    "who": "TOM",
-   "text": "I was, once. Had a fine little boy, too. She took him and skedaddled. I reckon she done right. I was always goin' off prospectin'..."
+   "text": "I was, once. Had a fine little boy, too. She took him and skedaddled. I reckon she done right. I was always goin' off prospectin'...",
+   "keep": [
+    [
+     0,
+     13
+    ],
+    [
+     19,
+     24
+    ]
+   ]
   },
   {
    "k": "line",
@@ -490,7 +509,13 @@
    "k": "line",
    "id": "K044",
    "who": "TOM",
-   "text": "Well... I did some, years ago. Struck pay dirt once, and went busted in a hurry."
+   "text": "Well... I did some, years ago. Struck pay dirt once, and went busted in a hurry.",
+   "keep": [
+    [
+     1,
+     15
+    ]
+   ]
   },
   {
    "k": "line",
@@ -503,7 +528,8 @@
    "id": "K046",
    "who": "TOM",
    "text": "Drop in again, boys.",
-   "dir": "FADING"
+   "dir": "FADING",
+   "cut": true
   },
   {
    "k": "cue",
@@ -641,7 +667,13 @@
    "id": "K055",
    "who": "KYGER",
    "text": "Not at all. Had a puncture, but I've got it changed now. Just have to get this jack out of there...",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "keep": [
+    [
+     0,
+     11
+    ]
+   ]
   },
   {
    "k": "line",
@@ -776,7 +808,8 @@
    "k": "line",
    "id": "K067",
    "who": "KYGER",
-   "text": "But I've got to get to Bonanza Basin."
+   "text": "But I've got to get to Bonanza Basin.",
+   "cut": true
   },
   {
    "k": "line",
@@ -802,7 +835,17 @@
    "k": "line",
    "id": "K071",
    "who": "KYGER",
-   "text": "It isn't exactly a dude ranch. It's... it's a matter of personal business."
+   "text": "It isn't exactly a dude ranch. It's... it's a matter of personal business.",
+   "keep": [
+    [
+     0,
+     5
+    ],
+    [
+     7,
+     12
+    ]
+   ]
   },
   {
    "k": "line",
@@ -851,7 +894,13 @@
    "k": "line",
    "id": "K075",
    "who": "JIM",
-   "text": "Okay. Maybe we'll have a chance to help you again. You never can tell. So long."
+   "text": "Okay. Maybe we'll have a chance to help you again. You never can tell. So long.",
+   "keep": [
+    [
+     0,
+     13
+    ]
+   ]
   },
   {
    "k": "line",

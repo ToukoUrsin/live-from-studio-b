@@ -1,0 +1,84 @@
+{
+ "what": "frame time on a real GPU: title screen 4 s, then 25 s of a running show (Episode 1), headless Chromium on Linux with ANGLE over Vulkan, the live build (with the light shaft and vignette) at hk-game-jam-1.fly.dev; a probe that records requestAnimationFrame intervals (first 3 frames dropped)",
+ "measured": "2026-12-08",
+ "gpu": "NVIDIA GeForce GTX 1650 (desktop, 4 GB)",
+ "see_it_yourself": "add ?fps to the game URL for a live readout: frame rate, the slowest 1% of frames, GPU, quality tier, drawing size",
+ "runs": [
+  {
+   "viewport": "1366x768",
+   "dpr": 1,
+   "canvas": "1366x768",
+   "tier": "full (MSAA, bloom, shadows, light shaft, vignette)",
+   "show": {
+    "n": 1498,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 17.8,
+    "p99": 18.9,
+    "max": 27.6,
+    "over33": 0
+   },
+   "title": {
+    "n": 237,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 18.4,
+    "p99": 19.1,
+    "max": 29.1,
+    "over33": 0
+   },
+   "errors": 0
+  },
+  {
+   "viewport": "1920x1080",
+   "dpr": 1,
+   "canvas": "1920x1080",
+   "tier": "full (MSAA, bloom, shadows, light shaft, vignette)",
+   "show": {
+    "n": 1498,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 17.5,
+    "p99": 18,
+    "max": 20.1,
+    "over33": 0
+   },
+   "title": {
+    "n": 237,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 17.8,
+    "p99": 20.3,
+    "max": 21.9,
+    "over33": 0
+   },
+   "errors": 0
+  },
+  {
+   "viewport": "1920x1080",
+   "dpr": 1.5,
+   "canvas": "2880x1620",
+   "tier": "full (MSAA, bloom, shadows, light shaft, vignette)",
+   "show": {
+    "n": 1498,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 17.6,
+    "p99": 18.4,
+    "max": 25.6,
+    "over33": 0
+   },
+   "title": {
+    "n": 237,
+    "fps": 60,
+    "median": 16.7,
+    "p95": 17.3,
+    "p99": 18.4,
+    "max": 21.6,
+    "over33": 0
+   },
+   "errors": 0
+  }
+ ],
+ "integrated_gpu_note": "not measured: the home machines with integrated GPUs (Intel HD 5000 on macOS 12, Intel HD 630 on Windows 11) only gave headless Chrome a software renderer (SwiftShader) or no WebGL at all over a remote session"
+}

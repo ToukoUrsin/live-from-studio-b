@@ -25,7 +25,7 @@ def ep_stats(ep):
     flags = sorted({w.get('flag') for s in cues for w in (s.get('wrong') or {}).values() if w.get('flag')})
     branches = len([s for s in steps if s['k'] == 'flagline']) + sum(len(s.get('alt') or {}) for s in steps if s['k'] in ('line', 'flagline'))
     return {'id': ep['id'], 'title': ep['title'], 'aired': ep.get('aired'), 'series': ep['series'], 'year': ep['year'], 'source': ep['source']['url'], 'broadcast': ep['source'].get('broadcast'),
-            'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'script_words': sum(len(s['text'].split()) for s in steps if s['k'] == 'line'),
+            'cues': len(cues), 'script_lines': len([s for s in steps if s['k'] == 'line']), 'lines_cut_for_time': len([s for s in steps if s['k'] == 'line' and s.get('cut')]), 'lines_trimmed_for_time': len([s for s in steps if s['k'] == 'line' and s.get('keep') and not s.get('cut')]), 'script_words': sum(len(s['text'].split()) for s in steps if s['k'] == 'line'),
             'pencil_cues': len(pencil), 'pencil_cue_props': sorted({s['prop'] for s in pencil}), 'rides': len(rides), 'rides_main': len([s for s in rides if not s.get('flag')]), 'rides_branch': len([s for s in rides if s.get('flag')]), 'stacked_branch_lines': sum(1 for s in steps for f in (s.get('alt') or {}) if '-' in f),
             'branch_cues': len(bcues), 'branch_cue_props': sorted({s['prop'] for s in bcues}), 'branch_ride_props': sorted({(s['ride'].get('prop') or s['prop']) for s in rides if s.get('flag')}), 'rehearsal_cues': len([s for s in ep['steps'] if s.get('pre') and s['k'] == 'cue']),
             'adlibs_total': len(gags), 'adlibs_by_kind': {'miss_covers': len(cues), 'pencil_cue_covers': len([s for s in pencil if s.get('miss')]), 'ride_drop_covers': len([s for s in rides if (s['ride'] or {}).get('drop')]), 'branch_cue_covers': len(bcues), 'wrong_prop_covers': sum(len(s.get('wrong') or {}) for s in cues), 'stray_noise_reactions': len(gen), 'story_branches': branches},
@@ -166,7 +166,9 @@ N = {'episodes': E, 'episode': E[0], 'n_episodes': len(E),
      'cue_timing_with_without_timestamps': ts,
      'dead_air': ({k: bl[k] for k in ('n', 'metric', 'method', 'baseline', 'mean_method', 'mean_baseline', 'median_baseline', 'mean_diff', 'ci95', 'resamples')} if bl else None),
      'harness_runs': runs,
-     'perf_software_gpu': json.load(open('data/perf_swiftshader.json')) if os.path.exists('data/perf_swiftshader.json') else None}
+     'perf_software_gpu': json.load(open('data/perf_swiftshader.json')) if os.path.exists('data/perf_swiftshader.json') else None,
+     'perf_real_gpu': json.load(open('data/perf_gpu.json')) if os.path.exists('data/perf_gpu.json') else None,
+     'quiet_stretches': json.load(open('data/gaps.json')) if os.path.exists('data/gaps.json') else None}
 if len(sys.argv) > 2 and os.path.exists(sys.argv[2]): N['film'] = json.load(open(sys.argv[2]))
 json.dump(N, open('numbers.json', 'w'), indent=1)
 json.dump(N, open('public/numbers.json', 'w'), indent=1)  # served with the game at /numbers.json

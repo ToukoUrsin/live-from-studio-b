@@ -1,26 +1,26 @@
 {
  "mode": "perfect",
  "hurried": 0,
- "seconds": 361,
+ "seconds": 316,
  "errors": [],
  "results": [
-  "KP1:perfect(-1)",
+  "KP1:perfect(-4)",
   "K01:perfect(-3)",
   "K02:perfect(-5)",
-  "K03:perfect(-2)",
+  "K03:perfect(-5)",
   "KP3:perfect(-4)",
-  "K04:perfect(-4)",
-  "KP4:perfect(-5)",
-  "KP2:perfect(-5)",
-  "K05:perfect(-3)",
+  "K04:perfect(-2)",
+  "KP4:perfect(-3)",
+  "KP2:perfect(-1)",
+  "K05:perfect(-4)",
   "K06:perfect(-2)",
-  "K07:perfect(-3)",
-  "KP5:perfect(-3)",
-  "K08:perfect(-3)",
-  "K09:perfect(-5)",
-  "K10:perfect(-2)",
-  "K11:perfect(-1)",
-  "K12:perfect(-4)"
+  "K07:perfect(0)",
+  "KP5:perfect(-5)",
+  "K08:perfect(-5)",
+  "K09:perfect(0)",
+  "K10:perfect(-1)",
+  "K11:perfect(-2)",
+  "K12:perfect(-2)"
  ],
  "score": 5010,
  "rides": [
@@ -32,5 +32,5 @@
   "KP5~:1"
  ],
  "gags": 2,
- "noises": 33
+ "noises": 28
 }

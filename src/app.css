@@ -204,3 +204,4 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .title .cutpick{font-size:13px;margin-top:4px;opacity:.85}
 .book .bhint{font-style:italic;opacity:.7;margin-top:6px}
 .book{-webkit-mask-image:linear-gradient(#000 85%,#0005);mask-image:linear-gradient(#000 85%,#0005)}
+.fpsbox{position:fixed;left:6px;bottom:6px;z-index:99;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.72);color:#9f9;padding:3px 7px;border-radius:4px;pointer-events:none;max-width:96vw}

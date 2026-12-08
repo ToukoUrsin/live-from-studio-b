@@ -5,6 +5,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { VignetteShader } from 'three/examples/jsm/shaders/VignetteShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PROPS, type Action, type PropId } from './props';
 import ALIGN from './data/align.json';
@@ -143,7 +145,10 @@ export class Studio {
   mic!: THREE.Group;
   hover: PropId | null = null; clock = new THREE.Clock(); raf = 0; dead = false; reduced = false;
   /** tests: draw rarely so a software GPU cannot stall the page */ sparse = new URLSearchParams(location.search).has('norender');
-  private nf = 0; private slow = 0; private fxLevel = 2; bloom!: UnrealBloomPass; software = false;
+  private nf = 0; private slow = 0; fxLevel = 2; bloom!: UnrealBloomPass; vig!: ShaderPass; software = false;
+  /** the light shaft and the dust in it: drawn on the GPU tiers only */ private shaft!: THREE.Group; private dust!: THREE.Points; private dust0!: Float32Array;
+  /** set when even the lightest tier cannot reach 10 fps (an old CPU drawing in software): the app swaps to the 2D prop pad */ tooSlow = false; private sdt: number[] = [];
+  /** the GPU name the browser reports, for the ?fps readout */ gpu = '';
   onPress: (a: PropId, ts: number) => void;
   labels = new Map<PropId, HTMLElement>(); labelRoot: HTMLElement; viewShift = 0; private lsize = new Map<HTMLElement, [number, number]>();
   private ray = new THREE.Raycaster(); private ptr = new THREE.Vector2();
@@ -151,7 +156,7 @@ export class Studio {
     this.onPress = onPress; this.labelRoot = labelRoot;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // a software GPU (SwiftShader, llvmpipe) gets the light tier from the first frame: no MSAA, no bloom, no shadows, half resolution
-    this.software = softwareGL() && !new URLSearchParams(location.search).has('hq'); // hq: captures on a software GPU at full quality
+    this.gpu = glName(); this.software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpu) && !new URLSearchParams(location.search).has('hq'); // hq: captures on a software GPU at full quality
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance' });
     r.setPixelRatio(this.software ? Math.max(0.35, Math.min(1, Math.sqrt(300000 / Math.max(1, innerWidth * innerHeight)))) : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -162,6 +167,7 @@ export class Studio {
     this.comp = new EffectComposer(r);
     this.comp.addPass(new RenderPass(this.scene, this.cam));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82); this.comp.addPass(this.bloom);
+    this.vig = new ShaderPass(VignetteShader); this.vig.uniforms.offset.value = 0.95; this.vig.uniforms.darkness.value = 1.15; this.comp.addPass(this.vig);
     this.comp.addPass(new OutputPass());
     canvas.addEventListener('pointerdown', this.pd);
     canvas.addEventListener('pointermove', this.pm);
@@ -201,8 +207,8 @@ export class Studio {
     this.onair = { mat: om, light: ol, on: false };
     // the cyc behind the cast: a warm wash so the actors read as figures, not puppets
     const cyc = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3), new THREE.MeshBasicMaterial({ color: '#c88a4a', transparent: true, opacity: 0.0 })); cyc.position.set(-1.3, 1.5, -4.4); S.add(cyc);
-    const screenTex = canvasTex(512, 256, g => { const gr = g.createRadialGradient(256, 150, 20, 256, 140, 300); gr.addColorStop(0, '#f2c98a'); gr.addColorStop(0.5, '#a2683a'); gr.addColorStop(1, '#2a180c'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256); });
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshBasicMaterial({ map: screenTex })); screen.position.set(-1.4, 1.45, -4.2); S.add(screen);
+    const screenTex = canvasTex(512, 512, g => { const gr = g.createRadialGradient(256, 300, 10, 256, 290, 256); gr.addColorStop(0, 'rgba(236,190,128,1)'); gr.addColorStop(0.35, 'rgba(168,104,56,0.9)'); gr.addColorStop(0.7, 'rgba(70,40,20,0.55)'); gr.addColorStop(1, 'rgba(13,9,6,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.4), new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, depthWrite: false })); screen.position.set(-1.3, 1.5, -4.25); S.add(screen);
     // mics: ribbon mic for the cast, a second for the announcer
     this.mic = this.ribbonMic(); this.mic.position.set(-0.25, 0, -3.0); S.add(this.mic);
     const am = this.ribbonMic(); am.position.set(1.55, 0, -2.9); am.scale.setScalar(0.9); S.add(am);
@@ -220,6 +226,20 @@ export class Studio {
     S.add(new THREE.HemisphereLight('#ffe2b8', '#1a0e06', 0.35));
     const key = new THREE.SpotLight('#ffd7a0', 26, 7, 0.75, 0.6, 1.6); key.position.set(0.3, 3.1, 1.9); key.target.position.set(0, 0.8, 0.25); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; S.add(key, key.target);
     const castL = new THREE.SpotLight('#ffbf80', 14, 9, 0.6, 0.7, 1.4); castL.position.set(-0.2, 3.6, -1.0); castL.target.position.set(-0.2, 0.5, -3.6); S.add(castL, castL.target);
+    // a back light over the cast: a bright edge on heads and shoulders so they stand off the cyc
+    const rim = new THREE.SpotLight('#ffe8c8', 30, 6, 0.62, 0.5, 1.4); rim.position.set(-0.3, 3.4, -5.4); rim.target.position.set(-0.2, 1.3, -3.3); S.add(rim, rim.target);
+    // the cast spot as a shaft of light with dust in it (additive, no depth write)
+    this.shaft = new THREE.Group(); S.add(this.shaft);
+    { const from = castL.position.clone(), to = new THREE.Vector3(-0.2, 0.0, -3.75), len = from.distanceTo(to);
+      const st = canvasTex(4, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.7)'); gr.addColorStop(0.8, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); }, false);
+      // three nested cones: a brighter core and a soft edge
+      for (const [k, op] of [[1, 0.02], [0.75, 0.022], [0.5, 0.026]]) { const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * k, 1.25 * k, len, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#ffc488', alphaMap: st, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        cone.position.copy(from).lerp(to, 0.5); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize()); this.shaft.add(cone); }
+      const N = 320, P = new Float32Array(N * 3), rr = rnd(9);
+      for (let i = 0; i < N; i++) { const k = 0.3 + rr() * 0.65, a = rr() * Math.PI * 2, rad = Math.sqrt(rr()) * (0.06 + 1.19 * k) * 0.9; const c = from.clone().lerp(to, k); P[i * 3] = c.x + Math.cos(a) * rad; P[i * 3 + 1] = c.y + (rr() - 0.5) * 0.3; P[i * 3 + 2] = c.z + Math.sin(a) * rad; }
+      const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3)); this.dust0 = P;
+      const dt = canvasTex(32, 32, g => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }, false);
+      this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: '#ffd9a8', size: 0.014, map: dt, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); this.shaft.add(this.dust); }
     const booth = new THREE.PointLight('#8fb8c8', 3, 3, 2); booth.position.set(1.5, 2.1, -6.6); S.add(booth);
     // the foley table
     const tw = woodTex('#7a5232', '#2c1a0c', 11);
@@ -338,7 +358,7 @@ export class Studio {
   setSpeaker(who: string | null) { this.speaker = who; if (who) this.present.add(who); }
   /** the line being spoken: the speaker's jaw follows its vowels, timed by the ElevenLabs character timestamps */
   private talkLine: { who: string; at: number; m: number[] } | null = null; now: () => number = () => 0;
-  talk(who: string, id: string, at: number) { const m = (ALIGN as Record<string, { m?: number[] }>)[id]?.m; this.talkLine = m ? { who, at, m } : null; }
+  talk(who: string, id: string, at: number, trimmed?: number[]) { const m = trimmed ?? (ALIGN as Record<string, { m?: number[] }>)[id]?.m; this.talkLine = m ? { who, at, m } : null; }
   private mouthOpen(who: string) {
     const l = this.talkLine; if (!l || l.who !== who) return false;
     const t = this.now() - l.at; for (let i = 0; i < l.m.length; i += 2) { if (t < l.m[i]) return false; if (t <= l.m[i + 1]) return true; } return false;
@@ -447,15 +467,18 @@ export class Studio {
       if (speaking) { this.spk.position.set(c.m.position.x + dir * 0.5, 2.2, c.m.position.z + 0.9); }
     }
     void slot;
+    if (this.shaft.visible && !this.reduced) { const T = performance.now() / 1000, p = this.dust.geometry.attributes.position as THREE.BufferAttribute, P0 = this.dust0; for (let i = 0; i < p.count; i++) { const ph = i * 1.7; p.setXYZ(i, P0[i * 3] + Math.sin(T * 0.13 + ph) * 0.06, P0[i * 3 + 1] + ((T * 0.02 + i * 0.37) % 0.3) - 0.15, P0[i * 3 + 2] + Math.cos(T * 0.11 + ph) * 0.06); } p.needsUpdate = true; }
     this.spk.intensity = ease(this.spk.intensity, this.speaker && this.speaker !== 'DIRECTOR' ? 3.2 : 0, 4);
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
     this.dir.m.position.y = -0.15 + (this.reduced ? 0 : Math.sin(T * 0.9) * 0.006);
-    if (this.nf === 0 && this.software) { this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = -1; this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }
+    if (this.nf === 0 && this.software) { this.shaft.visible = false; this.bloom.enabled = false; this.r.shadowMap.enabled = false; this.fxLevel = -1; this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) o.visible = false; }); }
     this.nf++;
     // the lightest tier draws straight to the screen, skipping the composer's full-screen passes
     if (!this.sparse) { if (this.fxLevel < 0) this.r.render(this.scene, this.cam); else this.comp.render(); }
     // keep the frame rate: drop bloom, then shadows and resolution, if frames run long
-    if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > -1) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.r.shadowMap.enabled = false; this.r.setPixelRatio(this.fxLevel === 0 ? 1 : 0.6); this.resize(); } } }
+    if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > -1) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.shaft.visible = false; this.r.shadowMap.enabled = false; this.r.setPixelRatio(this.fxLevel === 0 ? 1 : 0.6); this.resize(); } } }
+    // the lightest tier still under 10 fps for 4 s: give up the 3D table (the show runs on the audio clock either way)
+    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 0.1) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
     // label sizes are read now and then, not every frame (a read forces layout)
@@ -483,14 +506,14 @@ export class Studio {
 export function hasWebGL() {
   try { const c = document.createElement('canvas'); const gl = c.getContext('webgl2') ?? c.getContext('webgl'); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return !!gl; } catch { return false; }
 }
-function softwareGL() {
+function glName() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
-    if (!gl) return false;
+    if (!gl) return '';
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-  } catch { return false; }
+    return name;
+  } catch { return ''; }
 }
 const POP: Record<PropId, string> = { bell: 'BRRRING!', phone: 'CLACK', door_slam: 'SLAM!', door_open: 'CREEAK', knock: 'KNOCK KNOCK', motor: 'VROOM', motor_up: 'VRRRRM!', gears: 'GRRIND', siren: 'WEE-OOO!', horn: 'AH-OOGA!', squeal: 'SCREEE!', punch: 'POW!', gunshot: 'BANG!', cowbell: 'CLONK?', coconuts: 'CLIP-CLOP', thunder: 'KA-BOOM!', wind: 'WHOOOSH', bird: 'TWEET!', cellophane: 'CRACKLE' };

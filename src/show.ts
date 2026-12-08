@@ -11,7 +11,7 @@ type Said = { who: Who; text: string; flag?: string; skip?: number };
 type Step =
   | { k: 'scene'; id: string; title: string; pre?: boolean }
   | { k: 'music'; id: string; track: string; stopBeds?: boolean; under?: number }
-  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string>; pre?: boolean; cut?: boolean }
+  | { k: 'line' | 'flagline'; id: string; who: Who; text: string; dir?: string; flag?: string; alt?: Record<string, string>; pre?: boolean; cut?: boolean; keep?: [number, number][] }
   /** pre: the director's rehearsal before the show (not scored); flag: a cue that is in the show only once that story branch is on; ride: a sound the player keeps going after the cue, until a later step */
   | { k: 'cue'; id: string; prop: Action; label: string; miss?: Said; wrong?: Record<string, Said>; pre?: boolean; flag?: string; ride?: RideSpec; pencil?: boolean; ok?: Action[] };
 /** A ride: after its cue, the player keeps a sound going by tapping its prop (a crank, hooves) until the script reaches step 'until'. */
@@ -31,7 +31,7 @@ export type ShowEvent =
   | { t: 'scene'; id: string; title: string }
   | { t: 'music'; track: string }
   | { t: 'skip'; id: string }
-  | { t: 'line'; id: string; row?: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction' }
+  | { t: 'line'; id: string; row?: string; audio: string; who: Who; text: string; dir?: string; at: number; dur: number; words: [number, number, number, number][]; kind: 'script' | 'adlib' | 'reaction'; m?: number[] }
   | { t: 'cue'; id: string; label: string; mark: number; open: number; close: number; expect: Action; pre?: boolean; branch?: boolean }
   | { t: 'onair' }
   | { t: 'result'; r: CueResult }
@@ -58,6 +58,28 @@ function lineIds(ep: Episode): string[] {
     if (s.k === 'cue') { if (s.miss) own.add('M_' + s.id); for (const p of Object.keys(s.wrong ?? {})) own.add('W_' + s.id + '_' + p); if (s.ride?.drop) own.add('R_' + s.id); }
   }
   return Object.keys(AL).filter(id => own.has(id) || id.startsWith('G_'));
+}
+
+/** Cut for time inside a line: only these runs of words (indexes into the line's word timestamps) are spoken, back to back, with a short breath between.
+ * The word timestamps place each cut on a word boundary; the text shows the cut as " … ". Returns null when the line has no such cut. */
+export function trimLine(id: string, text: string, keep?: [number, number][]) {
+  const al = AL[id]; if (!keep?.length || !al) return null;
+  const W = al.w, D = al.t1 - al.t0, BREATH = 0.35;
+  const segs: { from: number; to: number; v: number }[] = []; const words: [number, number, number, number][] = []; const m: number[] = [];
+  let v = 0, out = '', e = 0;
+  for (const [a, b] of keep) {
+    // a little air either side of the kept words, never into a dropped word
+    const from = Math.max(0, W[a][0] - 0.05, a > 0 ? W[a - 1][1] + 0.01 : 0), to = Math.min(D, W[b][1] + 0.12, b + 1 < W.length ? W[b + 1][0] - 0.01 : D);
+    const c0 = a === 0 ? 0 : W[a - 1][3], piece = text.slice(c0, W[b][3]).trim();
+    if (out) out += ' … ';
+    const base = out.length; out += piece;
+    for (let k = a; k <= b; k++) words.push([W[k][0] - from + v, W[k][1] - from + v, Math.min(out.length, base + Math.max(0, W[k][2] - 1 - c0)), Math.min(out.length, base + W[k][3] - c0)]);
+    const mo = AL[id] as unknown as { m?: number[] };
+    for (let i = 0; i + 1 < (mo.m?.length ?? 0); i += 2) { const s = Math.max(mo.m![i], from), t = Math.min(mo.m![i + 1], to); if (t > s) m.push(s - from + v, t - from + v); }
+    e = W[b][1] - from + v;
+    segs.push({ from, to, v }); v += to - from + BREATH;
+  }
+  return { segs, words, text: out, m, dur: v - BREATH, e };
 }
 
 // BEAT: a cue's mark sits this long after the speech of the line before it ends (end from the ElevenLabs timestamps)
@@ -115,8 +137,18 @@ export class Show {
 
   private async until(t: number) { while (!this.stopped && this.a.now < t + this.shift) await new Promise(r => setTimeout(r, Math.min(40, Math.max(4, (t + this.shift - this.a.now) * 1000 - 8)))); }
 
-  private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string, row?: string) {
+  private say(id: string, who: Who, text: string, at: number, kind: 'script' | 'adlib' | 'reaction', dir?: string, row?: string, keep?: [number, number][]) {
     const al = AL[id]; if (!al) { console.warn('no align', id); return { start: at, end: at, spoken: at }; }
+    const tr = trimLine(id, text, keep);
+    if (tr) {
+      // a line cut for time inside: its kept runs play back to back; the director cannot cut it shorter still, and a stray noise waits for its end
+      let start = at;
+      tr.segs.forEach((g, i) => { const p = this.a.play('line:' + id, start + g.v, { offset: al.t0 + g.from, dur: g.to - g.from }); if (i === 0 && p) start = p.at; });
+      this.on({ t: 'line', id, row, audio: 'line:' + id, who, text: tr.text, dir, at: start, dur: tr.dur, words: tr.words, kind, m: tr.m });
+      this.lastWho = who;
+      if (kind === 'script') this.curLine = { id, row, who, text: tr.text, dir, start, dur: tr.dur, words: tr.words, off: al.t0 };
+      return { start, end: start + tr.dur, spoken: start + tr.e };
+    }
     const dur = al.t1 - al.t0;
     const p = this.a.play('line:' + id, at, { offset: al.t0, dur });
     const start = p?.at ?? at;
@@ -337,7 +369,7 @@ export class Show {
         if (s.k === 'flagline') this.gags.add(s.id);
         const at = t;
         this.endRidesAt(s.id, at);
-        const said = this.say(id, s.who, text, at, 'script', s.dir, s.id);
+        const said = this.say(id, s.who, text, at, 'script', s.dir, s.id, s.k === 'line' && id === s.id && !this.full ? s.keep : undefined);
         if (!this.inPre) this.aired = true;
         const nx = steps.slice(i + 1).find(x => x.k !== 'scene' && this.live(x) && !(x.k === 'line' && x.cut && !this.full));
         t = nx && (nx.k === 'line' || nx.k === 'flagline') ? said.end + (this.lastWho === nx.who ? GAP_SAME : GAP_OTHER) : nx && nx.k === 'cue' ? said.spoken + BEAT : said.end + BEAT;

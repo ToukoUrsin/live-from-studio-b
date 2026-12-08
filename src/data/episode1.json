@@ -118,7 +118,17 @@
    "k": "line",
    "id": "L002",
    "who": "ANNOUNCER",
-   "text": "Up at the Pine Cone Station, Ranger Jim Robbins and his assistant, Jerry Quick, are preparing for their campaign against forest fires. At the moment, they are outside checking over the fire tools. Mrs. Robbins is alone in the station..."
+   "text": "Up at the Pine Cone Station, Ranger Jim Robbins and his assistant, Jerry Quick, are preparing for their campaign against forest fires. At the moment, they are outside checking over the fire tools. Mrs. Robbins is alone in the station...",
+   "keep": [
+    [
+     0,
+     21
+    ],
+    [
+     33,
+     39
+    ]
+   ]
   },
   {
    "k": "cue",
@@ -167,7 +177,17 @@
    "k": "line",
    "id": "L005",
    "who": "BESS",
-   "text": "Hello, Pine Cone Ranger Station! Yes. Oh, Mr. Ellsworth! Oh, fine, thank you. No, they're outside checking the fire tools, I think. If you'll wait just a minute, I'll call Jim. Oh, Jim!"
+   "text": "Hello, Pine Cone Ranger Station! Yes. Oh, Mr. Ellsworth! Oh, fine, thank you. No, they're outside checking the fire tools, I think. If you'll wait just a minute, I'll call Jim. Oh, Jim!",
+   "keep": [
+    [
+     0,
+     8
+    ],
+    [
+     22,
+     32
+    ]
+   ]
   },
   {
    "k": "cue",
@@ -241,7 +261,21 @@
    "id": "L009",
    "who": "JIM",
    "text": "Wonder what 'tis. Hello, Bert. Fine as frog's hair, how's yourself? Say, how about that fire truck I was askin' you about? We need a new one bad, Bert. That old rattletrap we have now oughta been turned out to grass long ago. All right, Bert. Do your best. So long.",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "keep": [
+    [
+     3,
+     4
+    ],
+    [
+     11,
+     28
+    ],
+    [
+     49,
+     50
+    ]
+   ]
   },
   {
    "k": "cue",
@@ -263,14 +297,16 @@
    "k": "line",
    "id": "L011",
    "who": "JIM",
-   "text": "Well, Bert says he'll do what he can. Trucks are pretty expensive."
+   "text": "Well, Bert says he'll do what he can. Trucks are pretty expensive.",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L012",
    "who": "JERRY",
    "text": "But how do they expect us to put out fires if we don't have the equipment?",
-   "dir": "ANGRILY"
+   "dir": "ANGRILY",
+   "cut": true
   },
   {
    "k": "line",
@@ -323,13 +359,15 @@
    "id": "L017",
    "who": "JIM",
    "text": "Maybe we oughta put up a fire tower out in the kitchen, Jerry, and post a lookout to keep Bess from burnin' the rolls.",
-   "dir": "LAUGHING"
+   "dir": "LAUGHING",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L018",
    "who": "BESS",
-   "text": "I don't see what's so funny about it. You won't get any rolls, that's all. Just you take warning, Mary, that's the sort of thing I..."
+   "text": "I don't see what's so funny about it. You won't get any rolls, that's all. Just you take warning, Mary, that's the sort of thing I...",
+   "cut": true
   },
   {
    "k": "cue",
@@ -380,7 +418,8 @@
    "k": "line",
    "id": "L021",
    "who": "JIM",
-   "text": "Hello, Sheriff. Lookin' for somebody, are you?"
+   "text": "Hello, Sheriff. Lookin' for somebody, are you?",
+   "cut": true
   },
   {
    "k": "cue",
@@ -408,7 +447,17 @@
    "k": "line",
    "id": "L022",
    "who": "SHERIFF",
-   "text": "I sure am. I gotta have your help too, Jim. It's a guy escaped out of jail. I just got a call from Willow Glen that he's stole a car and headin' this way. Black sedan, one man driving. They say he's armed."
+   "text": "I sure am. I gotta have your help too, Jim. It's a guy escaped out of jail. I just got a call from Willow Glen that he's stole a car and headin' this way. Black sedan, one man driving. They say he's armed.",
+   "keep": [
+    [
+     10,
+     16
+    ],
+    [
+     39,
+     42
+    ]
+   ]
   },
   {
    "k": "line",
@@ -428,21 +477,29 @@
    "k": "line",
    "id": "L025",
    "who": "BESS",
-   "text": "Jim, do you have to get into this?"
+   "text": "Jim, do you have to get into this?",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L026",
    "who": "JIM",
    "text": "We oughta help Jake out, Bess. I've got it! Jerry! Go out and get the fire truck warmed up. We'll wanta get all the speed out of her there is.",
-   "dir": "SHARPLY"
+   "dir": "SHARPLY",
+   "keep": [
+    [
+     0,
+     18
+    ]
+   ]
   },
   {
    "k": "line",
    "id": "L027",
    "who": "JERRY",
    "text": "Okay, Jim. I hope that old bus holds together.",
-   "dir": "FADING"
+   "dir": "FADING",
+   "cut": true
   },
   {
    "k": "cue",
@@ -605,7 +662,8 @@
    "k": "line",
    "id": "L037",
    "who": "JERRY",
-   "text": "He's sure rippin' up the road. Look at the dust fly!"
+   "text": "He's sure rippin' up the road. Look at the dust fly!",
+   "cut": true
   },
   {
    "k": "line",
@@ -865,7 +923,8 @@
    "k": "line",
    "id": "L054",
    "who": "SHERIFF",
-   "text": "You sure smacked him just in time, Jim."
+   "text": "You sure smacked him just in time, Jim.",
+   "cut": true
   },
   {
    "k": "line",
@@ -918,6 +977,13 @@
    "dir": "FADING IN"
   },
   {
+   "k": "cue",
+   "id": "P03",
+   "prop": "door_open",
+   "label": "STATION DOOR (THE MEN COME IN)",
+   "pencil": true
+  },
+  {
    "k": "line",
    "id": "L057",
    "who": "BESS",
@@ -937,7 +1003,17 @@
    "id": "L059",
    "who": "JERRY",
    "text": "Here I am, Mary! What's the matter? If it hadn't been for Jim, I might've been ventilated by a forty-five!",
-   "dir": "LAUGHING"
+   "dir": "LAUGHING",
+   "keep": [
+    [
+     0,
+     3
+    ],
+    [
+     7,
+     19
+    ]
+   ]
   },
   {
    "k": "line",
@@ -954,8 +1030,7 @@
    "flag": "horse",
    "miss": {
     "who": "BESS",
-    "text": "And where's that horse got to now? Never mind, it'll come home.",
-    "skip": 1
+    "text": "And where's that horse got to now? Never mind, it'll come home."
    },
    "ride": {
     "label": "HOOFBEATS UNDER",
@@ -982,13 +1057,15 @@
    "id": "L061",
    "who": "JIM",
    "text": "Say, Jerry, it looks like there's a lot of life in that old fire truck yet, don't it? Maybe we don't need a new one.",
-   "dir": "CHUCKLES"
+   "dir": "CHUCKLES",
+   "cut": true
   },
   {
    "k": "line",
    "id": "L062",
    "who": "JERRY",
-   "text": "Maybe not, Jim. The old crate looks good for another ten years."
+   "text": "Maybe not, Jim. The old crate looks good for another ten years.",
+   "cut": true
   },
   {
    "k": "line",

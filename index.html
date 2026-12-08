@@ -10,6 +10,7 @@
 </head>
 <body>
 <div id="root"></div>
+<script>/* older browsers (Chrome 87, Safari 14): small built-ins the bundle uses */(function(){if(!Object.hasOwn)Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};function at(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n<0||n>=this.length?undefined:this[n]}[Array,String].forEach(function(C){if(!C.prototype.at)Object.defineProperty(C.prototype,'at',{value:at,writable:true,configurable:true})});[Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array].forEach(function(C){if(!C.prototype.at)Object.defineProperty(C.prototype,'at',{value:at,writable:true,configurable:true})});if(!Array.prototype.findLast)Object.defineProperty(Array.prototype,'findLast',{value:function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return this[i]},writable:true,configurable:true});if(!window.structuredClone)window.structuredClone=function(v){return JSON.parse(JSON.stringify(v))}})();</script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioEngine, prefetch } from './audio';
-import { Show, EPISODES, gagsOf, type Episode, type ShowEvent, type CueResult } from './show';
+import { Show, EPISODES, gagsOf, trimLine, type Episode, type ShowEvent, type CueResult } from './show';
 import { PROPS, PROP_BY_KEY, PROP_BY_ID, type Action, type PropId } from './props';
 import { Studio, hasWebGL } from './studio3d';
 import { bindAudio, ready, track, submitScore } from './platform';
@@ -16,7 +16,7 @@ function scriptRows(ep: Episode, rehearse = true, full = false): Row[] {
     if (s.k === 'cue' && s.flag) continue;
     if (s.k === 'scene') rows.push({ key: s.id, kind: 'scene', text: s.title });
     else if (s.k === 'music') rows.push({ key: s.id, kind: 'music', text: 'MUSIC' });
-    else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: s.text, dir: s.dir, id: s.id, cut: !full && !!s.cut });
+    else if (s.k === 'line') rows.push({ key: s.id, kind: 'line', who: s.who, text: (!full && trimLine(s.id, s.text, s.keep)?.text) || s.text, dir: s.dir, id: s.id, cut: !full && !!s.cut });
     else if (s.k === 'cue') rows.push({ key: s.id, kind: 'cue', text: (s.pencil ? '✎ ' : '') + 'SOUND: (' + s.label + ')', id: s.id, prop: s.prop, pencil: s.pencil });
   }
   return rows;
@@ -89,7 +89,7 @@ export default function App() {
     const sb = (window as unknown as { __sb?: { log: unknown[] } }).__sb; if (sb) sb.log.push(e);
     const st = studio.current;
     if (st) {
-      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at); if (e.kind !== 'script' && !e.id.startsWith('M_R')) { st.cover(e.at + e.dur); coverRef.current = [e.at, e.at + e.dur]; } const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
+      if (e.t === 'line') { if (e.kind === 'reaction') st.startle(); st.setSpeaker(e.who); st.now = () => eng.current?.now ?? 0; st.talk(e.who, e.id, e.at, e.m); if (e.kind !== 'script' && !e.id.startsWith('M_R')) { st.cover(e.at + e.dur); coverRef.current = [e.at, e.at + e.dur]; } const n = ++spk.current; const ms = (e.at + e.dur - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (spk.current === n) st.setSpeaker(null); }, Math.max(0, ms)); }
       else if (e.t === 'cue') { const ms = (e.open - (eng.current?.now ?? 0)) * 1000; setTimeout(() => { if (cueAt.current.mark === e.mark && show.current?.pending) { if (modeRef.current !== 'veteran') st.setCue(true); if (modeRef.current === 'rookie') st.hint(e.expect === 'motor_stop' ? 'motor' : e.expect); } }, Math.max(0, ms)); }
       else if (e.t === 'result') { st.setCue(false); st.hint(null); if (e.r.grade === 'wrong') st.startle(); st.mood(e.r.grade === 'perfect' || e.r.grade === 'good' ? 'happy' : e.r.grade === 'early' || e.r.grade === 'late' ? 'calm' : 'despair'); }
       else if (e.t === 'sound') st.fire(e.action, { offHook: show.current?.offHook ?? false, motorOn: eng.current?.hasBed('motor') ?? false });
@@ -169,7 +169,11 @@ export default function App() {
     requestAnimationFrame(() => requestAnimationFrame(ready));
     return () => { ro.disconnect(); s.dispose(); studio.current = null; };
   }, []);
-  useEffect(() => { let raf = 0; const f = () => { tick.current++; force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
+  useEffect(() => { let raf = 0, last = performance.now(); const f = (t: number) => { tick.current++; if (FPS) { fpsRing.current.push(t - last); if (fpsRing.current.length > 120) fpsRing.current.shift(); } last = t;
+    // even the lightest 3D tier is under 10 fps (an old CPU drawing in software): fall back to the prop pad, the show keeps its clock
+    const s3 = studio.current; if (s3?.tooSlow) { console.warn('3D too slow on this machine: prop pad instead'); s3.dispose(); studio.current = null; setNo3d(true); }
+    force(tick.current); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []);
+  const fpsRing = useRef<number[]>([]);
   useEffect(() => { const sc = scroller.current, el = sc?.querySelector('.now') as HTMLElement | null; if (!sc || !el) return; const top = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2 + el.offsetHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }, [cur]);
 
   const [coarseDev] = useState(() => matchMedia('(pointer: coarse)').matches || /[?&]pad=1/.test(location.search));
@@ -221,6 +225,7 @@ export default function App() {
   return (
     <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
       <canvas className="gl" ref={canvas} />
+      {FPS && <div className="fpsbox">{fpsText(fpsRing.current, studio.current, no3d)}</div>}
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
       {coarse && phase === 'live' && <div className="pad">{PROPS.map(p => <button key={p.id} data-prop={p.id} className={'pk' + (p.decoy && !ep.steps.some(s => s.k === 'cue' && !s.pre && !s.flag && s.prop === p.id) ? ' decoy' : '')} onPointerDown={e => { e.preventDefault(); press(p.id, e.timeStamp); }}><kbd>{p.key.toUpperCase()}</kbd>{p.tag}</button>)}</div>}
       {phase === 'title' && (
@@ -334,6 +339,14 @@ function Calib({ eng, onDone }: { eng: AudioEngine; onDone: () => void }) {
 
 /** film takes cut between runs: ?notally hides the running score so it never jumps between shots (the paper still prints it) */
 const NOTALLY = new URLSearchParams(location.search).has('notally');
+/** ?fps: a frame-time readout for judges and testers (frame rate, slowest 1% of frames, GPU, quality tier, drawing size) */
+const FPS = new URLSearchParams(location.search).has('fps');
+function fpsText(ring: number[], s: Studio | null, no3d: boolean) {
+  if (ring.length < 10) return 'measuring…';
+  const a = [...ring].sort((x, y) => x - y), mean = ring.reduce((x, y) => x + y, 0) / ring.length;
+  const tier = no3d ? '2D pad (no 3D)' : s ? (s.software ? 'software GPU, ' : '') + 'tier ' + ['lightest', 'no shadows', 'no bloom', 'full'][s.fxLevel + 1] : '';
+  return (1000 / mean).toFixed(0) + ' fps · 99% of frames ≤ ' + a[Math.floor(0.99 * (a.length - 1))].toFixed(1) + ' ms · ' + (s ? s.gpu.replace(/^ANGLE \((.*)\)$/, '$1').replace(/\s*\(0x[0-9a-f]+\)/gi, '').slice(0, 70) + ' · ' : '') + tier + (s ? ' · ' + s.r.domElement.width + '×' + s.r.domElement.height : '');
+}
 const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' + ep.id;
 function seenAdlibs(ep: Episode): Set<string> { const ok = new Set(gagsOf(ep)); try { return new Set((JSON.parse(localStorage.getItem(adlibKey(ep)) || '[]') as string[]).filter(g => ok.has(g))); } catch { return new Set(); } }
 
