@@ -145,7 +145,7 @@ export class Studio {
   mic!: THREE.Group;
   hover: PropId | null = null; clock = new THREE.Clock(); raf = 0; dead = false; reduced = false;
   /** tests: draw rarely so a software GPU cannot stall the page */ sparse = new URLSearchParams(location.search).has('norender');
-  private nf = 0; private slow = 0; fxLevel = 2; bloom!: UnrealBloomPass; vig!: ShaderPass; software = false;
+  private nf = 0; private slow = 0; private pinned = false; fxLevel = 2; bloom!: UnrealBloomPass; vig!: ShaderPass; software = false;
   /** the light shaft and the dust in it: drawn on the GPU tiers only */ private shaft!: THREE.Group; private dust!: THREE.Points; private dust0!: Float32Array;
   /** set when even the lightest tier cannot reach 10 fps (an old CPU drawing in software): the app swaps to the 2D prop pad */ tooSlow = false; private sdt: number[] = [];
   /** the GPU name the browser reports, for the ?fps readout */ gpu = '';
@@ -164,13 +164,16 @@ export class Studio {
     this.scene.background = new THREE.Color('#0d0906'); this.scene.fog = new THREE.Fog('#0d0906', 6, 14);
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.05, 40);
     this.build();
-    this.comp = new EffectComposer(r);
+    // the composer draws into a multisampled target (4x MSAA) on a GPU: the context's own antialias never reaches the passes
+    this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.software ? 0 : 4 }));
     this.comp.addPass(new RenderPass(this.scene, this.cam));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82); this.comp.addPass(this.bloom);
     this.vig = new ShaderPass(VignetteShader); this.vig.uniforms.offset.value = 0.95; this.vig.uniforms.darkness.value = 1.15; this.comp.addPass(this.vig);
     this.comp.addPass(new OutputPass());
     canvas.addEventListener('pointerdown', this.pd);
     canvas.addEventListener('pointermove', this.pm);
+    // ?fx=2|1|0|-1 pins a quality tier (full, no bloom, no shadows, lightest) for measurement; the tier then stays put
+    const pin = new URLSearchParams(location.search).get('fx'); if (pin !== null && !this.software && /^-?[0-2]$/.test(pin)) { this.pinned = true; this.setFx(+pin); }
     this.resize();
     const loop = () => { if (this.dead) return; this.frame(); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
@@ -369,6 +372,12 @@ export class Studio {
   }
   hint(id: PropId | null) { for (const [k, el] of this.labels) el.classList.toggle('want', k === id); document.querySelectorAll('.pad [data-prop]').forEach(b => b.classList.toggle('want', (b as HTMLElement).dataset.prop === id)); }
   setOnAir(on: boolean) { this.onair.on = on; }
+
+  /** quality tiers: 2 full (MSAA, bloom, shadows, light shaft), 1 no bloom, 0 no shadows or shaft at 1x, -1 straight to the screen at 0.75x (0.6x on a software GPU), -2 the same at 0.55x (GPU only) */
+  setFx(level: number) {
+    this.fxLevel = level; this.bloom.enabled = level >= 2; this.shaft.visible = level >= 1 && !this.software; this.r.shadowMap.enabled = level >= 1;
+    this.r.setPixelRatio(level >= 1 ? Math.min(devicePixelRatio, 1.5) : level === 0 ? 1 : this.software ? 0.6 : level === -1 ? 0.75 : 0.55); this.resize();
+  }
   setCue(on: boolean) { this.cueLamp.on = on; if (on) this.mood('cue', 0.9); }
   /** a cover on air: the camera pushes in on the actor at the microphone until the line ends (audio clock) */
   private coverUntil = -1; private push = 0; private pushAt = new THREE.Vector3(-0.25, 1.3, -3.15); cover(until: number) { this.coverUntil = until; }
@@ -427,7 +436,7 @@ export class Studio {
     this.cueLamp.light.intensity = ease(this.cueLamp.light.intensity, this.cueLamp.on ? 1.6 : 0, 18);
     // the camera leans in while a cue is lit and jolts a little on each sound
     this.push = ease(this.push, !this.cueLamp.on && this.now() < this.coverUntil ? 1 : 0, 1.8);
-    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 0.45; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
+    if (!this.reduced) { this.zoom = ease(this.zoom, this.cueLamp.on ? 1.07 : 1, 2.2); this.kick = Math.max(0, this.kick - dt * 0.25); const z = this.zoom + this.kick + this.push * 0.3; if (Math.abs(this.cam.zoom - z) > 1e-4) { this.cam.zoom = z; this.cam.updateProjectionMatrix(); } }
     // a camera operator's slow drift, and a glance toward the microphone while someone is on it
     if (!this.reduced && this.camBase.lengthSq() > 0) {
       this.lookX = ease(this.lookX, this.speaker && this.speaker !== 'ANNOUNCER' ? -0.06 : 0, 0.8);
@@ -444,7 +453,7 @@ export class Studio {
       let target: THREE.Vector3;
       if (who === 'ANNOUNCER') target = c.home.clone().setZ(speaking ? -3.1 : -3.3);
       else if (speaking) target = new THREE.Vector3(this.mic.position.x + (who === 'JERRY' || who === 'THIEF' ? 0.36 : -0.36), c.home.y, -3.15); // the face in profile just clear of the mic, seen from the audience
-      else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.65, -1.15, 0.8, 1.25, -2.1, -2.55][Math.max(0, i)], c.home.y, -3.7); }
+      else { const i = waiting.indexOf(who); slot = i; target = new THREE.Vector3([-1.65, -1.15, 0.75, -2.15, 1.05, -2.6][Math.max(0, i)], c.home.y, -3.7); }
       if (!here) target = new THREE.Vector3(-4.4, c.home.y, -3.7);
       if (!c.m.visible && here) { c.m.position.copy(target).setX(-4.4); }
       c.m.visible = here || c.m.position.x > -4.3;
@@ -467,6 +476,14 @@ export class Studio {
       if (speaking) { this.spk.position.set(c.m.position.x + dir * 0.5, 2.2, c.m.position.z + 0.9); }
     }
     void slot;
+    // no two actors stand inside each other: overlapping pairs are eased apart along x (the announcer stays at his own microphone)
+    const vis = [...this.cast].filter(([, c]) => c.m.visible);
+    for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+      const [wa, a] = vis[i], [wb, b] = vis[j], A = a.m.position, B = b.m.position;
+      if (Math.abs(A.z - B.z) > 0.45) continue; const dx = B.x - A.x, gap = 0.44 - Math.abs(dx); if (gap <= 0) continue;
+      const s = (dx >= 0 ? 1 : -1) * Math.min(gap, dt * 2.5);
+      if (wa === 'ANNOUNCER') B.x += s; else if (wb === 'ANNOUNCER') A.x -= s; else { A.x -= s / 2; B.x += s / 2; }
+    }
     if (this.shaft.visible && !this.reduced) { const T = performance.now() / 1000, p = this.dust.geometry.attributes.position as THREE.BufferAttribute, P0 = this.dust0; for (let i = 0; i < p.count; i++) { const ph = i * 1.7; p.setXYZ(i, P0[i * 3] + Math.sin(T * 0.13 + ph) * 0.06, P0[i * 3 + 1] + ((T * 0.02 + i * 0.37) % 0.3) - 0.15, P0[i * 3 + 2] + Math.cos(T * 0.11 + ph) * 0.06); } p.needsUpdate = true; }
     this.spk.intensity = ease(this.spk.intensity, this.speaker && this.speaker !== 'DIRECTOR' ? 3.2 : 0, 4);
     if (this.dir.mood !== 'calm' && T > this.dir.until) this.mood('calm');
@@ -476,9 +493,10 @@ export class Studio {
     // the lightest tier draws straight to the screen, skipping the composer's full-screen passes
     if (!this.sparse) { if (this.fxLevel < 0) this.r.render(this.scene, this.cam); else this.comp.render(); }
     // keep the frame rate: drop bloom, then shadows and resolution, if frames run long
-    if (!this.sparse && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > -1) { this.fxLevel--; this.slow = 0; if (this.fxLevel === 1) this.bloom.enabled = false; else { this.shaft.visible = false; this.r.shadowMap.enabled = false; this.r.setPixelRatio(this.fxLevel === 0 ? 1 : 0.6); this.resize(); } } }
+    // frames over 24 ms (under about 42 fps) most of the time: one tier down, at most once every 2 s
+    if (!this.sparse && !this.pinned && this.nf > 30) { this.slow = this.slow * 0.95 + (dt > 0.024 ? 0.05 : 0); if (this.slow > 0.6 && this.fxLevel > (this.software ? -1 : -2)) { this.slow = -0.5; this.setFx(this.fxLevel - 1); } }
     // the lightest tier still under 10 fps for 4 s: give up the 3D table (the show runs on the audio clock either way)
-    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 0.1) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
+    if (!this.sparse && this.fxLevel < 0 && this.nf > 20 && !this.tooSlow) { this.sdt.push(dt); if (this.sdt.length > 12) { const s = [...this.sdt].sort((a, b) => a - b); const med = s[s.length >> 1], tot = this.sdt.reduce((a, b) => a + b, 0); if (tot > 4 && med > 0.08) this.tooSlow = true; if (tot > 4) this.sdt.shift(); } }
     // labels follow their props
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; const v = new THREE.Vector3();
     // label sizes are read now and then, not every frame (a read forces layout)

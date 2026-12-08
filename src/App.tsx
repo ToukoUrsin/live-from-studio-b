@@ -57,7 +57,7 @@ export default function App() {
   const [epi, setEpi] = useState(() => { const q = Number(new URLSearchParams(location.search).get('ep')); if (q >= 1 && q <= EPISODES.length) return q - 1; const v = Number(localStorage.getItem('sb.ep')); return v >= 0 && v < EPISODES.length ? v : 0; });
   const ep = EPISODES[epi];
   const [rows, setRows] = useState<Row[]>(() => scriptRows(ep, savedMode() !== 'veteran'));
-  const [air, setAir] = useState(false);
+  const [air, setAir] = useState(false); const airAt = useRef(0);
   const [cur, setCur] = useState<string | null>(null);
   const [stamp, setStamp] = useState<{ txt: string; sub: string; grade: string; n: number } | null>(null);
   const [standby, setStandby] = useState(false);
@@ -120,7 +120,7 @@ export default function App() {
       if (e.branch) setRows(rs => { if (rs.some(r => r.id === e.id && r.kind === 'cue')) return rs; const c = rs.slice(); const lastLive = Math.max(0, ...c.map((r, k) => (r.at !== undefined || r.result) ? k : 0)); c.splice(lastLive + 1, 0, { key: e.id, kind: 'cue', text: 'SOUND: (' + e.label + ')', id: e.id, prop: e.expect }); return c; });
       setCur(e.id);
     }
-    else if (e.t === 'onair') { setAir(true); const a = eng.current; a?.play('sfx:onair', a.now + 0.02, { bus: a.room }); }
+    else if (e.t === 'onair') { setAir(true); const a = eng.current; airAt.current = a?.now ?? 0; a?.play('sfx:onair', a.now + 0.02, { bus: a.room }); }
     else if (e.t === 'ride') {
       // the ride is written into the script under its cue, and its prop's key shows on the row
       setRows(rs => { const i = rs.findIndex(r => r.id === e.id && r.kind === 'cue'); const c = rs.slice(); c.splice(i >= 0 ? i + 1 : c.length, 0, { key: e.id + '~', kind: 'ride', text: 'SOUND: (' + e.label + ')', id: e.id + '~', prop: e.prop }); return c; });
@@ -223,7 +223,7 @@ export default function App() {
 
   const now = eng.current?.now ?? 0;
   return (
-    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
+    <div className={'app phase-' + phase + (coarse ? ' coarse' : '') + (studio.current && !no3d ? ' has3d' : '') + ' m-' + showMode + (radio && (phase === 'live' || phase === 'end') ? ' radio' : '') + (phase === 'live' && now > coverRef.current[0] - 0.3 && now < coverRef.current[1] ? ' covering' : '')}>
       <canvas className="gl" ref={canvas} />
       {FPS && <div className="fpsbox">{fpsText(fpsRing.current, studio.current, no3d)}</div>}
       <div className={'labels' + (phase === 'live' || phase === 'end' ? '' : ' hide')} ref={labels} />
@@ -249,7 +249,7 @@ export default function App() {
           <div className={'onair ' + (phase === 'live' && air ? 'on' : 'off')}>ON AIR</div>
           {radio && <div className="radiodial"><i />Listening at home · Chicago, 1936</div>}
           <div key={'sb' + againN} className={'standby ' + (standby && showMode !== 'veteran' && now >= cueAt.current.open ? 'lit' : '') + (againN && showMode !== 'veteran' ? ' again' : '')}>STAND BY{fuse && standby && now >= cueAt.current.open && <i className="fuse" style={{ width: Math.min(100, (now - cueAt.current.open) / (cueAt.current.mark - cueAt.current.open) * 100) + '%' }} />}</div>
-          {phase === 'live' && dares.length > 0 && <div className="dares"><b>Director's dares</b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
+          {phase === 'live' && dares.length > 0 && <div className={'dares' + (air && now - airAt.current > 15 ? ' mini' : '')} title="Director's dares"><b>Director's dares <em>{dares.filter(d => d.done).length}/{dares.length}</em></b><span>optional: the cast will cover</span>{dares.map(d => <p key={d.gag} className={d.done ? 'done' : ''}>{d.done ? '✓' : '☐'} {d.text}</p>)}</div>}
           <div className="scene">{scene}</div>
           {phase === 'live' && (show.current?.rides.length ?? 0) > 0 && <div className="rides">{show.current!.rides.map(r => <div key={r.id} className={'ride' + (r.e < 0.3 && now > r.grace ? ' low' : '')}><span>{showMode === 'veteran' ? 'KEEP IT GOING' : r.label}</span><kbd>{PROP_BY_ID.get(r.prop as PropId)?.key.toUpperCase()}</kbd><em><i style={{ width: Math.round(Math.min(1, r.e) * 100) + '%' }} /></em><small>tap to keep it going</small></div>)}</div>}
           <div className="toggles">
@@ -344,7 +344,7 @@ const FPS = new URLSearchParams(location.search).has('fps');
 function fpsText(ring: number[], s: Studio | null, no3d: boolean) {
   if (ring.length < 10) return 'measuring…';
   const a = [...ring].sort((x, y) => x - y), mean = ring.reduce((x, y) => x + y, 0) / ring.length;
-  const tier = no3d ? '2D pad (no 3D)' : s ? (s.software ? 'software GPU, ' : '') + 'tier ' + ['lightest', 'no shadows', 'no bloom', 'full'][s.fxLevel + 1] : '';
+  const tier = no3d ? '2D pad (no 3D)' : s ? (s.software ? 'software GPU, ' : '') + 'tier ' + ({ '-2': 'lightest at 0.55x', '-1': 'lightest', '0': 'no shadows', '1': 'no bloom', '2': 'full' } as Record<string, string>)[String(s.fxLevel)] : '';
   return (1000 / mean).toFixed(0) + ' fps · 99% of frames ≤ ' + a[Math.floor(0.99 * (a.length - 1))].toFixed(1) + ' ms · ' + (s ? s.gpu.replace(/^ANGLE \((.*)\)$/, '$1').replace(/\s*\(0x[0-9a-f]+\)/gi, '').slice(0, 70) + ' · ' : '') + tier + (s ? ' · ' + s.r.domElement.width + '×' + s.r.domElement.height : '');
 }
 const adlibKey = (ep: Episode) => ep.id === 'ep1' ? 'sb.adlibs' : 'sb.adlibs.' + ep.id;
