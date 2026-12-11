@@ -305,11 +305,11 @@ export class TableView {
     const dropTex = new THREE.CanvasTexture(paintDrops()); dropTex.wrapS = dropTex.wrapT = THREE.RepeatWrapping;
     // the wet table: lamp reflections and the key light's highlight painted once in the rain quad's uv (one fetch a pixel)
     const reflTex = new THREE.CanvasTexture(paintWet()); reflTex.colorSpace = THREE.SRGBColorSpace;
-    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 }, tR: { value: reflTex } };
+    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 }, sh: { value: 0 }, tR: { value: reflTex } };
     const rainMat = new THREE.ShaderMaterial({
       uniforms: this.rainU, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tR; uniform float t, op, fl; varying vec2 vUv;\n' +
+      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tR; uniform float t, op, fl, sh; varying vec2 vUv;\n' +
         'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
         '#ifdef LOW\n float s = a.a * 2.3;\n#else\n float s = a.a * 1.3 + b.a * 0.5;\n#endif\n' +
@@ -319,6 +319,11 @@ export class TableView {
         // reflections ripple sideways with the water film; the key light's highlight brightens on the ripple crests
         ' vec3 rf = texture2D(tR, vUv + vec2(sin(vUv.y * 90.0 - t * 3.0) * 0.004, 0.0)).rgb;\n' +
         ' c += rf * (0.75 + 0.35 * rp) * (1.0 + fl * 2.0);\n' +
+        // sheeting: broad bright rivulets slanting down the glass (the streak sheet at a third of its scale) and the film catching
+        // the light in diagonal bands; it is what reads as rain in a still frame
+        ' float sv = texture2D(tS, vUv * vec2(0.42, 0.3) + vec2(0.13, t * 0.5)).a;\n' +
+        ' float sb = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin(vUv.x * 13.0 + vUv.y * 4.0 - t * 1.6 + sin(vUv.y * 7.0) * 0.8));\n' +
+        ' c += vec3(0.80, 0.88, 1.0) * sh * (sv * 1.15 + sb * 0.22) * (1.0 + fl * 1.5);\n' +
         ' gl_FragColor = vec4(c * op, 1.0); }',
       blending: THREE.AdditiveBlending,
     });
@@ -1063,9 +1068,9 @@ export class TableView {
     this.attractNow = !!v.attract && !v.demo; this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
-    const Lf = v.lightning * v.lightning;
-    this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = Lf * 0.6; this.rain.visible = v.storm > 0.01;
-    if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
+    const Lf = Math.max(v.lightning * v.lightning, this.bolt());
+    const shv = this.sheet(v.storm); this.rainU.op.value = Math.min(1, Math.max(v.storm * 0.85, shv)); this.rainU.sh.value = shv; this.rainU.fl.value = Lf * 0.6; this.rain.visible = v.storm > 0.01 || shv > 0.01;
+    if (v.storm > 0 || shv > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
     this.key.intensity = 2.4 * (1 - v.storm * 0.12) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
     this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.1) + Lf * 0.3;
     this.scene.environmentIntensity = 0.38 + Lf * 0.2;
@@ -1081,7 +1086,7 @@ export class TableView {
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     // the storm comes true on the glass: its moment centres on the upper playfield, where the rain runs first
-    const stOn = v.storm > 0.02; if (stOn && !this.stormWas && !this.attractNow) this.startMoment(0, 0.78); this.stormWas = stOn;
+    const stOn = v.storm > 0.02; if (stOn && !this.stormWas && !this.attractNow) this.startMoment(0, 0.78, true); this.stormWas = stOn;
     this.mom.t += dt; this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
     this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v); this.placeCast(v); this.placeCastFigs(v, now);
     // baked tiers: lightning and the storm scale the unlit colours
@@ -1199,11 +1204,16 @@ export class TableView {
   /** the story moment (u7): a red came true, the room stops for a beat. mom.t is real seconds since it started, (x, y) the
    *  toy's table point; the lens pushes in on it, the cast's cover line stands big beside it and the table runs slow.
    *  The slow motion is only asked for: main.ts multiplies the game's step by timeScale (play owns the time scale) */
-  private mom = { t: 9, x: 0, y: 0, sx: 0, sy: 0, amp: 0.2 }; private stormWas = false;
+  private mom = { t: 9, x: 0, y: 0, sx: 0, sy: 0, amp: 0.2, storm: false }; private stormWas = false;
+  /** the storm's moment: a double lightning stroke over the room and the table (0..1, real seconds since it came true) */
+  private bolt() { const m = this.mom; if (!m.storm || m.t > 1.6 || REDUCED.matches) return 0; const t = m.t;
+    return t < 0.07 ? 1 : t < 0.16 ? 0.2 : t < 0.26 ? 0.85 : 0.85 * Math.exp(-(t - 0.26) * 4); }
+  /** and the rain sheeting down the glass: full through the moment, then half of it for as long as the storm is on */
+  private sheet(storm: number) { const m = this.mom; const k = m.storm ? (m.t < 2.4 ? 1 : Math.max(0, 1 - (m.t - 2.4) / 1.6)) : 0; return Math.max(k, 0.5 * storm); }
   get timeScale() { const t = this.mom.t; if (t >= 1.15) return 1; if (t < 0.1) return 1 - 0.72 * (t / 0.1); if (t < 0.8) return 0.28; const u = (t - 0.8) / 0.35; return 0.28 + 0.72 * u * u * (3 - 2 * u); }
-  private startMoment(x: number, y: number) {
+  private startMoment(x: number, y: number, storm = false) {
     if (!this.fit) return; const p = this.fitPx(x, y, 0.03, { x: 0, y: 0 });
-    this.mom = { t: 0, x, y, sx: this.view.z * p.x + this.view.ox, sy: this.view.z * p.y + this.view.oy, amp: this.finBow ? 0.26 : this.ballLow ? 0.12 : 0.22 };
+    this.mom = { t: 0, x, y, sx: this.view.z * p.x + this.view.ox, sy: this.view.z * p.y + this.view.oy, amp: this.finBow ? 0.26 : this.ballLow ? 0.12 : 0.22, storm };
     this.nudge.t = 9; this.momKey = '';
   }
   private momKey = '';
