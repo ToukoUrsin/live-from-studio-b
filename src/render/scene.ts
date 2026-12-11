@@ -802,10 +802,18 @@ export class TableView {
     if (up) {
       const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = f.ay + 34; this.coUpX = px;
       const key = px.toFixed(0) + ',' + py.toFixed(0) + 'u'; if (key === this.coKey) return; this.coKey = key; this.coSide = 'u';
-      el.classList.remove('sl', 'sr'); el.classList.add('up'); el.style.setProperty('--po', '0px');
+      el.classList.remove('sl', 'sr', 'mini'); el.classList.add('up'); el.style.setProperty('--po', '0px');
       el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,0)'; return;
     }
     this.coUpX = NaN;
+    // the apron card says the word (html.apcue): on the table the called target gets only its ring (#cring) and a small arrow
+    // bobbing over it, never a pill over the stall and the bumpers
+    if (document.documentElement.classList.contains('apcue')) {
+      const key = tp.x.toFixed(0) + ',' + tp.y.toFixed(0) + 'm'; if (key === this.coKey) return; this.coKey = key;
+      if (this.coSide !== 'm') { this.coSide = 'm'; this.coPick = ''; el.classList.remove('up', 'sl', 'sr'); el.classList.add('mini'); el.style.setProperty('--po', '0px'); }
+      el.style.transform = 'translate(' + tp.x.toFixed(0) + 'px,' + (tp.y - 16).toFixed(0) + 'px)'; return;
+    }
+    if (this.coSide === 'm') { el.classList.remove('mini'); this.coSide = ''; this.coMid = ''; }
     // beside the target with a pointer, never over it or over a name: every side is scored by how much of the pill would
     // cover the target, the visible names (and their plates) and the frame's edge; the side in use is kept unless another is clearly better
     const W = this.coW, H = this.coH, G = 22, A = tp;

@@ -538,3 +538,10 @@ html.band:not(.portrait) .t-links { margin-top: 8px; } html.band:not(.portrait) 
 html.band:has(#title:not(.hidden)):has(#castcap.show) #bg .scene { visibility: hidden; }
 #cring.red i { border-color: #ff7a5c; box-shadow: 0 0 12px rgba(255,70,40,.9); }
 @media (prefers-reduced-motion: reduce) { #attbn.show { animation: none; } }
+/* r11: while the apron card carries the word, the table marks the called target with its ring and a small bobbing arrow only */
+#callout.mini { padding: 0; border: 0; background: none; box-shadow: none; gap: 0; width: 0; height: 0; }
+#callout.mini > * { display: none; }
+#callout.mini::after { left: 0; bottom: 0; margin-left: -10px; border: 10px solid transparent; border-top: 14px solid #ffd47a; border-bottom: 0; filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 5px rgba(255,200,90,.9)); animation: coBob .6s ease-in-out infinite alternate; }
+#callout.mini.ok::after { border-top-color: #8ff0a8; }
+@keyframes coBob { from { transform: translateY(-7px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #callout.mini::after { animation: none; } }
