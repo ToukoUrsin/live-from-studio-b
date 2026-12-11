@@ -119,7 +119,7 @@ function paintBooth(H: number, dpr: number, wu: number, hu: number, glass: boole
   return c;
 }
 
-interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number }
+interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; open: boolean }
 export class Cast {
   private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement;
   private figs: Fig[] = []; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
@@ -141,8 +141,13 @@ export class Cast {
       const arms = paintArms(L, H, d, side, light, 'script'); arms.className = 'arms';
       const up = paintArms(L, H, d, side, light, 'up'); up.className = 'up';
       const head = document.createElement('div'); head.className = 'head'; const hc = paintHead(L, H, d, side, light); head.append(hc);
+      // the mouth that talks: a dark oval over the painted lips (paintHead's mouth line, 0.34 H across and 0.2 H down the head)
+      const mouth = document.createElement('i'); mouth.className = 'mouth'; const mw = 0.034 * H, mh = 0.026 * H, mx = side > 0 ? 0.3395 : 0.2605;
+      Object.assign(mouth.style, { position: 'absolute', width: mw.toFixed(1) + 'px', height: mh.toFixed(1) + 'px', left: (mx * H - mw / 2).toFixed(1) + 'px', top: (0.201 * H - mh * 0.4).toFixed(1) + 'px',
+        borderRadius: '50% 50% 48% 48%', background: 'radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)', boxShadow: '0 0 0 .6px rgba(110,40,26,.7)', transform: 'scaleY(.12)', opacity: '0', transition: 'transform .05s linear, opacity .05s linear' });
+      head.append(mouth);
       el.append(glow, body, head, up, arms); parent.append(el);
-      const f: Fig = { id, el, head, side }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
+      const f: Fig = { id, el, head, side, mouth, open: false }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
       el.style.transform = 'translate(' + (x * H).toFixed(1) + 'px,' + (y * H).toFixed(1) + 'px) scale(' + s + ')';
       el.style.zIndex = String(Math.round(s * 10));
       return f;
@@ -188,12 +193,15 @@ export class Cast {
   }
   /** per frame: who is lit, and whether a stray noise just threw the arms up (class changes only) */
   update(board: any, now: number) {
-    if (!this.shown || !board) return;
+    if (!this.shown || !board) { for (const f of this.figs) if (f.open) { f.open = false; Cast.mouth(f); } return; }
     const ln = board.line; const who = ln && ln.age < ln.len + 0.4 ? PART[String(ln.who).toUpperCase()] ?? '' : '';
     const res = board.result; if (res && res.kind === 'wrong' && res.age < 0.5 && this.lastWrong !== Math.round(now - res.age)) { this.lastWrong = Math.round(now - res.age); this.startleT = now; }
     const ev = board.event; if (ev && ev.kind === 'chaos' && ev.age < 0.5 && this.lastChaos !== ev.title) { this.lastChaos = ev.title; this.startleT = now; }
     if (!ev || ev.kind !== 'chaos') this.lastChaos = '';
     const st = now - this.startleT < 1.9;
+    // the speaker's mouth opens on each word of the line (the words' start times from the voice's alignment) and flaps through it
+    const talk = !!who && Cast.mouthOpen(ln);
+    for (const f of this.figs) { const o = talk && f.id === who; if (o !== f.open) { f.open = o; Cast.mouth(f); } }
     const clap = (res && res.kind === 'hit' && res.age < 2.4) || (ev && ev.kind === 'good' && ev.age < 2.4);
     const key = who + (st ? '!' : '') + (clap ? '+' : '');
     if (key === this.stKey) return; this.stKey = key;
@@ -201,6 +209,15 @@ export class Cast {
     for (const f of this.figs) f.el.classList.toggle('lit', f.id === who);
     this.booth.classList.toggle('lit', who === 'director');
     this.sign.classList.toggle('on', !!clap);
+  }
+  /** open or shut this frame: within a word (from its start to the next word's start, or its own end when known) the jaw
+   *  flaps about six times a second, open a little longer than shut; shut between words and after the line */
+  private static mouth(f: Fig) { const s = f.mouth.style; s.transform = f.open ? 'none' : 'scaleY(.12)'; s.opacity = f.open ? '1' : '0'; f.mouth.classList.toggle('o', f.open); }
+  static mouthOpen(ln: { words?: number[]; ends?: number[]; age: number; len: number } | null): boolean {
+    const W = ln?.words; if (!ln || !W || !W.length) return false; const a = ln.age; if (a < W[0] || a > ln.len + 0.1) return false;
+    let i = W.length - 1; while (i > 0 && W[i] > a) i--;
+    const end = ln.ends?.[i] ?? (i + 1 < W.length ? W[i + 1] - 0.05 : Math.min(ln.len, W[i] + 0.45));
+    if (a >= end) return false; return (a - W[i]) % 0.17 < 0.1;
   }
   destroy() { this.root.remove(); }
 }
