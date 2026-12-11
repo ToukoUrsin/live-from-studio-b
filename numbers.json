@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-11T15:43:39.392Z",
+ "generated": "2026-12-11T16:41:08.156Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 1017,
-  "jsGzipKB": 300,
+  "jsKB": 1020,
+  "jsGzipKB": 301,
   "audioKB": 11814,
-  "siteKB": 12949,
+  "siteKB": 12952,
   "files": 351
  },
  "tunnelTest": {
@@ -16,7 +16,7 @@
   "stepHz": 960,
   "tunnels": 0,
   "first": [],
-  "secs": 137.018
+  "secs": 139.21
  },
  "aimTable": {
   "reachable": 20,
@@ -55,75 +55,75 @@
   }
  },
  "bots": {
-  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). flail = random flailing (presses at random moments, more often while a ball is low, never timed to it), dumb = a late beginner (watches the ball, flips 70-150 ms late, sometimes 300 ms), track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue. funAudit (round 10): the first 180 game-seconds of each show, deadSecs = seconds with no hit, no live cue and no line playing; quiet = the same without counting lines (no hit, lane or live cue); byState = where the quiet seconds were (between balls, plunger lane, ball low or high on the table, multiball); combosPerShow = named combos per show (QUICK DRAW, BACK TO BACK, ROUND TRIP; the bots launch blind, so no SKILL SHOT)",
+  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). flail = random flailing (presses at random moments, more often while a ball is low, never timed to it), dumb = a late beginner (watches the ball, flips 70-150 ms late, sometimes 300 ms), track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue. funAudit (round 10): the first 180 game-seconds of each show, deadSecs = seconds with no hit, no live cue and no line playing; quiet = the same without counting lines (no hit, lane or live cue); byState = where the quiet seconds were (between balls, plunger lane, ball low or high on the table, multiball); combosPerShow = named combos per show (QUICK DRAW, BACK TO BACK, ROUND TRIP; the bots launch blind, so no SKILL SHOT). outlaneSavesPerShow = outlane SAVE kickers fired; footstepsAwardsPerShow = FOOTSTEPS awards (every stepGoal rollover passes); footstepSaveRelightsPerShow = those that relit an unlit SAVE; windMachineTurnsPerShow = spinner turns",
   "directorsCut": {
    "flail-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 255,
-     "p10": 6.9,
-     "p25": 13.3,
-     "med": 22.3,
-     "p75": 31.1,
-     "p90": 46.9,
-     "mean": 24.7
+     "n": 290,
+     "p10": 5.6,
+     "p25": 9.8,
+     "med": 19.3,
+     "p75": 30.1,
+     "p90": 42.7,
+     "mean": 21.9
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 278.3,
-     "p25": 296.7,
-     "med": 316.9,
-     "p75": 341.8,
-     "p90": 357.5,
-     "mean": 319.3
+     "p10": 286.7,
+     "p25": 299.9,
+     "med": 320.1,
+     "p75": 351,
+     "p90": 361.6,
+     "mean": 324.4
     },
     "naturalSignOff": 1,
     "tiers": {
      "flop": 24
     },
     "endings": {
-     "cow-horse-storm (flop)": 19,
-     "cow-horse (flop)": 5
+     "cow-horse-storm (flop)": 21,
+     "cow-horse (flop)": 3
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 19,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 5
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 21,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 3
     },
     "listeners": {
      "n": 24,
-     "p10": 53420,
-     "p25": 62713,
-     "med": 71620,
-     "p75": 82193,
-     "p90": 94313,
-     "mean": 72156.2
+     "p10": 63992,
+     "p25": 75300,
+     "med": 80095,
+     "p75": 99620,
+     "p90": 128660,
+     "mean": 87240.7
     },
     "perShow": {
      "clean": 6,
-     "wrong": 5,
-     "missed": 1,
+     "wrong": 4,
+     "missed": 2,
      "thingsCameTrue": 4,
      "storiesOnPurpose": 1,
-     "standByBalls": 6,
+     "standByBalls": 7,
      "drainsOnAir": 11
     },
     "showSecs": {
      "n": 24,
-     "p10": 306.7,
-     "p25": 319.1,
-     "med": 342.8,
-     "p75": 362.9,
-     "p90": 384.2,
-     "mean": 343.9
+     "p10": 307.2,
+     "p25": 329.2,
+     "med": 350.2,
+     "p75": 375.7,
+     "p90": 389.7,
+     "mean": 349.8
     },
     "coverMs": {
-     "n": 128,
-     "p10": 611.7,
+     "n": 116,
+     "p10": 605.7,
      "p25": 622.3,
      "med": 632.3,
-     "p75": 665.3,
+     "p75": 657.3,
      "p90": 682,
-     "mean": 638.8
+     "mean": 639.6
     },
     "finaleSecs": {
      "n": 24,
@@ -132,17 +132,17 @@
      "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 27.5
+     "mean": 27.8
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
-     "p10": 0,
+     "p10": 1,
      "p25": 1,
      "med": 1,
-     "p75": 3,
+     "p75": 2,
      "p90": 3,
-     "mean": 1.6
+     "mean": 1.5
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -151,7 +151,658 @@
      "med": 10,
      "p75": 10,
      "p90": 10,
-     "mean": 9.6
+     "mean": 9.8
+    },
+    "finaleToys": {
+     "n": 24,
+     "p10": 3,
+     "p25": 4,
+     "med": 4,
+     "p75": 4,
+     "p90": 4,
+     "mean": 3.9
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": -1,
+     "p25": -1,
+     "med": 9.3,
+     "p75": 11.4,
+     "p90": 13.9,
+     "mean": 6.4
+    },
+    "rehearsalSecs": {
+     "n": 24,
+     "p10": 20.1,
+     "p25": 22,
+     "med": 25.7,
+     "p75": 29.3,
+     "p90": 30.6,
+     "mean": 25.4
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 24.9,
+     "p25": 24.9,
+     "med": 25,
+     "p75": 25,
+     "p90": 25,
+     "mean": 24.9
+    },
+    "listenersBySource": {
+     "playfield": 10143,
+     "ON CUE": 28249,
+     "QUICK DRAW": 1250,
+     "OUTLANE SAVE": 1740,
+     "AD-LIB": 10396,
+     "DEAD AIR: BALL DRAINED": -8125,
+     "FOOTSTEPS": 3688,
+     "GALLOP LANE": 1563,
+     "SPONSOR ORBIT": 833,
+     "STAND-BY BALL": -2500,
+     "BACK TO BACK": 3667,
+     "MISSED CUE": -2687,
+     "CLOSING": 21692,
+     "JACKPOT": 4208,
+     "A-I-R: ON AIR BONUS": 3000,
+     "ROUND TRIP": 125
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
+    "cueHitSecs": {
+     "n": 150,
+     "p10": 0.6,
+     "p25": 1.5,
+     "med": 4.5,
+     "p75": 9.1,
+     "p90": 13.4,
+     "mean": 5.8
+    },
+    "missingAudio": 0,
+    "funAudit": {
+     "deadSecs": {
+      "n": 24,
+      "p10": 2,
+      "p25": 3,
+      "med": 4,
+      "p75": 5,
+      "p90": 6,
+      "mean": 4.2
+     },
+     "longest": {
+      "n": 24,
+      "p10": 1,
+      "p25": 2,
+      "med": 2,
+      "p75": 3,
+      "p90": 3,
+      "mean": 2.2
+     },
+     "stretches4plus": {
+      "n": 24,
+      "p10": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
+     },
+     "byState": {
+      "high": 1.2,
+      "low": 2,
+      "between": 0.1,
+      "plunger": 0.2
+     },
+     "longOnes": [
+      [
+       16,
+       4,
+       "low"
+      ]
+     ],
+     "quiet": {
+      "secs": {
+       "n": 24,
+       "p10": 53,
+       "p25": 55,
+       "med": 57,
+       "p75": 61,
+       "p90": 64,
+       "mean": 57.6
+      },
+      "longest": {
+       "n": 24,
+       "p10": 4,
+       "p25": 5,
+       "med": 5,
+       "p75": 6,
+       "p90": 6,
+       "mean": 5.3
+      },
+      "stretches6plus": {
+       "n": 24,
+       "p10": 0,
+       "p25": 0,
+       "med": 0,
+       "p75": 1,
+       "p90": 1,
+       "mean": 0.5
+      },
+      "byState": {
+       "plunger": 7.4,
+       "high": 23,
+       "low": 23.3,
+       "between": 3.7,
+       "multi": 0.5
+      },
+      "longOnes": [
+       [
+        122,
+        7,
+        "high"
+       ],
+       [
+        14,
+        7,
+        "low"
+       ],
+       [
+        25,
+        6,
+        "low"
+       ],
+       [
+        73,
+        6,
+        "high"
+       ],
+       [
+        73,
+        6,
+        "high"
+       ],
+       [
+        23,
+        6,
+        "high"
+       ],
+       [
+        100,
+        6,
+        "high"
+       ],
+       [
+        111,
+        6,
+        "high"
+       ],
+       [
+        164,
+        6,
+        "multi"
+       ],
+       [
+        34,
+        6,
+        "high"
+       ],
+       [
+        25,
+        6,
+        "high"
+       ],
+       [
+        55,
+        6,
+        "high"
+       ],
+       [
+        85,
+        6,
+        "high"
+       ]
+      ]
+     }
+    },
+    "combosPerShow": {
+     "QUICK DRAW": 1.2,
+     "BACK TO BACK": 1.82,
+     "ROUND TRIP": 0.08
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 6,
+     "p25": 7,
+     "med": 8,
+     "p75": 10,
+     "p90": 12,
+     "mean": 8.3
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 3,
+     "p25": 3,
+     "med": 3,
+     "p75": 3,
+     "p90": 4,
+     "mean": 3.1
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 161,
+     "p25": 197,
+     "med": 222,
+     "p75": 234,
+     "p90": 265,
+     "mean": 217.7
+    },
+    "paperCheck": {
+     "checked": 24,
+     "untrue": 0
+    }
+   },
+   "dumb-ep2": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 114,
+     "p10": 19,
+     "p25": 25.5,
+     "med": 38.7,
+     "p75": 58.3,
+     "p90": 89.5,
+     "mean": 45.7
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 271.4,
+     "p25": 290.5,
+     "med": 306,
+     "p75": 320.3,
+     "p90": 336.9,
+     "mean": 304.1
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "flop": 9,
+     "great": 13,
+     "wild": 2
+    },
+    "endings": {
+     "cow-horse-storm (flop)": 8,
+     "cow-horse-storm": 12,
+     "cow-horse-storm (wild)": 2,
+     "cow-horse (flop)": 1,
+     "cow-horse": 1
+    },
+    "headlines": {
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 8,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 12,
+     "THE WILDEST HALF HOUR ON RADIO": 2,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 77958,
+     "p25": 96383,
+     "med": 108273,
+     "p75": 124980,
+     "p90": 136697,
+     "mean": 109138.6
+    },
+    "perShow": {
+     "clean": 7,
+     "wrong": 5,
+     "missed": 1,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 1,
+     "standByBalls": 0,
+     "drainsOnAir": 5
+    },
+    "showSecs": {
+     "n": 24,
+     "p10": 294.6,
+     "p25": 309.3,
+     "med": 330.1,
+     "p75": 342.1,
+     "p90": 359.7,
+     "mean": 328.1
+    },
+    "coverMs": {
+     "n": 126,
+     "p10": 605.7,
+     "p25": 622.3,
+     "med": 639,
+     "p75": 656,
+     "p90": 668.3,
+     "mean": 637.8
+    },
+    "finaleSecs": {
+     "n": 24,
+     "p10": 28.3,
+     "p25": 28.3,
+     "med": 28.3,
+     "p75": 28.3,
+     "p90": 28.3,
+     "mean": 28
+    },
+    "finaleReached": 24,
+    "finaleGoldRunHits": {
+     "n": 24,
+     "p10": 1,
+     "p25": 1,
+     "med": 3,
+     "p75": 4,
+     "p90": 5,
+     "mean": 2.5
+    },
+    "finaleGoldRunSteps": {
+     "n": 24,
+     "p10": 10,
+     "p25": 10,
+     "med": 10,
+     "p75": 10,
+     "p90": 10,
+     "mean": 9.8
+    },
+    "finaleToys": {
+     "n": 24,
+     "p10": 4,
+     "p25": 4,
+     "med": 4,
+     "p75": 4,
+     "p90": 4,
+     "mean": 3.9
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": -1,
+     "p25": 8,
+     "med": 11,
+     "p75": 13.8,
+     "p90": 16.2,
+     "mean": 10.1
+    },
+    "rehearsalSecs": {
+     "n": 24,
+     "p10": 18.8,
+     "p25": 21.4,
+     "med": 23.7,
+     "p75": 28,
+     "p90": 29.4,
+     "mean": 24.1
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 24.9,
+     "p25": 25,
+     "med": 25,
+     "p75": 25,
+     "p90": 25,
+     "mean": 25
+    },
+    "listenersBySource": {
+     "playfield": 11257,
+     "OUTLANE SAVE": 1990,
+     "AD-LIB": 13792,
+     "SPONSOR ORBIT": 1396,
+     "FOOTSTEPS": 4281,
+     "A-I-R: ON AIR BONUS": 4708,
+     "MISSED CUE": -1687,
+     "DEAD AIR: BALL DRAINED": -7062,
+     "ON CUE": 29998,
+     "JACKPOT": 6187,
+     "GALLOP LANE": 1417,
+     "QUICK DRAW": 1458,
+     "ROUND TRIP": 500,
+     "CLOSING": 27239,
+     "BACK TO BACK": 4083,
+     "STAND-BY BALL": -417
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
+    "cueHitSecs": {
+     "n": 162,
+     "p10": 0.9,
+     "p25": 2.2,
+     "med": 4.3,
+     "p75": 7.4,
+     "p90": 12.8,
+     "mean": 5.5
+    },
+    "missingAudio": 0,
+    "funAudit": {
+     "deadSecs": {
+      "n": 24,
+      "p10": 1,
+      "p25": 2,
+      "med": 3,
+      "p75": 4,
+      "p90": 5,
+      "mean": 2.8
+     },
+     "longest": {
+      "n": 24,
+      "p10": 1,
+      "p25": 1,
+      "med": 1,
+      "p75": 2,
+      "p90": 3,
+      "mean": 1.5
+     },
+     "stretches4plus": {
+      "n": 24,
+      "p10": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
+     },
+     "byState": {
+      "high": 1.7,
+      "low": 0.3,
+      "between": 0,
+      "plunger": 0,
+      "multi": 0
+     },
+     "longOnes": [],
+     "quiet": {
+      "secs": {
+       "n": 24,
+       "p10": 33,
+       "p25": 37,
+       "med": 41,
+       "p75": 45,
+       "p90": 50,
+       "mean": 40.5
+      },
+      "longest": {
+       "n": 24,
+       "p10": 4,
+       "p25": 4,
+       "med": 4,
+       "p75": 5,
+       "p90": 5,
+       "mean": 4.2
+      },
+      "stretches6plus": {
+       "n": 24,
+       "p10": 0,
+       "p25": 0,
+       "med": 0,
+       "p75": 0,
+       "p90": 0,
+       "mean": 0
+      },
+      "byState": {
+       "plunger": 3.9,
+       "low": 9.4,
+       "high": 24.5,
+       "between": 1.6,
+       "multi": 0.7
+      },
+      "longOnes": []
+     }
+    },
+    "combosPerShow": {
+     "QUICK DRAW": 1.44,
+     "ROUND TRIP": 0.36,
+     "BACK TO BACK": 2.01
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 5,
+     "p25": 9,
+     "med": 10,
+     "p75": 11,
+     "p90": 11,
+     "mean": 9.2
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 3,
+     "p25": 4,
+     "med": 4,
+     "p75": 4,
+     "p90": 5,
+     "mean": 3.9
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 1,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1.3
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 109,
+     "p25": 130,
+     "med": 146,
+     "p75": 175,
+     "p90": 192,
+     "mean": 148.1
+    },
+    "paperCheck": {
+     "checked": 24,
+     "untrue": 0
+    }
+   },
+   "track-ep2": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 114,
+     "p10": 17.5,
+     "p25": 25.5,
+     "med": 38.7,
+     "p75": 66.4,
+     "p90": 96.9,
+     "mean": 48.4
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 277.5,
+     "p25": 284.9,
+     "med": 299.1,
+     "p75": 319.6,
+     "p90": 327.6,
+     "mean": 299.6
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "great": 15,
+     "flop": 8,
+     "wild": 1
+    },
+    "endings": {
+     "cow-horse-storm": 11,
+     "cow-horse-storm (flop)": 8,
+     "cow-horse-storm (wild)": 1,
+     "horse-storm": 1,
+     "cow-horse": 3
+    },
+    "headlines": {
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 11,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 8,
+     "THE WILDEST HALF HOUR ON RADIO": 1,
+     "RUNAWAY HORSE-CAR IN STORM ON NETWORK WESTERN": 1,
+     "COW AND HORSE STEAL RANGER BROADCAST": 3
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 83767,
+     "p25": 94427,
+     "med": 110523,
+     "p75": 121057,
+     "p90": 135555,
+     "mean": 110834.1
+    },
+    "perShow": {
+     "clean": 7,
+     "wrong": 4,
+     "missed": 1,
+     "thingsCameTrue": 5,
+     "storiesOnPurpose": 1,
+     "standByBalls": 0,
+     "drainsOnAir": 4
+    },
+    "showSecs": {
+     "n": 24,
+     "p10": 296.6,
+     "p25": 309.7,
+     "med": 326.3,
+     "p75": 348.1,
+     "p90": 355.6,
+     "mean": 324.7
+    },
+    "coverMs": {
+     "n": 127,
+     "p10": 615.7,
+     "p25": 622.7,
+     "med": 639.3,
+     "p75": 657.3,
+     "p90": 682,
+     "mean": 642
+    },
+    "finaleSecs": {
+     "n": 24,
+     "p10": 24.5,
+     "p25": 28.3,
+     "med": 28.3,
+     "p75": 28.3,
+     "p90": 28.3,
+     "mean": 27.7
+    },
+    "finaleReached": 24,
+    "finaleGoldRunHits": {
+     "n": 24,
+     "p10": 0,
+     "p25": 2,
+     "med": 2,
+     "p75": 3,
+     "p90": 4,
+     "mean": 2.3
+    },
+    "finaleGoldRunSteps": {
+     "n": 24,
+     "p10": 8,
+     "p25": 10,
+     "med": 10,
+     "p75": 10,
+     "p90": 10,
+     "mean": 9.7
     },
     "finaleToys": {
      "n": 24,
@@ -166,76 +817,77 @@
      "n": 24,
      "p10": -1,
      "p25": -1,
-     "med": 9.5,
-     "p75": 14.1,
-     "p90": 15.4,
-     "mean": 8.2
+     "med": 9.1,
+     "p75": 12.7,
+     "p90": 19.5,
+     "mean": 8
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 19.9,
-     "p25": 21.1,
-     "med": 25.5,
-     "p75": 28,
-     "p90": 29.3,
-     "mean": 24.6
+     "p10": 19.7,
+     "p25": 20.8,
+     "med": 27.9,
+     "p75": 29,
+     "p90": 30.4,
+     "mean": 25.1
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 25,
-     "p25": 25,
+     "p10": 24.1,
+     "p25": 24.9,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 25
+     "mean": 24.5
     },
     "listenersBySource": {
-     "playfield": 6513,
-     "DEAD AIR: BALL DRAINED": -8125,
-     "AD-LIB": 10771,
-     "ON CUE": 24960,
-     "SPONSOR ORBIT": 833,
-     "OUTLANE SAVE": 1385,
-     "JACKPOT": 3208,
-     "QUICK DRAW": 1583,
-     "GALLOP LANE": 1479,
-     "STAND-BY BALL": -2500,
-     "MISSED CUE": -2562,
-     "BACK TO BACK": 2333,
-     "CLOSING": 18027,
-     "A-I-R: ON AIR BONUS": 4125,
-     "ROUND TRIP": 125
+     "playfield": 11654,
+     "ON CUE": 30432,
+     "AD-LIB": 15656,
+     "FOOTSTEPS": 4219,
+     "GALLOP LANE": 1104,
+     "OUTLANE SAVE": 2042,
+     "DEAD AIR: BALL DRAINED": -6312,
+     "A-I-R: ON AIR BONUS": 4583,
+     "SPONSOR ORBIT": 937,
+     "JACKPOT": 6125,
+     "QUICK DRAW": 1500,
+     "MISSED CUE": -1250,
+     "BACK TO BACK": 3750,
+     "CLOSING": 27144,
+     "STAND-BY BALL": -937,
+     "ROUND TRIP": 188
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 140,
-     "p10": 0.8,
-     "p25": 2.2,
-     "med": 4.7,
-     "p75": 9.3,
-     "p90": 13.6,
-     "mean": 6.1
+     "n": 166,
+     "p10": 1,
+     "p25": 1.8,
+     "med": 4.5,
+     "p75": 8.4,
+     "p90": 11.6,
+     "mean": 5.6
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 3,
-      "p25": 4,
-      "med": 5,
-      "p75": 6,
-      "p90": 7,
-      "mean": 4.8
+      "p10": 0,
+      "p25": 2,
+      "med": 2,
+      "p75": 4,
+      "p90": 4,
+      "mean": 2.5
      },
      "longest": {
       "n": 24,
-      "p10": 1,
-      "p25": 2,
-      "med": 2,
-      "p75": 3,
-      "p90": 4,
-      "mean": 2.3
+      "p10": 0,
+      "p25": 1,
+      "med": 1,
+      "p75": 2,
+      "p90": 2,
+      "mean": 1.3
      },
      "stretches4plus": {
       "n": 24,
@@ -243,136 +895,60 @@
       "p25": 0,
       "med": 0,
       "p75": 0,
-      "p90": 1,
-      "mean": 0.2
+      "p90": 0,
+      "mean": 0
      },
      "byState": {
-      "high": 2.3,
-      "low": 1.1,
-      "multi": 0,
-      "plunger": 0.2,
-      "between": 0
+      "high": 1.2,
+      "low": 0.3,
+      "between": 0,
+      "plunger": 0,
+      "multi": 0
      },
-     "longOnes": [
-      [
-       19,
-       4,
-       "high"
-      ],
-      [
-       13,
-       4,
-       "high"
-      ],
-      [
-       23,
-       4,
-       "low"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 53,
-       "p25": 58,
-       "med": 63,
-       "p75": 74,
-       "p90": 77,
-       "mean": 64.4
+       "p10": 32,
+       "p25": 35,
+       "med": 38,
+       "p75": 44,
+       "p90": 51,
+       "mean": 39.5
       },
       "longest": {
        "n": 24,
        "p10": 4,
-       "p25": 5,
-       "med": 5,
-       "p75": 6,
-       "p90": 7,
-       "mean": 5.5
+       "p25": 4,
+       "med": 4,
+       "p75": 5,
+       "p90": 5,
+       "mean": 4.4
       },
       "stretches6plus": {
        "n": 24,
        "p10": 0,
        "p25": 0,
        "med": 0,
-       "p75": 1,
-       "p90": 2,
-       "mean": 0.5
+       "p75": 0,
+       "p90": 0,
+       "mean": 0.1
       },
       "byState": {
-       "plunger": 9.1,
-       "high": 29.4,
-       "low": 21.1,
-       "between": 3.3,
-       "multi": 1.6
+       "plunger": 3.6,
+       "high": 22.2,
+       "low": 11.1,
+       "between": 1.5,
+       "multi": 0.7
       },
       "longOnes": [
        [
-        77,
-        8,
-        "high"
-       ],
-       [
-        52,
+        148,
         7,
         "high"
        ],
        [
         60,
-        7,
-        "low"
-       ],
-       [
-        26,
-        7,
-        "high"
-       ],
-       [
-        102,
-        7,
-        "high"
-       ],
-       [
-        19,
-        6,
-        "high"
-       ],
-       [
-        12,
-        6,
-        "high"
-       ],
-       [
-        142,
-        6,
-        "high"
-       ],
-       [
-        76,
-        6,
-        "high"
-       ],
-       [
-        140,
-        6,
-        "high"
-       ],
-       [
-        117,
-        6,
-        "high"
-       ],
-       [
-        108,
-        6,
-        "high"
-       ],
-       [
-        155,
         6,
         "high"
        ]
@@ -380,143 +956,182 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.55,
-     "BACK TO BACK": 1.13,
-     "ROUND TRIP": 0.12
+     "QUICK DRAW": 1.48,
+     "BACK TO BACK": 1.83,
+     "ROUND TRIP": 0.16
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 8,
+     "p25": 8,
+     "med": 10,
+     "p75": 12,
+     "p90": 13,
+     "mean": 10
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 3,
+     "p25": 4,
+     "med": 4,
+     "p75": 5,
+     "p90": 5,
+     "mean": 4.2
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 1,
+     "p25": 1,
+     "med": 2,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.7
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 100,
+     "p25": 115,
+     "med": 146,
+     "p75": 170,
+     "p90": 190,
+     "mean": 143.5
     },
     "paperCheck": {
      "checked": 24,
      "untrue": 0
     }
    },
-   "dumb-ep2": {
+   "aim-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 113,
-     "p10": 21.7,
-     "p25": 27.7,
-     "med": 43.1,
-     "p75": 57.3,
-     "p90": 96,
-     "mean": 49.7
+     "n": 48,
+     "p10": 23,
+     "p25": 34,
+     "med": 56.9,
+     "p75": 111.5,
+     "p90": 163.9,
+     "mean": 77.3
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 275.9,
-     "p25": 286.3,
-     "med": 305.1,
-     "p75": 317.1,
-     "p90": 334.4,
-     "mean": 303.2
+     "p10": 244.5,
+     "p25": 252.4,
+     "med": 266.8,
+     "p75": 283.1,
+     "p90": 309.3,
+     "mean": 271.2
     },
     "naturalSignOff": 1,
     "tiers": {
-     "flop": 12,
-     "great": 11,
+     "great": 23,
      "wild": 1
     },
     "endings": {
-     "cow-horse-storm (flop)": 12,
-     "cow-horse": 1,
-     "cow-horse-storm": 10,
+     "horse": 2,
+     "cow-horse-storm": 9,
+     "cow-horse": 9,
+     "cow": 2,
+     "clean": 1,
      "cow-horse-storm (wild)": 1
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 12,
-     "COW AND HORSE STEAL RANGER BROADCAST": 1,
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 10,
+     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 2,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 9,
+     "COW AND HORSE STEAL RANGER BROADCAST": 9,
+     "MYSTERY COW JOINS RADIO WESTERN": 2,
+     "RANGER SHOW GOES OUT CLEAN": 1,
      "THE WILDEST HALF HOUR ON RADIO": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 67312,
-     "p25": 79293,
-     "med": 99440,
-     "p75": 111857,
-     "p90": 145865,
-     "mean": 99301
+     "p10": 89685,
+     "p25": 114543,
+     "med": 132997,
+     "p75": 145687,
+     "p90": 166923,
+     "mean": 129657.5
     },
     "perShow": {
-     "clean": 6,
-     "wrong": 5,
-     "missed": 1,
-     "thingsCameTrue": 5,
-     "storiesOnPurpose": 1,
+     "clean": 9,
+     "wrong": 3,
+     "missed": 0,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 0,
      "standByBalls": 0,
-     "drainsOnAir": 5
+     "drainsOnAir": 2
     },
     "showSecs": {
      "n": 24,
-     "p10": 301.6,
-     "p25": 310.9,
-     "med": 329.1,
-     "p75": 341.6,
-     "p90": 366.7,
-     "mean": 327.6
+     "p10": 267.3,
+     "p25": 282.3,
+     "med": 292.7,
+     "p75": 309.5,
+     "p90": 334.7,
+     "mean": 295.7
     },
     "coverMs": {
-     "n": 128,
+     "n": 83,
      "p10": 605.7,
-     "p25": 622.3,
-     "med": 639.3,
-     "p75": 657.3,
+     "p25": 615.7,
+     "med": 628.3,
+     "p75": 645,
      "p90": 668.3,
-     "mean": 640.6
+     "mean": 632.9
     },
     "finaleSecs": {
      "n": 24,
-     "p10": 28.3,
-     "p25": 28.3,
-     "med": 28.3,
+     "p10": 24.5,
+     "p25": 24.5,
+     "med": 24.5,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 28.1
+     "mean": 26.1
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
      "p10": 0,
      "p25": 1,
-     "med": 2,
-     "p75": 3,
-     "p90": 4,
-     "mean": 2
+     "med": 1,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.5
     },
     "finaleGoldRunSteps": {
      "n": 24,
-     "p10": 10,
-     "p25": 10,
-     "med": 10,
+     "p10": 8,
+     "p25": 8,
+     "med": 8,
      "p75": 10,
      "p90": 10,
-     "mean": 9.9
+     "mean": 8.8
     },
     "finaleToys": {
      "n": 24,
-     "p10": 4,
-     "p25": 4,
-     "med": 4,
+     "p10": 2,
+     "p25": 3,
+     "med": 3,
      "p75": 4,
      "p90": 4,
-     "mean": 4
+     "mean": 3.2
     },
     "rehearsalCowAtSecs": {
      "n": 24,
      "p10": -1,
-     "p25": 8,
-     "med": 10.4,
-     "p75": 14.2,
+     "p25": 8.1,
+     "med": 10.7,
+     "p75": 14.5,
      "p90": 18.8,
-     "mean": 9.7
+     "mean": 9.9
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 18.9,
-     "p25": 21.2,
-     "med": 24.6,
-     "p75": 28.6,
+     "p10": 19.4,
+     "p25": 20.7,
+     "med": 23.7,
+     "p75": 29.2,
      "p90": 29.6,
-     "mean": 24.4
+     "mean": 24.6
     },
     "closingSharePct": {
      "n": 24,
@@ -525,356 +1140,55 @@
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.9
-    },
-    "listenersBySource": {
-     "playfield": 8343,
-     "AD-LIB": 14458,
-     "DEAD AIR: BALL DRAINED": -6812,
-     "ON CUE": 26932,
-     "OUTLANE SAVE": 1812,
-     "SPONSOR ORBIT": 1479,
-     "JACKPOT": 9750,
-     "A-I-R: ON AIR BONUS": 3458,
-     "GALLOP LANE": 1896,
-     "MISSED CUE": -1875,
-     "BACK TO BACK": 3750,
-     "CLOSING": 24713,
-     "QUICK DRAW": 1542,
-     "STAND-BY BALL": -833,
-     "ROUND TRIP": 688
-    },
-    "ballSearches": 0,
-    "postKicks": 0,
-    "cueHitSecs": {
-     "n": 157,
-     "p10": 0.6,
-     "p25": 1.7,
-     "med": 4.4,
-     "p75": 8.7,
-     "p90": 12.6,
-     "mean": 5.6
-    },
-    "missingAudio": 0,
-    "funAudit": {
-     "deadSecs": {
-      "n": 24,
-      "p10": 2,
-      "p25": 3,
-      "med": 4,
-      "p75": 4,
-      "p90": 4,
-      "mean": 3.3
-     },
-     "longest": {
-      "n": 24,
-      "p10": 1,
-      "p25": 1,
-      "med": 1,
-      "p75": 2,
-      "p90": 2,
-      "mean": 1.5
-     },
-     "stretches4plus": {
-      "n": 24,
-      "p10": 0,
-      "p25": 0,
-      "med": 0,
-      "p75": 0,
-      "p90": 0,
-      "mean": 0
-     },
-     "byState": {
-      "high": 2.3,
-      "low": 0.6,
-      "plunger": 0,
-      "between": 0
-     },
-     "longOnes": [],
-     "quiet": {
-      "secs": {
-       "n": 24,
-       "p10": 42,
-       "p25": 44,
-       "med": 50,
-       "p75": 58,
-       "p90": 65,
-       "mean": 51.4
-      },
-      "longest": {
-       "n": 24,
-       "p10": 4,
-       "p25": 5,
-       "med": 5,
-       "p75": 6,
-       "p90": 6,
-       "mean": 5.1
-      },
-      "stretches6plus": {
-       "n": 24,
-       "p10": 0,
-       "p25": 0,
-       "med": 0,
-       "p75": 1,
-       "p90": 1,
-       "mean": 0.4
-      },
-      "byState": {
-       "plunger": 6.4,
-       "high": 31.9,
-       "low": 10.6,
-       "between": 1.7,
-       "multi": 1.2
-      },
-      "longOnes": [
-       [
-        56,
-        7,
-        "high"
-       ],
-       [
-        154,
-        6,
-        "high"
-       ],
-       [
-        77,
-        6,
-        "high"
-       ],
-       [
-        139,
-        6,
-        "high"
-       ],
-       [
-        61,
-        6,
-        "high"
-       ],
-       [
-        131,
-        6,
-        "low"
-       ],
-       [
-        84,
-        6,
-        "high"
-       ],
-       [
-        38,
-        6,
-        "high"
-       ],
-       [
-        46,
-        6,
-        "high"
-       ],
-       [
-        94,
-        6,
-        "high"
-       ]
-      ]
-     }
-    },
-    "combosPerShow": {
-     "BACK TO BACK": 1.84,
-     "QUICK DRAW": 1.5,
-     "ROUND TRIP": 0.44
-    },
-    "paperCheck": {
-     "checked": 24,
-     "untrue": 0
-    }
-   },
-   "track-ep2": {
-    "shows": 24,
-    "ballLifeSecs": {
-     "n": 87,
-     "p10": 19.8,
-     "p25": 27.2,
-     "med": 44.9,
-     "p75": 67.4,
-     "p90": 109,
-     "mean": 56.2
-    },
-    "onAirSecs": {
-     "n": 24,
-     "p10": 278.1,
-     "p25": 290.2,
-     "med": 297.5,
-     "p75": 307.8,
-     "p90": 317.4,
-     "mean": 298.9
-    },
-    "naturalSignOff": 1,
-    "tiers": {
-     "great": 16,
-     "wild": 3,
-     "flop": 5
-    },
-    "endings": {
-     "cow-horse-storm": 15,
-     "cow-horse": 1,
-     "cow-horse-storm (wild)": 3,
-     "cow-horse-storm (flop)": 5
-    },
-    "headlines": {
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 15,
-     "COW AND HORSE STEAL RANGER BROADCAST": 1,
-     "THE WILDEST HALF HOUR ON RADIO": 3,
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 5
-    },
-    "listeners": {
-     "n": 24,
-     "p10": 73500,
-     "p25": 107433,
-     "med": 119127,
-     "p75": 144393,
-     "p90": 153660,
-     "mean": 120723.7
-    },
-    "perShow": {
-     "clean": 7,
-     "wrong": 5,
-     "missed": 1,
-     "thingsCameTrue": 5,
-     "storiesOnPurpose": 1,
-     "standByBalls": 0,
-     "drainsOnAir": 3
-    },
-    "showSecs": {
-     "n": 24,
-     "p10": 301.9,
-     "p25": 312.1,
-     "med": 324.8,
-     "p75": 333.6,
-     "p90": 336.9,
-     "mean": 323
-    },
-    "coverMs": {
-     "n": 131,
-     "p10": 605.7,
-     "p25": 620,
-     "med": 632.3,
-     "p75": 665.3,
-     "p90": 682,
-     "mean": 638.1
-    },
-    "finaleSecs": {
-     "n": 24,
-     "p10": 28.3,
-     "p25": 28.3,
-     "med": 28.3,
-     "p75": 28.3,
-     "p90": 28.3,
-     "mean": 28.1
-    },
-    "finaleReached": 24,
-    "finaleGoldRunHits": {
-     "n": 24,
-     "p10": 1,
-     "p25": 2,
-     "med": 2,
-     "p75": 4,
-     "p90": 5,
-     "mean": 2.7
-    },
-    "finaleGoldRunSteps": {
-     "n": 24,
-     "p10": 10,
-     "p25": 10,
-     "med": 10,
-     "p75": 10,
-     "p90": 10,
-     "mean": 9.9
-    },
-    "finaleToys": {
-     "n": 24,
-     "p10": 4,
-     "p25": 4,
-     "med": 4,
-     "p75": 4,
-     "p90": 4,
-     "mean": 4
-    },
-    "rehearsalCowAtSecs": {
-     "n": 24,
-     "p10": -1,
-     "p25": -1,
-     "med": 9.1,
-     "p75": 12.2,
-     "p90": 14.9,
-     "mean": 7.8
-    },
-    "rehearsalSecs": {
-     "n": 24,
-     "p10": 19.2,
-     "p25": 20.4,
-     "med": 25.4,
-     "p75": 28,
-     "p90": 29.3,
-     "mean": 24.1
-    },
-    "closingSharePct": {
-     "n": 24,
-     "p10": 25,
-     "p25": 25,
-     "med": 25,
-     "p75": 25,
-     "p90": 25,
      "mean": 25
     },
     "listenersBySource": {
-     "playfield": 9115,
-     "DEAD AIR: BALL DRAINED": -5062,
-     "AD-LIB": 17042,
-     "ON CUE": 30280,
-     "A-I-R: ON AIR BONUS": 6208,
-     "OUTLANE SAVE": 1750,
-     "JACKPOT": 13292,
-     "BACK TO BACK": 4833,
-     "CLOSING": 30162,
-     "QUICK DRAW": 1667,
-     "SPONSOR ORBIT": 1104,
-     "GALLOP LANE": 1500,
-     "ROUND TRIP": 375,
-     "MISSED CUE": -1125,
-     "STAND-BY BALL": -417
+     "playfield": 6089,
+     "OUTLANE SAVE": 1427,
+     "ON CUE": 45941,
+     "AD-LIB": 6885,
+     "DEAD AIR: BALL DRAINED": -3000,
+     "A-I-R: ON AIR BONUS": 3833,
+     "MISSED CUE": -750,
+     "FOOTSTEPS": 2438,
+     "SPONSOR ORBIT": 812,
+     "QUICK DRAW": 2167,
+     "JACKPOT": 15479,
+     "ROUND TRIP": 625,
+     "BACK TO BACK": 4333,
+     "CLOSING": 32378,
+     "GALLOP LANE": 1000
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 166,
-     "p10": 0.6,
-     "p25": 1.6,
-     "med": 4.2,
-     "p75": 7.8,
-     "p90": 13,
-     "mean": 5.4
+     "n": 203,
+     "p10": 0.9,
+     "p25": 1.9,
+     "med": 3.8,
+     "p75": 7.6,
+     "p90": 10.9,
+     "mean": 5.1
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
       "p10": 3,
-      "p25": 3,
-      "med": 4,
+      "p25": 4,
+      "med": 5,
       "p75": 5,
-      "p90": 6,
-      "mean": 4
+      "p90": 7,
+      "mean": 4.6
      },
      "longest": {
       "n": 24,
       "p10": 1,
-      "p25": 1,
+      "p25": 2,
       "med": 2,
-      "p75": 3,
+      "p75": 2,
       "p90": 3,
-      "mean": 2
+      "mean": 2.1
      },
      "stretches4plus": {
       "n": 24,
@@ -886,28 +1200,21 @@
       "mean": 0
      },
      "byState": {
-      "high": 2.6,
-      "low": 0.5,
-      "plunger": 0.1,
-      "between": 0,
-      "multi": 0.1
+      "high": 1.1,
+      "plunger": 0,
+      "low": 3,
+      "multi": 0
      },
-     "longOnes": [
-      [
-       18,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 40,
-       "p25": 43,
-       "med": 49,
-       "p75": 54,
-       "p90": 57,
-       "mean": 48.7
+       "p10": 58,
+       "p25": 63,
+       "med": 70,
+       "p75": 81,
+       "p90": 84,
+       "mean": 70.8
       },
       "longest": {
        "n": 24,
@@ -916,7 +1223,7 @@
        "med": 5,
        "p75": 5,
        "p90": 6,
-       "mean": 4.9
+       "mean": 4.8
       },
       "stretches6plus": {
        "n": 24,
@@ -928,35 +1235,30 @@
        "mean": 0.2
       },
       "byState": {
-       "plunger": 5.5,
-       "high": 30.4,
-       "low": 9.8,
-       "between": 1.1,
-       "multi": 1.1
+       "plunger": 2.3,
+       "low": 43.4,
+       "high": 22.8,
+       "between": 0.4,
+       "multi": 1.2
       },
       "longOnes": [
        [
-        14,
-        8,
-        "high"
-       ],
-       [
-        127,
-        7,
-        "high"
-       ],
-       [
-        43,
-        7,
-        "high"
-       ],
-       [
-        126,
+        95,
         6,
         "high"
        ],
        [
-        61,
+        168,
+        6,
+        "high"
+       ],
+       [
+        96,
+        6,
+        "high"
+       ],
+       [
+        156,
         6,
         "high"
        ]
@@ -964,350 +1266,45 @@
      }
     },
     "combosPerShow": {
-     "BACK TO BACK": 2.39,
-     "QUICK DRAW": 1.62,
-     "ROUND TRIP": 0.32
+     "QUICK DRAW": 2.12,
+     "ROUND TRIP": 0.44,
+     "BACK TO BACK": 2.14
     },
-    "paperCheck": {
-     "checked": 24,
-     "untrue": 0
-    }
-   },
-   "aim-ep2": {
-    "shows": 24,
-    "ballLifeSecs": {
-     "n": 62,
-     "p10": 23.9,
-     "p25": 31.8,
-     "med": 55,
-     "p75": 98.2,
-     "p90": 169.1,
-     "mean": 71.2
-    },
-    "onAirSecs": {
+    "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 247.3,
-     "p25": 260.7,
-     "med": 268.4,
-     "p75": 289.4,
-     "p90": 310.6,
-     "mean": 275.3
-    },
-    "naturalSignOff": 1,
-    "tiers": {
-     "great": 23,
-     "flop": 1
-    },
-    "endings": {
-     "cow-horse-storm": 6,
-     "clean": 2,
-     "cow-horse": 11,
-     "horse": 2,
-     "cow": 2,
-     "cow-horse (flop)": 1
-    },
-    "headlines": {
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 6,
-     "RANGER SHOW GOES OUT CLEAN": 2,
-     "COW AND HORSE STEAL RANGER BROADCAST": 11,
-     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 2,
-     "MYSTERY COW JOINS RADIO WESTERN": 2,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1
-    },
-    "listeners": {
-     "n": 24,
-     "p10": 93927,
-     "p25": 110905,
-     "med": 128833,
-     "p75": 165613,
-     "p90": 187645,
-     "mean": 138105.8
-    },
-    "perShow": {
-     "clean": 9,
-     "wrong": 2,
-     "missed": 1,
-     "thingsCameTrue": 4,
-     "storiesOnPurpose": 0,
-     "standByBalls": 0,
-     "drainsOnAir": 3
-    },
-    "showSecs": {
-     "n": 24,
-     "p10": 275.3,
-     "p25": 283.4,
-     "med": 294.1,
-     "p75": 319.3,
-     "p90": 336.8,
-     "mean": 299.4
-    },
-    "coverMs": {
-     "n": 72,
-     "p10": 605.7,
-     "p25": 622.3,
-     "med": 632.3,
-     "p75": 656,
-     "p90": 668.3,
-     "mean": 635.6
-    },
-    "finaleSecs": {
-     "n": 24,
-     "p10": 24.5,
-     "p25": 24.5,
-     "med": 24.5,
-     "p75": 28.3,
-     "p90": 28.3,
-     "mean": 25.4
-    },
-    "finaleReached": 24,
-    "finaleGoldRunHits": {
-     "n": 24,
-     "p10": 1,
-     "p25": 1,
-     "med": 1,
-     "p75": 2,
-     "p90": 4,
-     "mean": 1.9
-    },
-    "finaleGoldRunSteps": {
-     "n": 24,
-     "p10": 8,
-     "p25": 8,
+     "p10": 4,
+     "p25": 6,
      "med": 8,
-     "p75": 10,
-     "p90": 10,
-     "mean": 8.5
+     "p75": 9,
+     "p90": 9,
+     "mean": 7
     },
-    "finaleToys": {
+    "footstepsAwardsPerShow": {
      "n": 24,
      "p10": 2,
-     "p25": 3,
-     "med": 3,
-     "p75": 4,
-     "p90": 4,
-     "mean": 2.9
+     "p25": 2,
+     "med": 2,
+     "p75": 3,
+     "p90": 3,
+     "mean": 2.3
     },
-    "rehearsalCowAtSecs": {
+    "footstepSaveRelightsPerShow": {
      "n": 24,
-     "p10": -1,
-     "p25": -1,
-     "med": 8.8,
-     "p75": 11.9,
-     "p90": 16,
-     "mean": 7.9
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 1,
+     "p90": 2,
+     "mean": 0.7
     },
-    "rehearsalSecs": {
+    "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 19.5,
-     "p25": 19.7,
-     "med": 26.2,
-     "p75": 28,
-     "p90": 29.3,
-     "mean": 24.1
-    },
-    "closingSharePct": {
-     "n": 24,
-     "p10": 24.6,
-     "p25": 25,
-     "med": 25,
-     "p75": 25,
-     "p90": 25,
-     "mean": 24.8
-    },
-    "listenersBySource": {
-     "playfield": 5006,
-     "AD-LIB": 6062,
-     "OUTLANE SAVE": 1406,
-     "ON CUE": 49266,
-     "DEAD AIR: BALL DRAINED": -3875,
-     "QUICK DRAW": 2083,
-     "SPONSOR ORBIT": 792,
-     "ROUND TRIP": 750,
-     "JACKPOT": 24833,
-     "BACK TO BACK": 4500,
-     "CLOSING": 34136,
-     "MISSED CUE": -937,
-     "A-I-R: ON AIR BONUS": 2917,
-     "GALLOP LANE": 1271,
-     "STAND-BY BALL": -104
-    },
-    "ballSearches": 0,
-    "postKicks": 0,
-    "cueHitSecs": {
-     "n": 209,
-     "p10": 0.7,
-     "p25": 1.9,
-     "med": 3.8,
-     "p75": 8,
-     "p90": 11.7,
-     "mean": 5.3
-    },
-    "missingAudio": 0,
-    "funAudit": {
-     "deadSecs": {
-      "n": 24,
-      "p10": 4,
-      "p25": 5,
-      "med": 6,
-      "p75": 7,
-      "p90": 8,
-      "mean": 5.6
-     },
-     "longest": {
-      "n": 24,
-      "p10": 2,
-      "p25": 2,
-      "med": 2,
-      "p75": 3,
-      "p90": 3,
-      "mean": 2.3
-     },
-     "stretches4plus": {
-      "n": 24,
-      "p10": 0,
-      "p25": 0,
-      "med": 0,
-      "p75": 0,
-      "p90": 0,
-      "mean": 0.1
-     },
-     "byState": {
-      "high": 2.8,
-      "low": 2.8,
-      "between": 0,
-      "multi": 0,
-      "plunger": 0
-     },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
-     "quiet": {
-      "secs": {
-       "n": 24,
-       "p10": 62,
-       "p25": 71,
-       "med": 79,
-       "p75": 86,
-       "p90": 94,
-       "mean": 77.7
-      },
-      "longest": {
-       "n": 24,
-       "p10": 5,
-       "p25": 5,
-       "med": 6,
-       "p75": 6,
-       "p90": 6,
-       "mean": 5.6
-      },
-      "stretches6plus": {
-       "n": 24,
-       "p10": 0,
-       "p25": 0,
-       "med": 1,
-       "p75": 1,
-       "p90": 2,
-       "mean": 0.8
-      },
-      "byState": {
-       "plunger": 4.3,
-       "high": 29.4,
-       "low": 39.7,
-       "between": 0.6,
-       "multi": 3.6
-      },
-      "longOnes": [
-       [
-        173,
-        8,
-        "high"
-       ],
-       [
-        97,
-        7,
-        "high"
-       ],
-       [
-        64,
-        6,
-        "high"
-       ],
-       [
-        120,
-        6,
-        "high"
-       ],
-       [
-        152,
-        6,
-        "high"
-       ],
-       [
-        60,
-        6,
-        "high"
-       ],
-       [
-        45,
-        6,
-        "high"
-       ],
-       [
-        114,
-        6,
-        "high"
-       ],
-       [
-        59,
-        6,
-        "high"
-       ],
-       [
-        32,
-        6,
-        "high"
-       ],
-       [
-        139,
-        6,
-        "high"
-       ],
-       [
-        73,
-        6,
-        "high"
-       ],
-       [
-        161,
-        6,
-        "high"
-       ],
-       [
-        20,
-        6,
-        "high"
-       ],
-       [
-        58,
-        6,
-        "high"
-       ]
-      ]
-     }
-    },
-    "combosPerShow": {
-     "QUICK DRAW": 2.06,
-     "ROUND TRIP": 0.52,
-     "BACK TO BACK": 2.21
+     "p10": 66,
+     "p25": 73,
+     "med": 84,
+     "p75": 94,
+     "p90": 104,
+     "mean": 83.8
     },
     "paperCheck": {
      "checked": 24,
@@ -1317,52 +1314,52 @@
    "chaos-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 59,
-     "p10": 22.4,
-     "p25": 31.8,
-     "med": 69.5,
-     "p75": 105.4,
-     "p90": 150.6,
-     "mean": 75.4
+     "n": 52,
+     "p10": 27.4,
+     "p25": 38.7,
+     "med": 63.3,
+     "p75": 114,
+     "p90": 196.3,
+     "mean": 85.5
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 282,
-     "p25": 298.9,
-     "med": 313.3,
-     "p75": 339.2,
-     "p90": 352.1,
-     "mean": 313.7
+     "p10": 289.6,
+     "p25": 302.4,
+     "med": 310.9,
+     "p75": 335.1,
+     "p90": 350.6,
+     "mean": 316
     },
     "naturalSignOff": 1,
     "tiers": {
-     "great": 8,
-     "wild": 14,
-     "flop": 2
+     "great": 7,
+     "wild": 13,
+     "flop": 4
     },
     "endings": {
-     "cow-horse-storm": 8,
-     "cow-horse-storm (wild)": 14,
-     "cow-horse-storm (flop)": 2
+     "cow-horse-storm": 7,
+     "cow-horse-storm (wild)": 13,
+     "cow-horse-storm (flop)": 4
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 8,
-     "THE WILDEST HALF HOUR ON RADIO": 14,
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 2
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 7,
+     "THE WILDEST HALF HOUR ON RADIO": 13,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 4
     },
     "listeners": {
      "n": 24,
-     "p10": 62898,
-     "p25": 93333,
-     "med": 104968,
-     "p75": 141827,
-     "p90": 155540,
-     "mean": 112565.8
+     "p10": 61153,
+     "p25": 92533,
+     "med": 106270,
+     "p75": 125107,
+     "p90": 146972,
+     "mean": 107031
     },
     "perShow": {
-     "clean": 8,
+     "clean": 7,
      "wrong": 4,
-     "missed": 1,
+     "missed": 2,
      "thingsCameTrue": 5,
      "storiesOnPurpose": 2,
      "standByBalls": 0,
@@ -1370,21 +1367,21 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 302.5,
-     "p25": 318.7,
-     "med": 340,
-     "p75": 366,
-     "p90": 374.6,
-     "mean": 337.8
+     "p10": 309.2,
+     "p25": 325.2,
+     "med": 335.4,
+     "p75": 359.1,
+     "p90": 373.4,
+     "mean": 340.6
     },
     "coverMs": {
-     "n": 113,
+     "n": 116,
      "p10": 605.7,
-     "p25": 615.7,
-     "med": 630.3,
-     "p75": 656,
-     "p90": 682,
-     "mean": 637
+     "p25": 622.3,
+     "med": 632.3,
+     "p75": 665.3,
+     "p90": 685,
+     "mean": 640.6
     },
     "finaleSecs": {
      "n": 24,
@@ -1402,8 +1399,8 @@
      "p25": 1,
      "med": 2,
      "p75": 3,
-     "p90": 4,
-     "mean": 2.1
+     "p90": 3,
+     "mean": 1.7
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -1426,77 +1423,78 @@
     "rehearsalCowAtSecs": {
      "n": 24,
      "p10": -1,
-     "p25": -1,
-     "med": 8.8,
-     "p75": 11.9,
-     "p90": 16,
-     "mean": 7.9
+     "p25": 8.1,
+     "med": 10.7,
+     "p75": 14.5,
+     "p90": 18.8,
+     "mean": 9.9
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 19.5,
-     "p25": 19.7,
-     "med": 26.2,
-     "p75": 28,
-     "p90": 29.3,
-     "mean": 24.1
+     "p10": 19.4,
+     "p25": 20.7,
+     "med": 23.7,
+     "p75": 29.2,
+     "p90": 29.6,
+     "mean": 24.6
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
-     "p25": 25,
+     "p10": 23.4,
+     "p25": 24.9,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.6
+     "mean": 24.4
     },
     "listenersBySource": {
-     "playfield": 6027,
-     "AD-LIB": 9729,
-     "OUTLANE SAVE": 1573,
-     "ON CUE": 33347,
-     "DEAD AIR: BALL DRAINED": -3437,
-     "JACKPOT": 17687,
-     "A-I-R: ON AIR BONUS": 3500,
-     "QUICK DRAW": 1542,
-     "SPONSOR ORBIT": 1042,
+     "playfield": 8144,
+     "OUTLANE SAVE": 1615,
+     "AD-LIB": 9417,
+     "DEAD AIR: BALL DRAINED": -3250,
+     "ON CUE": 31660,
+     "QUICK DRAW": 1250,
+     "FOOTSTEPS": 2875,
+     "JACKPOT": 11187,
+     "GALLOP LANE": 2208,
+     "MISSED CUE": -2250,
      "BACK TO BACK": 3750,
-     "CLOSING": 27786,
-     "MISSED CUE": -2000,
-     "GALLOP LANE": 1750,
-     "ROUND TRIP": 375,
-     "STAND-BY BALL": -104
+     "A-I-R: ON AIR BONUS": 2958,
+     "CLOSING": 26155,
+     "SPONSOR ORBIT": 854,
+     "STAND-BY BALL": -104,
+     "ROUND TRIP": 563
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 177,
-     "p10": 0.8,
-     "p25": 2.2,
-     "med": 5,
-     "p75": 9.6,
-     "p90": 13.8,
+     "n": 173,
+     "p10": 1.2,
+     "p25": 2.5,
+     "med": 5.3,
+     "p75": 9,
+     "p90": 12.8,
      "mean": 6.2
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 3,
-      "p25": 4,
-      "med": 5,
-      "p75": 6,
-      "p90": 7,
-      "mean": 4.6
+      "p10": 2,
+      "p25": 3,
+      "med": 4,
+      "p75": 5,
+      "p90": 5,
+      "mean": 3.8
      },
      "longest": {
       "n": 24,
       "p10": 1,
       "p25": 2,
       "med": 2,
-      "p75": 3,
+      "p75": 2,
       "p90": 3,
-      "mean": 2.2
+      "mean": 2
      },
      "stretches4plus": {
       "n": 24,
@@ -1505,134 +1503,83 @@
       "med": 0,
       "p75": 0,
       "p90": 0,
-      "mean": 0.1
+      "mean": 0
      },
      "byState": {
-      "high": 1.6,
-      "low": 2.6,
-      "multi": 0,
-      "plunger": 0
+      "high": 0.9,
+      "plunger": 0,
+      "low": 2.2,
+      "multi": 0
      },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 71,
-       "p25": 75,
-       "med": 77,
-       "p75": 82,
-       "p90": 88,
-       "mean": 77.8
+       "p10": 55,
+       "p25": 63,
+       "med": 70,
+       "p75": 74,
+       "p90": 77,
+       "mean": 68.4
       },
       "longest": {
        "n": 24,
-       "p10": 5,
-       "p25": 5,
-       "med": 6,
-       "p75": 7,
-       "p90": 8,
-       "mean": 6.1
+       "p10": 4,
+       "p25": 4,
+       "med": 5,
+       "p75": 6,
+       "p90": 7,
+       "mean": 5.2
       },
       "stretches6plus": {
        "n": 24,
        "p10": 0,
        "p25": 0,
-       "med": 1,
+       "med": 0,
        "p75": 1,
-       "p90": 2,
-       "mean": 0.8
+       "p90": 1,
+       "mean": 0.3
       },
       "byState": {
-       "plunger": 4.3,
-       "high": 27.4,
-       "low": 43.1,
-       "between": 0.5,
-       "multi": 2.1
+       "plunger": 2.2,
+       "low": 42.8,
+       "high": 21.4,
+       "between": 0.6,
+       "multi": 0.6
       },
       "longOnes": [
        [
-        83,
-        12,
-        "high"
-       ],
-       [
-        95,
-        9,
-        "high"
-       ],
-       [
-        108,
+        100,
         8,
         "high"
        ],
        [
-        71,
-        8,
-        "high"
-       ],
-       [
-        104,
-        7,
-        "low"
-       ],
-       [
-        93,
-        7,
-        "low"
-       ],
-       [
-        84,
+        91,
         7,
         "high"
        ],
        [
-        128,
+        60,
+        7,
+        "high"
+       ],
+       [
+        91,
         7,
         "low"
        ],
        [
-        155,
+        39,
         6,
         "high"
        ],
        [
-        50,
-        6,
-        "high"
-       ],
-       [
-        45,
-        6,
-        "high"
-       ],
-       [
-        114,
-        6,
-        "high"
-       ],
-       [
-        32,
-        6,
-        "high"
-       ],
-       [
-        123,
+        132,
         6,
         "low"
        ],
        [
-        96,
+        169,
         6,
         "low"
        ]
@@ -1640,9 +1587,45 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.5,
-     "BACK TO BACK": 1.85,
+     "QUICK DRAW": 1.23,
+     "BACK TO BACK": 1.84,
      "ROUND TRIP": 0.44
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 5,
+     "p25": 6,
+     "med": 8,
+     "p75": 10,
+     "p90": 10,
+     "mean": 7.9
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 2,
+     "p25": 2,
+     "med": 3,
+     "p75": 3,
+     "p90": 4,
+     "mean": 2.8
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 1,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1.1
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 67,
+     "p25": 75,
+     "med": 96,
+     "p75": 104,
+     "p90": 131,
+     "mean": 93.5
     },
     "paperCheck": {
      "checked": 24,
@@ -1652,75 +1635,75 @@
    "flail-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 333,
-     "p10": 4.9,
-     "p25": 10.6,
-     "med": 21,
-     "p75": 29.5,
-     "p90": 41.9,
-     "mean": 22.6
+     "n": 338,
+     "p10": 5.6,
+     "p25": 9.7,
+     "med": 19.2,
+     "p75": 29.6,
+     "p90": 43.3,
+     "mean": 21.9
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 331.6,
-     "p25": 352.5,
-     "med": 388.9,
-     "p75": 403.3,
-     "p90": 422.2,
-     "mean": 377.2
+     "p10": 321.1,
+     "p25": 356.6,
+     "med": 374.8,
+     "p75": 387.7,
+     "p90": 399.3,
+     "mean": 367.8
     },
     "naturalSignOff": 1,
     "tiers": {
      "flop": 24
     },
     "endings": {
-     "cow-horse-storm (flop)": 23,
-     "cow-horse (flop)": 1
+     "cow-horse-storm (flop)": 22,
+     "cow-horse (flop)": 2
     },
     "headlines": {
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 23,
-     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 22,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 2
     },
     "listeners": {
      "n": 24,
-     "p10": 40037,
-     "p25": 50073,
-     "med": 65607,
-     "p75": 77207,
-     "p90": 126873,
-     "mean": 72924.6
+     "p10": 61660,
+     "p25": 73290,
+     "med": 85123,
+     "p75": 96600,
+     "p90": 113520,
+     "mean": 85356.7
     },
     "perShow": {
      "clean": 7,
      "wrong": 5,
-     "missed": 4,
+     "missed": 3,
      "thingsCameTrue": 5,
      "storiesOnPurpose": 1,
-     "standByBalls": 10,
+     "standByBalls": 9,
      "drainsOnAir": 14
     },
     "showSecs": {
      "n": 24,
-     "p10": 356,
-     "p25": 375,
-     "med": 411.5,
-     "p75": 429.7,
-     "p90": 444.1,
-     "mean": 401.5
+     "p10": 340.2,
+     "p25": 377.3,
+     "med": 398.5,
+     "p75": 409.3,
+     "p90": 429.2,
+     "mean": 393
     },
     "coverMs": {
-     "n": 139,
+     "n": 148,
      "p10": 593.3,
      "p25": 610,
-     "med": 630,
-     "p75": 648,
-     "p90": 668.3,
-     "mean": 626.6
+     "med": 622.3,
+     "p75": 639.3,
+     "p90": 655,
+     "mean": 622.8
     },
     "finaleSecs": {
      "n": 24,
      "p10": 24.5,
-     "p25": 24.6,
+     "p25": 24.5,
      "med": 24.6,
      "p75": 24.6,
      "p90": 24.6,
@@ -1730,359 +1713,11 @@
     "finaleGoldRunHits": {
      "n": 24,
      "p10": 0,
-     "p25": 0,
-     "med": 1,
-     "p75": 1,
-     "p90": 3,
-     "mean": 0.9
-    },
-    "finaleGoldRunSteps": {
-     "n": 24,
-     "p10": 8,
-     "p25": 8,
-     "med": 8,
-     "p75": 8,
-     "p90": 8,
-     "mean": 8
-    },
-    "finaleToys": {
-     "n": 24,
-     "p10": 4,
-     "p25": 4,
-     "med": 4,
-     "p75": 4,
-     "p90": 4,
-     "mean": 4
-    },
-    "rehearsalCowAtSecs": {
-     "n": 24,
-     "p10": -1,
-     "p25": -1,
-     "med": 9.5,
-     "p75": 14.1,
-     "p90": 15.4,
-     "mean": 8.2
-    },
-    "rehearsalSecs": {
-     "n": 24,
-     "p10": 19,
-     "p25": 20,
-     "med": 24.6,
-     "p75": 28.6,
-     "p90": 30.9,
-     "mean": 24.2
-    },
-    "closingSharePct": {
-     "n": 24,
-     "p10": 24.9,
-     "p25": 25,
-     "med": 25,
-     "p75": 25,
-     "p90": 25,
-     "mean": 24.9
-    },
-    "listenersBySource": {
-     "playfield": 8266,
-     "AD-LIB": 12479,
-     "DEAD AIR: BALL DRAINED": -8000,
-     "ON CUE": 19838,
-     "OUTLANE SAVE": 1760,
-     "MISSED CUE": -5750,
-     "A-I-R: ON AIR BONUS": 3542,
-     "BACK TO BACK": 2583,
-     "JACKPOT": 7917,
-     "STAND-BY BALL": -2500,
-     "QUICK DRAW": 1417,
-     "GALLOP LANE": 1917,
-     "SPONSOR ORBIT": 1104,
-     "CLOSING": 18164,
-     "ROUND TRIP": 188
-    },
-    "ballSearches": 0,
-    "postKicks": 0,
-    "cueHitSecs": {
-     "n": 165,
-     "p10": 1.1,
-     "p25": 2.3,
-     "med": 5.6,
-     "p75": 11.2,
-     "p90": 17,
-     "mean": 7.2
-    },
-    "missingAudio": 0,
-    "funAudit": {
-     "deadSecs": {
-      "n": 24,
-      "p10": 2,
-      "p25": 4,
-      "med": 5,
-      "p75": 7,
-      "p90": 7,
-      "mean": 5
-     },
-     "longest": {
-      "n": 24,
-      "p10": 1,
-      "p25": 2,
-      "med": 2,
-      "p75": 3,
-      "p90": 4,
-      "mean": 2.5
-     },
-     "stretches4plus": {
-      "n": 24,
-      "p10": 0,
-      "p25": 0,
-      "med": 0,
-      "p75": 0,
-      "p90": 1,
-      "mean": 0.2
-     },
-     "byState": {
-      "high": 3.1,
-      "low": 1.3,
-      "plunger": 0.1
-     },
-     "longOnes": [
-      [
-       12,
-       4,
-       "high"
-      ],
-      [
-       23,
-       4,
-       "low"
-      ],
-      [
-       17,
-       4,
-       "low"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ],
-      [
-       16,
-       4,
-       "high"
-      ]
-     ],
-     "quiet": {
-      "secs": {
-       "n": 24,
-       "p10": 36,
-       "p25": 43,
-       "med": 48,
-       "p75": 51,
-       "p90": 55,
-       "mean": 47
-      },
-      "longest": {
-       "n": 24,
-       "p10": 4,
-       "p25": 5,
-       "med": 5,
-       "p75": 6,
-       "p90": 8,
-       "mean": 5.5
-      },
-      "stretches6plus": {
-       "n": 24,
-       "p10": 0,
-       "p25": 0,
-       "med": 0,
-       "p75": 1,
-       "p90": 2,
-       "mean": 0.6
-      },
-      "byState": {
-       "plunger": 6.8,
-       "high": 22,
-       "low": 13.3,
-       "between": 2.7,
-       "multi": 2.1
-      },
-      "longOnes": [
-       [
-        68,
-        8,
-        "high"
-       ],
-       [
-        123,
-        8,
-        "high"
-       ],
-       [
-        84,
-        8,
-        "multi"
-       ],
-       [
-        121,
-        7,
-        "high"
-       ],
-       [
-        166,
-        6,
-        "high"
-       ],
-       [
-        19,
-        6,
-        "high"
-       ],
-       [
-        43,
-        6,
-        "low"
-       ],
-       [
-        12,
-        6,
-        "high"
-       ],
-       [
-        174,
-        6,
-        "high"
-       ],
-       [
-        68,
-        6,
-        "high"
-       ],
-       [
-        135,
-        6,
-        "high"
-       ],
-       [
-        115,
-        6,
-        "high"
-       ],
-       [
-        77,
-        6,
-        "high"
-       ],
-       [
-        53,
-        6,
-        "high"
-       ]
-      ]
-     }
-    },
-    "combosPerShow": {
-     "BACK TO BACK": 1.28,
-     "QUICK DRAW": 1.38,
-     "ROUND TRIP": 0.16
-    },
-    "paperCheck": {
-     "checked": 24,
-     "untrue": 0
-    }
-   },
-   "dumb-ep1": {
-    "shows": 24,
-    "ballLifeSecs": {
-     "n": 128,
-     "p10": 18.6,
-     "p25": 26.8,
-     "med": 36.8,
-     "p75": 62.2,
-     "p90": 90.1,
-     "mean": 47.2
-    },
-    "onAirSecs": {
-     "n": 24,
-     "p10": 299.2,
-     "p25": 315.4,
-     "med": 336,
-     "p75": 349.8,
-     "p90": 362.7,
-     "mean": 332.1
-    },
-    "naturalSignOff": 1,
-    "tiers": {
-     "flop": 11,
-     "great": 11,
-     "wild": 2
-    },
-    "endings": {
-     "cow-horse-storm (flop)": 10,
-     "cow-horse-storm": 10,
-     "cow-horse-storm (wild)": 2,
-     "cow-horse": 1,
-     "cow-horse (flop)": 1
-    },
-    "headlines": {
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 10,
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 10,
-     "THE WILDEST HALF HOUR ON RADIO": 2,
-     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 1,
-     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1
-    },
-    "listeners": {
-     "n": 24,
-     "p10": 78410,
-     "p25": 89537,
-     "med": 114723,
-     "p75": 127773,
-     "p90": 146132,
-     "mean": 110258.1
-    },
-    "perShow": {
-     "clean": 8,
-     "wrong": 6,
-     "missed": 2,
-     "thingsCameTrue": 5,
-     "storiesOnPurpose": 1,
-     "standByBalls": 0,
-     "drainsOnAir": 5
-    },
-    "showSecs": {
-     "n": 24,
-     "p10": 317.5,
-     "p25": 337.8,
-     "med": 360.1,
-     "p75": 378.6,
-     "p90": 387.4,
-     "mean": 356.2
-    },
-    "coverMs": {
-     "n": 152,
-     "p10": 586.7,
-     "p25": 600,
-     "med": 631.3,
-     "p75": 651.7,
-     "p90": 668.3,
-     "mean": 625
-    },
-    "finaleSecs": {
-     "n": 24,
-     "p10": 24.5,
-     "p25": 24.5,
-     "med": 24.5,
-     "p75": 24.6,
-     "p90": 24.6,
-     "mean": 24.5
-    },
-    "finaleReached": 24,
-    "finaleGoldRunHits": {
-     "n": 24,
-     "p10": 0,
      "p25": 1,
-     "med": 2,
-     "p75": 3,
-     "p90": 4,
-     "mean": 1.7
+     "med": 1,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.2
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -2105,77 +1740,78 @@
     "rehearsalCowAtSecs": {
      "n": 24,
      "p10": -1,
-     "p25": 8.1,
-     "med": 11.4,
-     "p75": 14.6,
-     "p90": 18.8,
-     "mean": 10
+     "p25": -1,
+     "med": 9.8,
+     "p75": 12.1,
+     "p90": 14.6,
+     "mean": 7.3
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 18.1,
-     "p25": 20.3,
-     "med": 24.1,
-     "p75": 28.6,
-     "p90": 29.8,
-     "mean": 24.1
+     "p10": 19.2,
+     "p25": 21.1,
+     "med": 25.7,
+     "p75": 29.9,
+     "p90": 30.9,
+     "mean": 25.2
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
+     "p10": 24.4,
      "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.9
+     "mean": 24.8
     },
     "listenersBySource": {
-     "playfield": 9986,
-     "AD-LIB": 19063,
-     "DEAD AIR: BALL DRAINED": -6687,
-     "ON CUE": 24300,
-     "QUICK DRAW": 1708,
-     "OUTLANE SAVE": 2229,
-     "MISSED CUE": -3625,
-     "SPONSOR ORBIT": 1708,
-     "JACKPOT": 11417,
-     "A-I-R: ON AIR BONUS": 6667,
-     "BACK TO BACK": 4583,
-     "GALLOP LANE": 1979,
-     "STAND-BY BALL": -1042,
-     "ROUND TRIP": 563,
-     "CLOSING": 27410
+     "playfield": 12545,
+     "ON CUE": 19925,
+     "OUTLANE SAVE": 1792,
+     "DEAD AIR: BALL DRAINED": -7875,
+     "AD-LIB": 13115,
+     "MISSED CUE": -4812,
+     "SPONSOR ORBIT": 1083,
+     "A-I-R: ON AIR BONUS": 4417,
+     "FOOTSTEPS": 4063,
+     "GALLOP LANE": 1167,
+     "STAND-BY BALL": -2500,
+     "BACK TO BACK": 3000,
+     "JACKPOT": 6333,
+     "QUICK DRAW": 1458,
+     "CLOSING": 21209,
+     "ROUND TRIP": 438
     },
     "ballSearches": 0,
-    "postKicks": 0,
+    "postKicks": 4,
     "cueHitSecs": {
-     "n": 187,
-     "p10": 0.8,
-     "p25": 1.8,
-     "med": 4.8,
-     "p75": 8.7,
-     "p90": 14,
-     "mean": 6
+     "n": 168,
+     "p10": 0.6,
+     "p25": 2,
+     "med": 5.3,
+     "p75": 11.2,
+     "p90": 16.1,
+     "mean": 6.7
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 2,
-      "p25": 3,
+      "p10": 3,
+      "p25": 4,
       "med": 5,
       "p75": 6,
-      "p90": 7,
-      "mean": 4.3
+      "p90": 8,
+      "mean": 5.3
      },
      "longest": {
       "n": 24,
       "p10": 1,
-      "p25": 1,
+      "p25": 2,
       "med": 2,
-      "p75": 2,
-      "p90": 3,
-      "mean": 1.8
+      "p75": 3,
+      "p90": 4,
+      "mean": 2.3
      },
      "stretches4plus": {
       "n": 24,
@@ -2183,35 +1819,50 @@
       "p25": 0,
       "med": 0,
       "p75": 0,
-      "p90": 0,
-      "mean": 0
+      "p90": 1,
+      "mean": 0.1
      },
      "byState": {
-      "high": 3.5,
-      "low": 0.5,
-      "plunger": 0,
-      "between": 0,
+      "high": 2.3,
+      "low": 2.1,
+      "plunger": 0.2,
       "multi": 0
      },
-     "longOnes": [],
+     "longOnes": [
+      [
+       17,
+       4,
+       "low"
+      ],
+      [
+       15,
+       4,
+       "low"
+      ],
+      [
+       11,
+       4,
+       "low"
+      ]
+     ],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 27,
-       "p25": 33,
-       "med": 37,
-       "p75": 44,
-       "p90": 48,
-       "mean": 37.6
+       "p10": 31,
+       "p25": 35,
+       "med": 40,
+       "p75": 45,
+       "p90": 45,
+       "mean": 39
       },
       "longest": {
        "n": 24,
-       "p10": 3,
+       "p10": 4,
        "p25": 4,
        "med": 5,
        "p75": 5,
-       "p90": 6,
-       "mean": 4.5
+       "p90": 7,
+       "mean": 4.8
       },
       "stretches6plus": {
        "n": 24,
@@ -2223,85 +1874,121 @@
        "mean": 0.1
       },
       "byState": {
-       "plunger": 4.7,
-       "high": 22.1,
-       "low": 7,
-       "between": 1.2,
-       "multi": 2.3
+       "plunger": 5.2,
+       "high": 16.5,
+       "low": 14,
+       "between": 2,
+       "multi": 1.1
       },
       "longOnes": [
        [
-        158,
+        150,
+        8,
+        "high"
+       ],
+       [
+        151,
         7,
         "high"
        ],
        [
-        77,
-        6,
+        14,
+        7,
         "low"
-       ],
-       [
-        46,
-        6,
-        "high"
        ]
       ]
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.66,
-     "BACK TO BACK": 2.27,
-     "ROUND TRIP": 0.48
+     "BACK TO BACK": 1.46,
+     "QUICK DRAW": 1.41,
+     "ROUND TRIP": 0.32
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 4,
+     "p25": 7,
+     "med": 7,
+     "p75": 11,
+     "p90": 13,
+     "mean": 8.2
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 3,
+     "p25": 3,
+     "med": 3,
+     "p75": 4,
+     "p90": 4,
+     "mean": 3.5
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1.2
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 183,
+     "p25": 215,
+     "med": 239,
+     "p75": 285,
+     "p90": 292,
+     "mean": 243.3
     },
     "paperCheck": {
      "checked": 24,
      "untrue": 0
     }
    },
-   "track-ep1": {
+   "dumb-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 95,
-     "p10": 20.8,
-     "p25": 26.6,
-     "med": 45.2,
-     "p75": 70.9,
-     "p90": 131.2,
-     "mean": 61.5
+     "n": 128,
+     "p10": 19,
+     "p25": 26.9,
+     "med": 37.6,
+     "p75": 62.4,
+     "p90": 97.7,
+     "mean": 48.3
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 305.5,
-     "p25": 320.7,
-     "med": 335.6,
-     "p75": 358.1,
-     "p90": 377.8,
-     "mean": 335.9
+     "p10": 309.2,
+     "p25": 328.5,
+     "med": 351.6,
+     "p75": 364.4,
+     "p90": 376.6,
+     "mean": 345.8
     },
     "naturalSignOff": 1,
     "tiers": {
-     "great": 15,
-     "flop": 7,
+     "flop": 13,
+     "great": 9,
      "wild": 2
     },
     "endings": {
-     "cow-horse-storm": 15,
-     "cow-horse-storm (flop)": 7,
+     "cow-horse-storm (flop)": 13,
+     "cow-horse-storm": 9,
      "cow-horse-storm (wild)": 2
     },
     "headlines": {
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 15,
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 7,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 13,
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 9,
      "THE WILDEST HALF HOUR ON RADIO": 2
     },
     "listeners": {
      "n": 24,
-     "p10": 80048,
-     "p25": 92558,
-     "med": 105290,
-     "p75": 138193,
-     "p90": 192243,
-     "mean": 117852.8
+     "p10": 87618,
+     "p25": 100488,
+     "med": 124872,
+     "p75": 167958,
+     "p90": 180760,
+     "mean": 132498.2
     },
     "perShow": {
      "clean": 8,
@@ -2310,25 +1997,25 @@
      "thingsCameTrue": 5,
      "storiesOnPurpose": 1,
      "standByBalls": 0,
-     "drainsOnAir": 4
+     "drainsOnAir": 6
     },
     "showSecs": {
      "n": 24,
-     "p10": 334.1,
-     "p25": 344,
-     "med": 362.1,
-     "p75": 375.9,
-     "p90": 404.1,
-     "mean": 360
+     "p10": 331.5,
+     "p25": 347.1,
+     "med": 376.9,
+     "p75": 388.8,
+     "p90": 405.5,
+     "mean": 369.2
     },
     "coverMs": {
-     "n": 142,
+     "n": 150,
      "p10": 593.3,
-     "p25": 603.3,
-     "med": 630.3,
-     "p75": 647,
-     "p90": 668.3,
-     "mean": 627.8
+     "p25": 613.3,
+     "med": 631.3,
+     "p75": 651.7,
+     "p90": 656,
+     "mean": 629.8
     },
     "finaleSecs": {
      "n": 24,
@@ -2344,10 +2031,294 @@
      "n": 24,
      "p10": 0,
      "p25": 0,
+     "med": 1,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.2
+    },
+    "finaleGoldRunSteps": {
+     "n": 24,
+     "p10": 8,
+     "p25": 8,
+     "med": 8,
+     "p75": 8,
+     "p90": 8,
+     "mean": 8
+    },
+    "finaleToys": {
+     "n": 24,
+     "p10": 4,
+     "p25": 4,
+     "med": 4,
+     "p75": 4,
+     "p90": 4,
+     "mean": 4
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": -1,
+     "p25": 8,
+     "med": 11,
+     "p75": 13.8,
+     "p90": 16.2,
+     "mean": 10.1
+    },
+    "rehearsalSecs": {
+     "n": 24,
+     "p10": 17.9,
+     "p25": 20.6,
+     "med": 22.8,
+     "p75": 28.6,
+     "p90": 29.8,
+     "mean": 23.4
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 20.9,
+     "p25": 25,
+     "med": 25,
+     "p75": 25,
+     "p90": 25,
+     "mean": 24.4
+    },
+    "listenersBySource": {
+     "playfield": 15068,
+     "ON CUE": 26300,
+     "QUICK DRAW": 1667,
+     "OUTLANE SAVE": 2344,
+     "SPONSOR ORBIT": 1458,
+     "DEAD AIR: BALL DRAINED": -6875,
+     "AD-LIB": 18167,
+     "JACKPOT": 18104,
+     "FOOTSTEPS": 5281,
+     "A-I-R: ON AIR BONUS": 6375,
+     "BACK TO BACK": 4000,
+     "GALLOP LANE": 3146,
+     "MISSED CUE": -4062,
+     "STAND-BY BALL": -1146,
+     "CLOSING": 32360,
+     "ROUND TRIP": 313
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
+    "cueHitSecs": {
+     "n": 187,
+     "p10": 0.7,
+     "p25": 2.1,
+     "med": 4.9,
+     "p75": 9.5,
+     "p90": 15.3,
+     "mean": 6.5
+    },
+    "missingAudio": 0,
+    "funAudit": {
+     "deadSecs": {
+      "n": 24,
+      "p10": 1,
+      "p25": 2,
+      "med": 3,
+      "p75": 4,
+      "p90": 5,
+      "mean": 3.1
+     },
+     "longest": {
+      "n": 24,
+      "p10": 1,
+      "p25": 1,
+      "med": 2,
+      "p75": 2,
+      "p90": 3,
+      "mean": 1.6
+     },
+     "stretches4plus": {
+      "n": 24,
+      "p10": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
+     },
+     "byState": {
+      "high": 2.2,
+      "low": 0.1,
+      "plunger": 0
+     },
+     "longOnes": [],
+     "quiet": {
+      "secs": {
+       "n": 24,
+       "p10": 20,
+       "p25": 21,
+       "med": 27,
+       "p75": 31,
+       "p90": 36,
+       "mean": 26.8
+      },
+      "longest": {
+       "n": 24,
+       "p10": 2,
+       "p25": 3,
+       "med": 4,
+       "p75": 4,
+       "p90": 5,
+       "mean": 3.7
+      },
+      "stretches6plus": {
+       "n": 24,
+       "p10": 0,
+       "p25": 0,
+       "med": 0,
+       "p75": 0,
+       "p90": 0,
+       "mean": 0
+      },
+      "byState": {
+       "plunger": 2.8,
+       "low": 6.2,
+       "high": 15.6,
+       "multi": 1.2,
+       "between": 0.4
+      },
+      "longOnes": []
+     }
+    },
+    "combosPerShow": {
+     "QUICK DRAW": 1.64,
+     "BACK TO BACK": 1.98,
+     "ROUND TRIP": 0.2
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 8,
+     "p25": 9,
+     "med": 11,
+     "p75": 13,
+     "p90": 14,
+     "mean": 10.8
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 4,
+     "p25": 4,
+     "med": 5,
+     "p75": 5,
+     "p90": 5,
+     "mean": 4.7
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 1,
+     "p25": 1,
      "med": 2,
      "p75": 3,
      "p90": 3,
-     "mean": 1.6
+     "mean": 1.8
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 126,
+     "p25": 159,
+     "med": 186,
+     "p75": 226,
+     "p90": 237,
+     "mean": 189.3
+    },
+    "paperCheck": {
+     "checked": 24,
+     "untrue": 0
+    }
+   },
+   "track-ep1": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 103,
+     "p10": 22.3,
+     "p25": 28.2,
+     "med": 40,
+     "p75": 69.3,
+     "p90": 120.1,
+     "mean": 56.4
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 298.7,
+     "p25": 313.6,
+     "med": 340.2,
+     "p75": 354.7,
+     "p90": 374.8,
+     "mean": 334.2
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "great": 12,
+     "wild": 3,
+     "flop": 9
+    },
+    "endings": {
+     "cow-horse-storm": 12,
+     "cow-horse-storm (wild)": 3,
+     "cow-horse-storm (flop)": 9
+    },
+    "headlines": {
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 12,
+     "THE WILDEST HALF HOUR ON RADIO": 3,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 9
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 87440,
+     "p25": 104777,
+     "med": 118338,
+     "p75": 156037,
+     "p90": 168238,
+     "mean": 124555.6
+    },
+    "perShow": {
+     "clean": 7,
+     "wrong": 6,
+     "missed": 2,
+     "thingsCameTrue": 5,
+     "storiesOnPurpose": 1,
+     "standByBalls": 0,
+     "drainsOnAir": 5
+    },
+    "showSecs": {
+     "n": 24,
+     "p10": 317.8,
+     "p25": 338,
+     "med": 360.9,
+     "p75": 385.5,
+     "p90": 403.3,
+     "mean": 359.4
+    },
+    "coverMs": {
+     "n": 155,
+     "p10": 586.7,
+     "p25": 596.7,
+     "med": 628.3,
+     "p75": 651.7,
+     "p90": 668.3,
+     "mean": 623.3
+    },
+    "finaleSecs": {
+     "n": 24,
+     "p10": 24.5,
+     "p25": 24.5,
+     "med": 24.6,
+     "p75": 24.6,
+     "p90": 24.6,
+     "mean": 24.6
+    },
+    "finaleReached": 24,
+    "finaleGoldRunHits": {
+     "n": 24,
+     "p10": 0,
+     "p25": 1,
+     "med": 1,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.5
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -2371,76 +2342,77 @@
      "n": 24,
      "p10": -1,
      "p25": -1,
-     "med": 9.1,
-     "p75": 12.2,
-     "p90": 14.9,
-     "mean": 7.4
+     "med": 9.8,
+     "p75": 15,
+     "p90": 19.6,
+     "mean": 8.6
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 18.6,
-     "p25": 20.2,
-     "med": 24.4,
-     "p75": 28.6,
+     "p10": 18.8,
+     "p25": 20.3,
+     "med": 28.6,
+     "p75": 29.5,
      "p90": 29.8,
-     "mean": 24.1
+     "mean": 25.2
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.6,
-     "p25": 25,
+     "p10": 24.4,
+     "p25": 24.9,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.9
+     "mean": 24.7
     },
     "listenersBySource": {
-     "playfield": 10490,
-     "AD-LIB": 18250,
-     "ON CUE": 25013,
-     "OUTLANE SAVE": 2333,
-     "MISSED CUE": -4000,
-     "GALLOP LANE": 2583,
-     "SPONSOR ORBIT": 1437,
-     "ROUND TRIP": 313,
-     "A-I-R: ON AIR BONUS": 6375,
-     "JACKPOT": 15938,
-     "QUICK DRAW": 2000,
-     "DEAD AIR: BALL DRAINED": -5625,
-     "BACK TO BACK": 3833,
-     "CLOSING": 29330,
-     "STAND-BY BALL": -417
+     "playfield": 14620,
+     "AD-LIB": 20563,
+     "OUTLANE SAVE": 2146,
+     "ON CUE": 21788,
+     "BACK TO BACK": 3250,
+     "DEAD AIR: BALL DRAINED": -6062,
+     "FOOTSTEPS": 5625,
+     "A-I-R: ON AIR BONUS": 6208,
+     "SPONSOR ORBIT": 1542,
+     "GALLOP LANE": 2667,
+     "MISSED CUE": -3750,
+     "JACKPOT": 14146,
+     "QUICK DRAW": 1375,
+     "CLOSING": 30856,
+     "STAND-BY BALL": -729,
+     "ROUND TRIP": 313
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 190,
-     "p10": 0.5,
-     "p25": 1.6,
-     "med": 5.2,
-     "p75": 9.7,
-     "p90": 14.4,
-     "mean": 6.2
+     "n": 180,
+     "p10": 0.8,
+     "p25": 2.6,
+     "med": 5.8,
+     "p75": 10.6,
+     "p90": 14.8,
+     "mean": 6.7
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 2,
-      "p25": 3,
-      "med": 4,
-      "p75": 6,
-      "p90": 7,
-      "mean": 4.5
+      "p10": 1,
+      "p25": 2,
+      "med": 2,
+      "p75": 4,
+      "p90": 4,
+      "mean": 2.6
      },
      "longest": {
       "n": 24,
       "p10": 1,
-      "p25": 2,
-      "med": 2,
-      "p75": 3,
-      "p90": 4,
-      "mean": 2.2
+      "p25": 1,
+      "med": 1,
+      "p75": 2,
+      "p90": 3,
+      "mean": 1.5
      },
      "stretches4plus": {
       "n": 24,
@@ -2448,54 +2420,33 @@
       "p25": 0,
       "med": 0,
       "p75": 0,
-      "p90": 1,
-      "mean": 0.2
+      "p90": 0,
+      "mean": 0
      },
      "byState": {
-      "high": 3.4,
-      "low": 0.7,
-      "plunger": 0
+      "high": 1.8,
+      "low": 0.2,
+      "plunger": 0.1
      },
-     "longOnes": [
-      [
-       10,
-       4,
-       "low"
-      ],
-      [
-       12,
-       4,
-       "high"
-      ],
-      [
-       17,
-       4,
-       "high"
-      ],
-      [
-       11,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 28,
-       "p25": 30,
-       "med": 35,
-       "p75": 41,
-       "p90": 45,
-       "mean": 35.5
+       "p10": 19,
+       "p25": 24,
+       "med": 28,
+       "p75": 31,
+       "p90": 34,
+       "mean": 27.2
       },
       "longest": {
        "n": 24,
-       "p10": 3,
-       "p25": 4,
-       "med": 5,
-       "p75": 5,
-       "p90": 6,
-       "mean": 4.6
+       "p10": 2,
+       "p25": 3,
+       "med": 4,
+       "p75": 4,
+       "p90": 5,
+       "mean": 3.8
       },
       "stretches6plus": {
        "n": 24,
@@ -2503,54 +2454,70 @@
        "p25": 0,
        "med": 0,
        "p75": 0,
-       "p90": 1,
-       "mean": 0.3
+       "p90": 0,
+       "mean": 0.1
       },
       "byState": {
-       "plunger": 4.9,
-       "high": 21.9,
-       "low": 5.9,
-       "multi": 1.5,
-       "between": 0.8
+       "plunger": 2.8,
+       "high": 15.3,
+       "low": 6.2,
+       "multi": 1.8,
+       "between": 0.7
       },
       "longOnes": [
        [
-        14,
-        8,
-        "high"
-       ],
-       [
-        43,
-        7,
-        "high"
-       ],
-       [
-        168,
+        68,
         6,
         "high"
        ],
        [
-        36,
+        86,
         6,
-        "high"
-       ],
-       [
-        167,
-        6,
-        "high"
-       ],
-       [
-        134,
-        6,
-        "high"
+        "low"
        ]
       ]
      }
     },
     "combosPerShow": {
-     "ROUND TRIP": 0.24,
-     "QUICK DRAW": 1.97,
-     "BACK TO BACK": 1.88
+     "BACK TO BACK": 1.6,
+     "QUICK DRAW": 1.35,
+     "ROUND TRIP": 0.24
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 8,
+     "p25": 8,
+     "med": 10,
+     "p75": 12,
+     "p90": 12,
+     "mean": 10.2
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 4,
+     "p25": 4,
+     "med": 5,
+     "p75": 5,
+     "p90": 6,
+     "mean": 4.8
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 1,
+     "med": 2,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.5
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 122,
+     "p25": 132,
+     "med": 171,
+     "p75": 180,
+     "p90": 212,
+     "mean": 161
     },
     "paperCheck": {
      "checked": 24,
@@ -2560,78 +2527,77 @@
    "aim-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 55,
-     "p10": 23.6,
-     "p25": 33.7,
-     "med": 47.2,
-     "p75": 92,
-     "p90": 138.2,
-     "mean": 67.1
+     "n": 53,
+     "p10": 24.9,
+     "p25": 38.7,
+     "med": 73.9,
+     "p75": 115.3,
+     "p90": 164.5,
+     "mean": 85.4
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 281.5,
-     "p25": 300.6,
-     "med": 317.3,
-     "p75": 336.4,
-     "p90": 344.6,
-     "mean": 315.2
+     "p10": 286.7,
+     "p25": 299.8,
+     "med": 320.3,
+     "p75": 342.1,
+     "p90": 352,
+     "mean": 317.8
     },
     "naturalSignOff": 1,
     "tiers": {
-     "great": 22,
-     "flop": 1,
+     "great": 23,
      "wild": 1
     },
     "endings": {
-     "cow-horse-storm": 16,
+     "cow": 2,
      "cow-horse": 5,
-     "cow-horse-storm (flop)": 1,
-     "cow-horse-storm (wild)": 1,
-     "cow-storm": 1
+     "cow-horse-storm": 15,
+     "cow-storm": 1,
+     "cow-horse-storm (wild)": 1
     },
     "headlines": {
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 16,
+     "COW ANSWERS RANGER TELEPHONE": 2,
      "COW AND HORSE JOIN THE FIRE CAMPAIGN": 5,
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 1,
-     "THE WILDEST HALF HOUR ON RADIO": 1,
-     "COW STRANDED ON LITTLE BRIDGE IN CLOUDBURST": 1
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 15,
+     "COW STRANDED ON LITTLE BRIDGE IN CLOUDBURST": 1,
+     "THE WILDEST HALF HOUR ON RADIO": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 83043,
-     "p25": 95410,
-     "med": 121453,
-     "p75": 181712,
-     "p90": 223855,
-     "mean": 141013
+     "p10": 91837,
+     "p25": 97072,
+     "med": 137635,
+     "p75": 177532,
+     "p90": 209813,
+     "mean": 145683
     },
     "perShow": {
      "clean": 10,
      "wrong": 4,
      "missed": 2,
      "thingsCameTrue": 5,
-     "storiesOnPurpose": 0,
+     "storiesOnPurpose": 1,
      "standByBalls": 0,
      "drainsOnAir": 2
     },
     "showSecs": {
      "n": 24,
-     "p10": 300.2,
-     "p25": 322.9,
-     "med": 339.3,
-     "p75": 361.2,
-     "p90": 372.7,
-     "mean": 339.2
+     "p10": 315.3,
+     "p25": 319.4,
+     "med": 340.4,
+     "p75": 368.1,
+     "p90": 380.7,
+     "mean": 341.9
     },
     "coverMs": {
-     "n": 108,
-     "p10": 583.3,
-     "p25": 603.3,
-     "med": 628.3,
-     "p75": 639.3,
+     "n": 106,
+     "p10": 576.7,
+     "p25": 596.7,
+     "med": 622.7,
+     "p75": 651.7,
      "p90": 668.3,
-     "mean": 610.7
+     "mean": 606.5
     },
     "finaleSecs": {
      "n": 24,
@@ -2641,282 +2607,6 @@
      "p75": 24.6,
      "p90": 24.6,
      "mean": 24.6
-    },
-    "finaleReached": 24,
-    "finaleGoldRunHits": {
-     "n": 24,
-     "p10": 0,
-     "p25": 1,
-     "med": 2,
-     "p75": 3,
-     "p90": 3,
-     "mean": 1.7
-    },
-    "finaleGoldRunSteps": {
-     "n": 24,
-     "p10": 8,
-     "p25": 8,
-     "med": 8,
-     "p75": 8,
-     "p90": 8,
-     "mean": 8
-    },
-    "finaleToys": {
-     "n": 24,
-     "p10": 3,
-     "p25": 4,
-     "med": 4,
-     "p75": 4,
-     "p90": 4,
-     "mean": 3.8
-    },
-    "rehearsalCowAtSecs": {
-     "n": 24,
-     "p10": -1,
-     "p25": -1,
-     "med": 8.9,
-     "p75": 15.4,
-     "p90": 16.8,
-     "mean": 8.2
-    },
-    "rehearsalSecs": {
-     "n": 24,
-     "p10": 18.6,
-     "p25": 18.9,
-     "med": 25.8,
-     "p75": 28.6,
-     "p90": 29,
-     "mean": 24
-    },
-    "closingSharePct": {
-     "n": 24,
-     "p10": 24,
-     "p25": 25,
-     "med": 25,
-     "p75": 25,
-     "p90": 25,
-     "mean": 24.4
-    },
-    "listenersBySource": {
-     "playfield": 6620,
-     "OUTLANE SAVE": 1813,
-     "ON CUE": 40250,
-     "MISSED CUE": -2750,
-     "BACK TO BACK": 6583,
-     "DEAD AIR: BALL DRAINED": -3437,
-     "SPONSOR ORBIT": 1417,
-     "AD-LIB": 10750,
-     "GALLOP LANE": 3563,
-     "JACKPOT": 23604,
-     "QUICK DRAW": 1583,
-     "ROUND TRIP": 938,
-     "CLOSING": 34518,
-     "A-I-R: ON AIR BONUS": 5667,
-     "STAND-BY BALL": -104
-    },
-    "ballSearches": 0,
-    "postKicks": 0,
-    "cueHitSecs": {
-     "n": 234,
-     "p10": 1.5,
-     "p25": 2.6,
-     "med": 5.1,
-     "p75": 9.1,
-     "p90": 13,
-     "mean": 6.3
-    },
-    "missingAudio": 0,
-    "funAudit": {
-     "deadSecs": {
-      "n": 24,
-      "p10": 5,
-      "p25": 5,
-      "med": 6,
-      "p75": 7,
-      "p90": 8,
-      "mean": 6.1
-     },
-     "longest": {
-      "n": 24,
-      "p10": 2,
-      "p25": 2,
-      "med": 2,
-      "p75": 3,
-      "p90": 3,
-      "mean": 2.5
-     },
-     "stretches4plus": {
-      "n": 24,
-      "p10": 0,
-      "p25": 0,
-      "med": 0,
-      "p75": 0,
-      "p90": 0,
-      "mean": 0.1
-     },
-     "byState": {
-      "high": 3.1,
-      "low": 2.7,
-      "plunger": 0,
-      "between": 0,
-      "multi": 0
-     },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
-     "quiet": {
-      "secs": {
-       "n": 24,
-       "p10": 44,
-       "p25": 50,
-       "med": 55,
-       "p75": 61,
-       "p90": 65,
-       "mean": 54.8
-      },
-      "longest": {
-       "n": 24,
-       "p10": 4,
-       "p25": 4,
-       "med": 5,
-       "p75": 5,
-       "p90": 6,
-       "mean": 4.7
-      },
-      "stretches6plus": {
-       "n": 24,
-       "p10": 0,
-       "p25": 0,
-       "med": 0,
-       "p75": 0,
-       "p90": 1,
-       "mean": 0.1
-      },
-      "byState": {
-       "plunger": 3.5,
-       "high": 19.6,
-       "low": 27.9,
-       "multi": 2.6,
-       "between": 0.3
-      },
-      "longOnes": [
-       [
-        121,
-        7,
-        "high"
-       ],
-       [
-        149,
-        6,
-        "high"
-       ],
-       [
-        65,
-        6,
-        "high"
-       ]
-      ]
-     }
-    },
-    "combosPerShow": {
-     "BACK TO BACK": 3.29,
-     "QUICK DRAW": 1.55,
-     "ROUND TRIP": 0.61
-    },
-    "paperCheck": {
-     "checked": 24,
-     "untrue": 0
-    }
-   },
-   "chaos-ep1": {
-    "shows": 24,
-    "ballLifeSecs": {
-     "n": 54,
-     "p10": 17.4,
-     "p25": 31.1,
-     "med": 61,
-     "p75": 108.1,
-     "p90": 180.5,
-     "mean": 81.2
-    },
-    "onAirSecs": {
-     "n": 24,
-     "p10": 278.1,
-     "p25": 290.4,
-     "med": 325,
-     "p75": 348.3,
-     "p90": 361,
-     "mean": 318.3
-    },
-    "naturalSignOff": 1,
-    "tiers": {
-     "wild": 16,
-     "great": 7,
-     "flop": 1
-    },
-    "endings": {
-     "cow-horse-storm (wild)": 16,
-     "cow-horse-storm": 7,
-     "cow-horse-storm (flop)": 1
-    },
-    "headlines": {
-     "THE WILDEST HALF HOUR ON RADIO": 16,
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 7,
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 1
-    },
-    "listeners": {
-     "n": 24,
-     "p10": 97140,
-     "p25": 110607,
-     "med": 133310,
-     "p75": 197387,
-     "p90": 225940,
-     "mean": 151465.8
-    },
-    "perShow": {
-     "clean": 10,
-     "wrong": 4,
-     "missed": 1,
-     "thingsCameTrue": 6,
-     "storiesOnPurpose": 2,
-     "standByBalls": 0,
-     "drainsOnAir": 2
-    },
-    "showSecs": {
-     "n": 24,
-     "p10": 299.1,
-     "p25": 317.8,
-     "med": 351.4,
-     "p75": 374.9,
-     "p90": 380.4,
-     "mean": 342.2
-    },
-    "coverMs": {
-     "n": 120,
-     "p10": 593.3,
-     "p25": 620,
-     "med": 638.3,
-     "p75": 651.7,
-     "p90": 668.3,
-     "mean": 628.6
-    },
-    "finaleSecs": {
-     "n": 24,
-     "p10": 24.5,
-     "p25": 24.5,
-     "med": 24.5,
-     "p75": 24.6,
-     "p90": 24.6,
-     "mean": 24.5
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
@@ -2939,86 +2629,87 @@
     },
     "finaleToys": {
      "n": 24,
-     "p10": 4,
-     "p25": 4,
+     "p10": 3,
+     "p25": 3,
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 4
+     "mean": 3.6
     },
     "rehearsalCowAtSecs": {
      "n": 24,
      "p10": -1,
-     "p25": -1,
-     "med": 8.9,
-     "p75": 15.4,
-     "p90": 16.8,
-     "mean": 8.2
+     "p25": 8.6,
+     "med": 10.7,
+     "p75": 14.5,
+     "p90": 18.8,
+     "mean": 9.9
     },
     "rehearsalSecs": {
      "n": 24,
-     "p10": 18.6,
-     "p25": 18.9,
-     "med": 25.8,
+     "p10": 19,
+     "p25": 19.9,
+     "med": 22.8,
      "p75": 28.6,
-     "p90": 29,
-     "mean": 24
+     "p90": 29.9,
+     "mean": 24.1
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 23.8,
+     "p10": 24.8,
      "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.3
+     "mean": 24.6
     },
     "listenersBySource": {
-     "playfield": 7192,
-     "AD-LIB": 11448,
-     "ON CUE": 43325,
-     "QUICK DRAW": 1542,
-     "SPONSOR ORBIT": 1167,
-     "GALLOP LANE": 3625,
-     "JACKPOT": 27146,
-     "OUTLANE SAVE": 1812,
-     "A-I-R: ON AIR BONUS": 5833,
-     "BACK TO BACK": 6667,
-     "DEAD AIR: BALL DRAINED": -3375,
-     "CLOSING": 37021,
-     "MISSED CUE": -2437,
-     "ROUND TRIP": 500
+     "playfield": 9105,
+     "OUTLANE SAVE": 1875,
+     "ON CUE": 37238,
+     "MISSED CUE": -3062,
+     "FOOTSTEPS": 3406,
+     "DEAD AIR: BALL DRAINED": -3250,
+     "SPONSOR ORBIT": 1437,
+     "ROUND TRIP": 938,
+     "AD-LIB": 9406,
+     "BACK TO BACK": 5583,
+     "JACKPOT": 27667,
+     "QUICK DRAW": 1833,
+     "A-I-R: ON AIR BONUS": 4958,
+     "CLOSING": 35674,
+     "GALLOP LANE": 2875
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 240,
-     "p10": 0.9,
-     "p25": 2.8,
-     "med": 5.9,
-     "p75": 10.1,
-     "p90": 14.2,
-     "mean": 6.7
+     "n": 230,
+     "p10": 1.4,
+     "p25": 2.6,
+     "med": 5,
+     "p75": 8.7,
+     "p90": 12.6,
+     "mean": 6
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 4,
-      "p25": 5,
-      "med": 6,
-      "p75": 8,
+      "p10": 3,
+      "p25": 4,
+      "med": 5,
+      "p75": 7,
       "p90": 8,
-      "mean": 6.3
+      "mean": 5.2
      },
      "longest": {
       "n": 24,
-      "p10": 2,
+      "p10": 1,
       "p25": 2,
       "med": 2,
       "p75": 3,
       "p90": 3,
-      "mean": 2.5
+      "mean": 2.1
      },
      "stretches4plus": {
       "n": 24,
@@ -3027,44 +2718,34 @@
       "med": 0,
       "p75": 0,
       "p90": 0,
-      "mean": 0.1
+      "mean": 0
      },
      "byState": {
-      "high": 3.2,
-      "low": 2.8,
+      "low": 3.3,
+      "high": 1,
       "plunger": 0,
-      "multi": 0
+      "multi": 0,
+      "between": 0
      },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 43,
-       "p25": 52,
-       "med": 56,
-       "p75": 62,
-       "p90": 64,
-       "mean": 55.4
+       "p10": 40,
+       "p25": 45,
+       "med": 49,
+       "p75": 54,
+       "p90": 58,
+       "mean": 48.7
       },
       "longest": {
        "n": 24,
        "p10": 4,
-       "p25": 5,
+       "p25": 4,
        "med": 5,
        "p75": 5,
        "p90": 6,
-       "mean": 5
+       "mean": 4.8
       },
       "stretches6plus": {
        "n": 24,
@@ -3076,35 +2757,334 @@
        "mean": 0.2
       },
       "byState": {
-       "plunger": 3.7,
-       "high": 17.9,
-       "low": 28.6,
-       "multi": 4.5,
-       "between": 0.2
+       "plunger": 1.6,
+       "low": 27.9,
+       "high": 16.8,
+       "multi": 1.7,
+       "between": 0.1
       },
       "longOnes": [
        [
-        72,
-        7,
-        "multi"
-       ],
-       [
-        69,
-        7,
-        "low"
-       ],
-       [
-        161,
-        6,
-        "low"
-       ],
-       [
-        137,
-        6,
+        89,
+        8,
         "high"
        ],
        [
-        31,
+        146,
+        7,
+        "high"
+       ],
+       [
+        175,
+        6,
+        "low"
+       ],
+       [
+        125,
+        6,
+        "multi"
+       ]
+      ]
+     }
+    },
+    "combosPerShow": {
+     "ROUND TRIP": 0.6,
+     "BACK TO BACK": 2.79,
+     "QUICK DRAW": 1.78
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 6,
+     "p25": 7,
+     "med": 8,
+     "p75": 10,
+     "p90": 12,
+     "mean": 8.8
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 2,
+     "p25": 3,
+     "med": 3,
+     "p75": 4,
+     "p90": 4,
+     "mean": 3.1
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 61,
+     "p25": 90,
+     "med": 110,
+     "p75": 138,
+     "p90": 151,
+     "mean": 108.6
+    },
+    "paperCheck": {
+     "checked": 24,
+     "untrue": 0
+    }
+   },
+   "chaos-ep1": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 49,
+     "p10": 21.2,
+     "p25": 32.3,
+     "med": 58.7,
+     "p75": 123.6,
+     "p90": 179.6,
+     "mean": 81.7
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 294.7,
+     "p25": 304.1,
+     "med": 318.3,
+     "p75": 343.8,
+     "p90": 355.1,
+     "mean": 322.6
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "wild": 17,
+     "flop": 1,
+     "great": 6
+    },
+    "endings": {
+     "cow-horse-storm (wild)": 17,
+     "cow-horse-storm (flop)": 1,
+     "cow-horse-storm": 6
+    },
+    "headlines": {
+     "THE WILDEST HALF HOUR ON RADIO": 17,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 1,
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 6
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 102280,
+     "p25": 131115,
+     "med": 161215,
+     "p75": 205130,
+     "p90": 284437,
+     "mean": 176171.8
+    },
+    "perShow": {
+     "clean": 9,
+     "wrong": 5,
+     "missed": 2,
+     "thingsCameTrue": 6,
+     "storiesOnPurpose": 2,
+     "standByBalls": 0,
+     "drainsOnAir": 2
+    },
+    "showSecs": {
+     "n": 24,
+     "p10": 321.4,
+     "p25": 328.9,
+     "med": 347.4,
+     "p75": 365.5,
+     "p90": 376.2,
+     "mean": 346.7
+    },
+    "coverMs": {
+     "n": 126,
+     "p10": 593.3,
+     "p25": 620,
+     "med": 631.3,
+     "p75": 651.7,
+     "p90": 668.3,
+     "mean": 631
+    },
+    "finaleSecs": {
+     "n": 24,
+     "p10": 24.5,
+     "p25": 24.5,
+     "med": 24.6,
+     "p75": 24.6,
+     "p90": 24.6,
+     "mean": 24.6
+    },
+    "finaleReached": 24,
+    "finaleGoldRunHits": {
+     "n": 24,
+     "p10": 0,
+     "p25": 1,
+     "med": 2,
+     "p75": 2,
+     "p90": 3,
+     "mean": 1.8
+    },
+    "finaleGoldRunSteps": {
+     "n": 24,
+     "p10": 8,
+     "p25": 8,
+     "med": 8,
+     "p75": 8,
+     "p90": 8,
+     "mean": 8
+    },
+    "finaleToys": {
+     "n": 24,
+     "p10": 4,
+     "p25": 4,
+     "med": 4,
+     "p75": 4,
+     "p90": 4,
+     "mean": 4
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": -1,
+     "p25": 8.6,
+     "med": 10.7,
+     "p75": 14.5,
+     "p90": 18.8,
+     "mean": 9.9
+    },
+    "rehearsalSecs": {
+     "n": 24,
+     "p10": 19,
+     "p25": 19.9,
+     "med": 22.8,
+     "p75": 28.6,
+     "p90": 29.9,
+     "mean": 24.1
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 17.9,
+     "p25": 24.1,
+     "med": 25,
+     "p75": 25,
+     "p90": 25,
+     "mean": 23.1
+    },
+    "listenersBySource": {
+     "playfield": 10806,
+     "OUTLANE SAVE": 1833,
+     "AD-LIB": 11521,
+     "DEAD AIR: BALL DRAINED": -3062,
+     "ON CUE": 40800,
+     "JACKPOT": 41938,
+     "A-I-R: ON AIR BONUS": 6833,
+     "FOOTSTEPS": 3875,
+     "GALLOP LANE": 4021,
+     "SPONSOR ORBIT": 1146,
+     "MISSED CUE": -2687,
+     "QUICK DRAW": 1708,
+     "BACK TO BACK": 6667,
+     "CLOSING": 40211,
+     "ROUND TRIP": 563
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
+    "cueHitSecs": {
+     "n": 234,
+     "p10": 1.1,
+     "p25": 2.6,
+     "med": 6,
+     "p75": 9.5,
+     "p90": 14.6,
+     "mean": 6.8
+    },
+    "missingAudio": 0,
+    "funAudit": {
+     "deadSecs": {
+      "n": 24,
+      "p10": 3,
+      "p25": 4,
+      "med": 5,
+      "p75": 6,
+      "p90": 8,
+      "mean": 5.1
+     },
+     "longest": {
+      "n": 24,
+      "p10": 1,
+      "p25": 2,
+      "med": 2,
+      "p75": 3,
+      "p90": 3,
+      "mean": 2.1
+     },
+     "stretches4plus": {
+      "n": 24,
+      "p10": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
+     },
+     "byState": {
+      "low": 3.5,
+      "high": 1,
+      "plunger": 0
+     },
+     "longOnes": [],
+     "quiet": {
+      "secs": {
+       "n": 24,
+       "p10": 44,
+       "p25": 50,
+       "med": 53,
+       "p75": 58,
+       "p90": 60,
+       "mean": 52.2
+      },
+      "longest": {
+       "n": 24,
+       "p10": 4,
+       "p25": 4,
+       "med": 5,
+       "p75": 5,
+       "p90": 7,
+       "mean": 4.8
+      },
+      "stretches6plus": {
+       "n": 24,
+       "p10": 0,
+       "p25": 0,
+       "med": 0,
+       "p75": 0,
+       "p90": 1,
+       "mean": 0.2
+      },
+      "byState": {
+       "plunger": 1.5,
+       "low": 32.7,
+       "high": 15.1,
+       "between": 0.2,
+       "multi": 2
+      },
+      "longOnes": [
+       [
+        149,
+        8,
+        "high"
+       ],
+       [
+        168,
+        8,
+        "high"
+       ],
+       [
+        159,
+        7,
+        "high"
+       ],
+       [
+        87,
         6,
         "high"
        ]
@@ -3112,9 +3092,45 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.5,
-     "BACK TO BACK": 3.34,
-     "ROUND TRIP": 0.53
+     "QUICK DRAW": 1.67,
+     "BACK TO BACK": 3.33,
+     "ROUND TRIP": 0.45
+    },
+    "outlaneSavesPerShow": {
+     "n": 24,
+     "p10": 6,
+     "p25": 7,
+     "med": 8,
+     "p75": 10,
+     "p90": 11,
+     "mean": 8.4
+    },
+    "footstepsAwardsPerShow": {
+     "n": 24,
+     "p10": 3,
+     "p25": 3,
+     "med": 3,
+     "p75": 4,
+     "p90": 5,
+     "mean": 3.5
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 24,
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 2,
+     "p90": 2,
+     "mean": 1
+    },
+    "windMachineTurnsPerShow": {
+     "n": 24,
+     "p10": 87,
+     "p25": 104,
+     "med": 124,
+     "p75": 135,
+     "p90": 141,
+     "mean": 118.3
     },
     "paperCheck": {
      "checked": 24,
@@ -3126,273 +3142,255 @@
    "aim-ep2 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 32,
-     "p10": 28.2,
-     "p25": 35.4,
-     "med": 56.7,
-     "p75": 83.8,
-     "p90": 126.8,
-     "mean": 65
+     "n": 25,
+     "p10": 36.5,
+     "p25": 47.6,
+     "med": 85,
+     "p75": 125.9,
+     "p90": 195.8,
+     "mean": 97.2
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 404.2,
-     "p25": 412,
-     "med": 419.2,
-     "p75": 432.8,
-     "p90": 442.4,
-     "mean": 420.7
+     "p10": 378.6,
+     "p25": 397.6,
+     "med": 422.4,
+     "p75": 431.2,
+     "p90": 444.4,
+     "mean": 413.6
     },
     "naturalSignOff": 1,
     "tiers": {
-     "flop": 2,
-     "great": 6
+     "great": 7,
+     "flop": 1
     },
     "endings": {
-     "cow-horse-storm (flop)": 1,
-     "cow-horse-storm": 6,
-     "cow-horse (flop)": 1
+     "cow-horse-storm": 4,
+     "cow-horse": 3,
+     "cow-horse-storm (flop)": 1
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1,
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 6,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 4,
+     "COW AND HORSE STEAL RANGER BROADCAST": 3,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1
     },
     "listeners": {
      "n": 8,
-     "p10": 147658,
-     "p25": 173077,
-     "med": 200310,
-     "p75": 265905,
-     "p90": 388885,
-     "mean": 218863.3
+     "p10": 202507,
+     "p25": 250253,
+     "med": 261105,
+     "p75": 295155,
+     "p90": 348125,
+     "mean": 265709.9
     },
     "perShow": {
-     "clean": 14,
-     "wrong": 5,
+     "clean": 16,
+     "wrong": 3,
      "missed": 1,
      "thingsCameTrue": 6,
-     "storiesOnPurpose": 1,
+     "storiesOnPurpose": 0,
      "standByBalls": 0,
-     "drainsOnAir": 4
+     "drainsOnAir": 3
     },
     "showSecs": {
      "n": 8,
-     "p10": 423.7,
-     "p25": 438.4,
-     "med": 445.9,
-     "p75": 452.2,
-     "p90": 462,
-     "mean": 443.5
+     "p10": 406.6,
+     "p25": 422.2,
+     "med": 442.3,
+     "p75": 452,
+     "p90": 467.3,
+     "mean": 437
     },
     "coverMs": {
-     "n": 42,
+     "n": 30,
      "p10": 605.7,
-     "p25": 622.3,
-     "med": 639.3,
+     "p25": 615.7,
+     "med": 639,
      "p75": 656,
-     "p90": 682,
-     "mean": 642.1
+     "p90": 685,
+     "mean": 638
     },
     "finaleSecs": {
      "n": 8,
      "p10": 24.5,
-     "p25": 28.3,
+     "p25": 24.5,
      "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 27.8
+     "mean": 26.9
     },
     "finaleReached": 8,
     "finaleGoldRunHits": {
      "n": 8,
      "p10": 0,
      "p25": 2,
-     "med": 2,
+     "med": 3,
      "p75": 3,
-     "p90": 6,
-     "mean": 2.4
+     "p90": 4,
+     "mean": 2.1
     },
     "finaleGoldRunSteps": {
      "n": 8,
      "p10": 8,
-     "p25": 10,
+     "p25": 8,
      "med": 10,
      "p75": 10,
      "p90": 10,
-     "mean": 9.8
+     "mean": 9.3
     },
     "finaleToys": {
      "n": 8,
      "p10": 3,
-     "p25": 4,
+     "p25": 3,
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.9
+     "mean": 3.6
     },
     "rehearsalCowAtSecs": {
      "n": 8,
      "p10": -1,
-     "p25": 8.3,
-     "med": 8.7,
-     "p75": 9.3,
-     "p90": 15.8,
-     "mean": 7.2
+     "p25": -1,
+     "med": 9.1,
+     "p75": 9.9,
+     "p90": 12.1,
+     "mean": 5.7
     },
     "rehearsalSecs": {
      "n": 8,
-     "p10": 19.2,
-     "p25": 19.5,
-     "med": 20.1,
+     "p10": 18.9,
+     "p25": 20,
+     "med": 22.9,
      "p75": 28,
      "p90": 29.3,
-     "mean": 22.7
+     "mean": 23.5
     },
     "closingSharePct": {
      "n": 8,
-     "p10": 25,
+     "p10": 20.5,
      "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 25
+     "mean": 24
     },
     "listenersBySource": {
-     "playfield": 9324,
-     "AD-LIB": 11031,
-     "OUTLANE SAVE": 2531,
-     "ON CUE": 73834,
-     "BACK TO BACK": 9250,
-     "DEAD AIR: BALL DRAINED": -6000,
-     "MISSED CUE": -1500,
-     "QUICK DRAW": 2875,
-     "JACKPOT": 38188,
-     "SPONSOR ORBIT": 1625,
-     "A-I-R: ON AIR BONUS": 8125,
-     "GALLOP LANE": 3938,
-     "ROUND TRIP": 938,
-     "CLOSING": 54706
+     "playfield": 11691,
+     "OUTLANE SAVE": 2250,
+     "ON CUE": 86241,
+     "BACK TO BACK": 10500,
+     "AD-LIB": 10000,
+     "DEAD AIR: BALL DRAINED": -4500,
+     "FOOTSTEPS": 4500,
+     "QUICK DRAW": 2125,
+     "SPONSOR ORBIT": 1063,
+     "JACKPOT": 59875,
+     "A-I-R: ON AIR BONUS": 7250,
+     "MISSED CUE": -1125,
+     "CLOSING": 63528,
+     "ROUND TRIP": 750,
+     "STAND-BY BALL": -312,
+     "GALLOP LANE": 1875
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 112,
-     "p10": 1.2,
-     "p25": 2.1,
-     "med": 4.9,
-     "p75": 9.7,
-     "p90": 16.1,
-     "mean": 6.4
+     "n": 122,
+     "p10": 1.4,
+     "p25": 2.5,
+     "med": 5.1,
+     "p75": 9.9,
+     "p90": 13.9,
+     "mean": 6.6
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 8,
-      "p10": 2,
-      "p25": 4,
-      "med": 6,
+      "p10": 3,
+      "p25": 5,
+      "med": 5,
       "p75": 7,
-      "p90": 8,
+      "p90": 7,
       "mean": 5.3
      },
      "longest": {
       "n": 8,
       "p10": 2,
       "p25": 2,
-      "med": 3,
-      "p75": 4,
-      "p90": 4,
-      "mean": 2.9
+      "med": 2,
+      "p75": 3,
+      "p90": 3,
+      "mean": 2.3
      },
      "stretches4plus": {
       "n": 8,
       "p10": 0,
       "p25": 0,
       "med": 0,
-      "p75": 1,
-      "p90": 1,
-      "mean": 0.3
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
      },
      "byState": {
-      "high": 2.6,
-      "low": 2.6
+      "high": 2.3,
+      "plunger": 0.1,
+      "low": 2.9
      },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 8,
        "p10": 49,
-       "p25": 60,
-       "med": 65,
-       "p75": 71,
-       "p90": 78,
-       "mean": 63.6
+       "p25": 52,
+       "med": 57,
+       "p75": 63,
+       "p90": 70,
+       "mean": 57.3
       },
       "longest": {
        "n": 8,
        "p10": 4,
        "p25": 5,
-       "med": 6,
-       "p75": 6,
+       "med": 5,
+       "p75": 7,
        "p90": 8,
-       "mean": 5.6
+       "mean": 5.5
       },
       "stretches6plus": {
        "n": 8,
        "p10": 0,
        "p25": 0,
-       "med": 1,
+       "med": 0,
        "p75": 1,
-       "p90": 3,
-       "mean": 0.8
+       "p90": 2,
+       "mean": 0.5
       },
       "byState": {
-       "plunger": 3.8,
-       "high": 24.4,
-       "low": 30.2,
-       "multi": 4.7,
-       "between": 0.6
+       "plunger": 1.9,
+       "low": 35.2,
+       "high": 18.4,
+       "multi": 1.3,
+       "between": 0.4
       },
       "longOnes": [
        [
-        81,
+        161,
         8,
+        "low"
+       ],
+       [
+        131,
+        7,
         "high"
        ],
        [
-        164,
-        6,
+        144,
+        7,
         "high"
        ],
        [
-        137,
-        6,
-        "high"
-       ],
-       [
-        64,
-        6,
-        "high"
-       ],
-       [
-        45,
-        6,
-        "high"
-       ],
-       [
-        173,
+        153,
         6,
         "high"
        ]
@@ -3400,9 +3398,45 @@
      }
     },
     "combosPerShow": {
-     "BACK TO BACK": 4.63,
-     "QUICK DRAW": 2.88,
-     "ROUND TRIP": 0.89
+     "BACK TO BACK": 5.25,
+     "QUICK DRAW": 2.14,
+     "ROUND TRIP": 0.52
+    },
+    "outlaneSavesPerShow": {
+     "n": 8,
+     "p10": 7,
+     "p25": 9,
+     "med": 11,
+     "p75": 15,
+     "p90": 16,
+     "mean": 10.9
+    },
+    "footstepsAwardsPerShow": {
+     "n": 8,
+     "p10": 3,
+     "p25": 3,
+     "med": 4,
+     "p75": 5,
+     "p90": 5,
+     "mean": 3.9
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 8,
+     "p10": 0,
+     "p25": 0,
+     "med": 1,
+     "p75": 1,
+     "p90": 3,
+     "mean": 0.8
+    },
+    "windMachineTurnsPerShow": {
+     "n": 8,
+     "p10": 76,
+     "p25": 110,
+     "med": 135,
+     "p75": 138,
+     "p90": 144,
+     "mean": 121.1
     },
     "paperCheck": {
      "checked": 8,
@@ -3412,74 +3446,74 @@
    "aim-ep1 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 24,
-     "p10": 32.2,
-     "p25": 47.5,
-     "med": 83.7,
-     "p75": 117.6,
-     "p90": 149.5,
-     "mean": 93.6
+     "n": 30,
+     "p10": 28.8,
+     "p25": 42.4,
+     "med": 63.7,
+     "p75": 98,
+     "p90": 183.2,
+     "mean": 76.7
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 475.5,
-     "p25": 502.5,
-     "med": 510,
-     "p75": 573.5,
-     "p90": 594,
-     "mean": 523
+     "p10": 491.2,
+     "p25": 502,
+     "med": 530.1,
+     "p75": 575.5,
+     "p90": 612.2,
+     "mean": 534.1
     },
     "naturalSignOff": 1,
     "tiers": {
      "wild": 1,
-     "great": 6,
-     "flop": 1
+     "great": 5,
+     "flop": 2
     },
     "endings": {
      "cow-horse-storm (wild)": 1,
-     "cow-horse-storm": 6,
-     "cow-horse-storm (flop)": 1
+     "cow-horse-storm": 5,
+     "cow-horse-storm (flop)": 2
     },
     "headlines": {
      "THE WILDEST HALF HOUR ON RADIO": 1,
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 6,
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 1
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 5,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 2
     },
     "listeners": {
      "n": 8,
-     "p10": 176095,
-     "p25": 224595,
-     "med": 315217,
-     "p75": 348060,
-     "p90": 663365,
-     "mean": 321624.5
+     "p10": 206207,
+     "p25": 279753,
+     "med": 344313,
+     "p75": 484475,
+     "p90": 678435,
+     "mean": 374564.8
     },
     "perShow": {
      "clean": 22,
-     "wrong": 7,
-     "missed": 3,
-     "thingsCameTrue": 7,
+     "wrong": 6,
+     "missed": 4,
+     "thingsCameTrue": 8,
      "storiesOnPurpose": 1,
      "standByBalls": 0,
-     "drainsOnAir": 3
+     "drainsOnAir": 4
     },
     "showSecs": {
      "n": 8,
-     "p10": 500.4,
-     "p25": 532.4,
-     "med": 536.2,
-     "p75": 592.6,
-     "p90": 612.7,
-     "mean": 546.3
+     "p10": 519.8,
+     "p25": 531.9,
+     "med": 552.1,
+     "p75": 594.7,
+     "p90": 632.1,
+     "mean": 557.3
     },
     "coverMs": {
-     "n": 59,
-     "p10": 593.3,
-     "p25": 603.3,
-     "med": 623,
-     "p75": 639.3,
+     "n": 50,
+     "p10": 600,
+     "p25": 610,
+     "med": 631.3,
+     "p75": 647,
      "p90": 668.3,
-     "mean": 620.9
+     "mean": 630.1
     },
     "finaleSecs": {
      "n": 8,
@@ -3494,11 +3528,11 @@
     "finaleGoldRunHits": {
      "n": 8,
      "p10": 1,
-     "p25": 1,
-     "med": 2,
+     "p25": 2,
+     "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 1.9
+     "mean": 2.3
     },
     "finaleGoldRunSteps": {
      "n": 8,
@@ -3521,123 +3555,111 @@
     "rehearsalCowAtSecs": {
      "n": 8,
      "p10": -1,
-     "p25": 8.6,
-     "med": 8.8,
-     "p75": 15.8,
-     "p90": 16.8,
-     "mean": 8.3
+     "p25": -1,
+     "med": 9.1,
+     "p75": 9.9,
+     "p90": 12.1,
+     "mean": 5.7
     },
     "rehearsalSecs": {
      "n": 8,
-     "p10": 18.5,
-     "p25": 18.7,
-     "med": 25.8,
+     "p10": 18,
+     "p25": 19.2,
+     "med": 22,
      "p75": 28.6,
-     "p90": 29.8,
-     "mean": 23.2
+     "p90": 29.9,
+     "mean": 23.1
     },
     "closingSharePct": {
      "n": 8,
-     "p10": 5.7,
-     "p25": 21.5,
-     "med": 22.9,
+     "p10": 22.7,
+     "p25": 25,
+     "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 20.4
+     "mean": 24.7
     },
     "listenersBySource": {
-     "playfield": 12424,
-     "OUTLANE SAVE": 3094,
-     "ON CUE": 92250,
-     "JACKPOT": 88313,
-     "AD-LIB": 18906,
-     "DEAD AIR: BALL DRAINED": -4500,
-     "MISSED CUE": -4500,
-     "QUICK DRAW": 2250,
-     "BACK TO BACK": 17250,
-     "GALLOP LANE": 8438,
-     "A-I-R: ON AIR BONUS": 9750,
-     "SPONSOR ORBIT": 1313,
-     "CLOSING": 66200,
-     "ROUND TRIP": 750,
-     "STAND-BY BALL": -312
+     "playfield": 17563,
+     "OUTLANE SAVE": 3156,
+     "ON CUE": 97538,
+     "JACKPOT": 101250,
+     "AD-LIB": 17406,
+     "FOOTSTEPS": 6656,
+     "DEAD AIR: BALL DRAINED": -5625,
+     "MISSED CUE": -5812,
+     "QUICK DRAW": 1750,
+     "BACK TO BACK": 19750,
+     "GALLOP LANE": 6000,
+     "A-I-R: ON AIR BONUS": 10250,
+     "SPONSOR ORBIT": 2125,
+     "CLOSING": 91621,
+     "ROUND TRIP": 938
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 168,
-     "p10": 1.2,
-     "p25": 2.8,
-     "med": 6.3,
-     "p75": 11.1,
-     "p90": 15.8,
-     "mean": 7.3
+     "n": 170,
+     "p10": 1.7,
+     "p25": 3.2,
+     "med": 5.9,
+     "p75": 9.7,
+     "p90": 15.6,
+     "mean": 7
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 8,
-      "p10": 4,
-      "p25": 5,
-      "med": 7,
-      "p75": 9,
-      "p90": 9,
-      "mean": 6.5
+      "p10": 3,
+      "p25": 4,
+      "med": 5,
+      "p75": 5,
+      "p90": 6,
+      "mean": 4.4
      },
      "longest": {
       "n": 8,
-      "p10": 2,
-      "p25": 2,
-      "med": 3,
-      "p75": 4,
-      "p90": 4,
-      "mean": 2.9
+      "p10": 1,
+      "p25": 1,
+      "med": 2,
+      "p75": 2,
+      "p90": 2,
+      "mean": 1.6
      },
      "stretches4plus": {
       "n": 8,
       "p10": 0,
       "p25": 0,
       "med": 0,
-      "p75": 1,
-      "p90": 1,
-      "mean": 0.3
+      "p75": 0,
+      "p90": 0,
+      "mean": 0
      },
      "byState": {
-      "high": 3.1,
       "low": 3.2,
-      "plunger": 0.1,
-      "multi": 0.1
+      "high": 1.1,
+      "plunger": 0.1
      },
-     "longOnes": [
-      [
-       21,
-       4,
-       "high"
-      ],
-      [
-       22,
-       4,
-       "high"
-      ]
-     ],
+     "longOnes": [],
      "quiet": {
       "secs": {
        "n": 8,
-       "p10": 43,
-       "p25": 51,
-       "med": 52,
-       "p75": 57,
-       "p90": 57,
-       "mean": 51.9
+       "p10": 32,
+       "p25": 39,
+       "med": 44,
+       "p75": 50,
+       "p90": 53,
+       "mean": 42.5
       },
       "longest": {
        "n": 8,
        "p10": 4,
-       "p25": 5,
-       "med": 5,
+       "p25": 4,
+       "med": 4,
        "p75": 5,
-       "p90": 6,
-       "mean": 5
+       "p90": 5,
+       "mean": 4.4
       },
       "stretches6plus": {
        "n": 8,
@@ -3645,29 +3667,59 @@
        "p25": 0,
        "med": 0,
        "p75": 0,
-       "p90": 1,
-       "mean": 0.1
+       "p90": 0,
+       "mean": 0
       },
       "byState": {
-       "plunger": 3.4,
-       "high": 19.4,
-       "low": 25.9,
-       "multi": 3.1,
-       "between": 0.3
+       "plunger": 1.6,
+       "low": 24.8,
+       "high": 13.9,
+       "multi": 1.8,
+       "between": 0.2
       },
-      "longOnes": [
-       [
-        142,
-        6,
-        "high"
-       ]
-      ]
+      "longOnes": []
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 2.25,
-     "BACK TO BACK": 8.63,
-     "ROUND TRIP": 0.52
+     "QUICK DRAW": 1.75,
+     "BACK TO BACK": 9.88,
+     "ROUND TRIP": 0.75
+    },
+    "outlaneSavesPerShow": {
+     "n": 8,
+     "p10": 12,
+     "p25": 13,
+     "med": 13,
+     "p75": 15,
+     "p90": 17,
+     "mean": 13.8
+    },
+    "footstepsAwardsPerShow": {
+     "n": 8,
+     "p10": 5,
+     "p25": 5,
+     "med": 6,
+     "p75": 7,
+     "p90": 7,
+     "mean": 5.8
+    },
+    "footstepSaveRelightsPerShow": {
+     "n": 8,
+     "p10": 0,
+     "p25": 1,
+     "med": 2,
+     "p75": 3,
+     "p90": 4,
+     "mean": 1.9
+    },
+    "windMachineTurnsPerShow": {
+     "n": 8,
+     "p10": 158,
+     "p25": 165,
+     "med": 190,
+     "p75": 207,
+     "p90": 240,
+     "mean": 186.3
     },
     "paperCheck": {
      "checked": 8,
@@ -3679,8 +3731,8 @@
  "voice": {
   "note": "cover: audio-clock seconds from a wrong-target hit to the first audible sample (|x| > 0.02) of the cast cover line, over every wrong hit with a cover in the director-cut bot shows (the onsets are decoded in Chromium by tools/voice-proof.mjs). highlight: seconds between the lit caption word and the same word in ElevenLabs Scribe word times of the same file, |error|, on lines where both agree on every word; even = words spread evenly over the clip",
   "cover": {
-   "n": 1233,
-   "med": 0.631,
+   "n": 1253,
+   "med": 0.632,
    "p95": 0.682,
    "max": 0.685,
    "shows": 240
@@ -3752,37 +3804,37 @@
   "rttMs": 40,
   "runs": [
    {
-    "readyMs": 4703,
+    "readyMs": 4958,
     "navLoadEventMs": 559,
-    "domContentLoadedMs": 460,
-    "firstFrameMs": 4674,
-    "kBBeforeReady": 378,
+    "domContentLoadedMs": 458,
+    "firstFrameMs": 4952,
+    "kBBeforeReady": 764,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 174,
+    "spaceToFirstLineMs": 56,
     "afterShowSecs": 45,
-    "gt": 42.5,
-    "step": "KP1",
+    "gt": 42.4,
+    "step": "K002",
     "late": [],
-    "played": 6,
+    "played": 13,
     "loadedKB": 6031,
-    "kBTotal": 6438,
+    "kBTotal": 6439,
     "errors": []
    },
    {
-    "readyMs": 2183,
-    "navLoadEventMs": 521,
-    "domContentLoadedMs": 417,
-    "firstFrameMs": 2177,
-    "kBBeforeReady": 543,
+    "readyMs": 1854,
+    "navLoadEventMs": 537,
+    "domContentLoadedMs": 436,
+    "firstFrameMs": 1852,
+    "kBBeforeReady": 379,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 53,
+    "spaceToFirstLineMs": 133,
     "afterShowSecs": 45,
-    "gt": 43.3,
-    "step": "K010",
+    "gt": 43.2,
+    "step": "KP1",
     "late": [],
-    "played": 16,
+    "played": 7,
     "loadedKB": 6031,
-    "kBTotal": 6438,
+    "kBTotal": 6439,
     "errors": []
    }
   ]

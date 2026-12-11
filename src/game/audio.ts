@@ -148,6 +148,10 @@ export class AudioEngine {
   // the drain: the ball drops into the trough (a deep thud and a rattle), then the falling tone
   drain() { this.thump(72, 30, 0.38, 1.0); this.nz(0.22, 320, 0.7, 0.45, 'lowpass'); this.tone(330, 110, 0.6, 0.4, 'triangle', 'table', 0.06); this.tone(220, 70, 0.8, 0.32, 'sine', 'table', 0.18); }
   lane() { this.chime(1568, 0.18); }
+  /** FOOTSTEPS: one footstep on the foley gravel tray (a soft heel thump and a short crunch, all code-made) */
+  step() { this.thump(110, 60, 0.06, 0.35); this.nz(0.07, 2400, 0.9, 0.3); this.nz(0.05, 900, 0.8, 0.22, 'bandpass', 'table'); }
+  /** WIND MACHINE: one turn of the spinner's crank, a small wooden tick */
+  tick() { this.click(0.12, 3000, 0.004); }
   rollover() { this.nz(0.03, 3500, 2, 0.25); this.chime(1318, 0.15); }
   /** a cue goes live: the studio's two-note cue light, over the table and under the voices */
   cueCall() { this.chime(988, 0.34); this.chime(1318, 0.34, 0.13); }

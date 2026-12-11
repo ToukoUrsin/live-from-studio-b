@@ -59,6 +59,10 @@ export const SKILL_BANDS: Record<string, [number, number]> = { A: [0.28, 0.42], 
 export const DRAIN_HOLD = 1.0, LANE_IDLE = 2.5;
 /** the show's first ball waits this long untouched in the plunger lane before it launches itself (round 10: was a 2.4 s auto launch, which took the skill shot away) */
 export const FIRST_IDLE = 8;
+/** FOOTSTEPS: rollover passes (both sides together) that pay the FOOTSTEPS award and relight an unlit outlane SAVE (tuned with tools/show-sim.mjs, look-notes round 10b) */
+export const STEP_GOAL = 16;
+/** the renderer's FOOTSTEPS rollovers and WIND MACHINE spinner (view().foley; positions are in the table: table.rollovers, table.spinner) */
+export interface FoleyView { steps: { n: number; goal: number }; rollovers: { id: string; x: number; y: number; lit: number }[]; spinner: { x: number; y: number; w: number; angle: number; speed: number } }
 export const QUICK_SECS = 3, B2B_SECS = 15, LOOP_SECS = 3;
 export interface UIHooks {
   line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director'): void;
@@ -368,6 +372,42 @@ export class Game {
     this.ev('SKILL SHOT', (this.live ? '+2,500. ' : '') + 'The ' + L + ' lane is lit and both outlane SAVES are on', 'good');
     this.airCheck();
   }
+  // ---------------- FOOTSTEPS and the WIND MACHINE (round 10b) ----------------
+  kickSaves = 0; steps = 0; stepGoal = STEP_GOAL; stepAwards = 0; stepRelights = 0; private stepT = { L: -9, R: -9 };
+  spinAngle = 0; spinSpeed = 0; spins = 0; private spinRev = 0; private spinWindT = -9; private boltT = -99;
+  /** a pass over a FOOTSTEPS rollover: a footstep on the gravel tray, +25; every stepGoal steps FOOTSTEPS pays and relights an unlit outlane SAVE */
+  private footstep(side: 'L' | 'R', _ball: number) {
+    if (this.gt - this.stepT[side] < 0.25) return;   // one step per pass (a ball rocking on the line is one step)
+    this.stepT[side] = this.gt; this.flash.set('roll:' + side, 1.2); this.audio.step(); this.addListeners(25, '');
+    if (++this.steps < this.stepGoal) return;
+    this.steps = 0; this.stepAwards++;
+    const other = side === 'L' ? 'R' : 'L'; const k = !this.kick[side] ? side : !this.kick[other] ? other : '';
+    if (k) { this.kick[k] = true; this.stepRelights++; this.flash.set('kick:' + k, 1.5); }
+    this.addListeners(k ? 750 : 1500, 'FOOTSTEPS'); this.lastCombo = { name: 'FOOTSTEPS', pts: this.live ? (k ? 750 : 1500) : 0, t: this.gt };
+    this.bn('FOOTSTEPS' + (k ? ' \u00b7 SAVE LIT' : ' +1,500'), 'good'); this.audio.chime(784, 0.25); this.audio.chime(1046, 0.25, 0.1);
+    this.ev('FOOTSTEPS', (k ? 'The ' + (k === 'L' ? 'left' : 'right') + ' outlane SAVE is lit again. ' : 'Both SAVES were lit: +1,500. ') + this.stepGoal + ' more steps for the next', 'good');
+  }
+  /** the WIND MACHINE: a ball through the orbit cranks the spinner; every turn pays 10 (20 with the storm on the air) */
+  private spinKick(ballId: number) {
+    const b = this.sim.balls.find(q => q.id === ballId); const v = b ? Math.hypot(b.vx, b.vy) : 1;
+    const w = Math.min(25, 8 * v); if (w < 1) return;
+    this.spinSpeed = Math.max(this.spinSpeed, w); this.flash.set('spin', 1);
+    if (this.gt - this.spinWindT > 1.5) { this.spinWindT = this.gt; void this.audio.play('audio/sfx/wind.mp3', 'table', { gain: Math.min(0.45, 0.12 + w / 60), deadline: 0.3, segs: [[0.3, Math.min(2.2, 0.6 + w / 12)]] }); }
+    // with the storm on the air a hard crank brings the lightning (never more than one flash in 9 s)
+    if (this.flags.has('storm') && w > 14 && this.gt - this.boltT > 9) this.nextBolt = this.gt;
+  }
+  private spinTick(dt: number) {
+    if (this.spinSpeed <= 0) return;
+    this.spinAngle = (this.spinAngle + this.spinSpeed * Math.PI * 2 * dt) % (Math.PI * 2); this.spinRev += this.spinSpeed * dt;
+    while (this.spinRev >= 1) { this.spinRev -= 1; this.spins++; this.addListeners(this.flags.has('storm') ? 20 : 10, ''); this.audio.tick(); }
+    this.spinSpeed = Math.max(0, this.spinSpeed - dt * (1.2 * this.spinSpeed + 1.5));
+    if (this.spinSpeed === 0) this.spinRev = 0;
+  }
+  foleyView(): FoleyView {
+    const T = this.sim.table as any;
+    return { steps: { n: this.steps, goal: this.stepGoal }, rollovers: (T.rollovers || []).map((r: { id: string; x: number; y: number }) => ({ ...r, lit: this.flash.get('roll:' + r.id.slice(4)) ?? 0 })),
+      spinner: { ...(T.spinner || { x: 0, y: 0, w: 0 }), angle: this.spinAngle, speed: this.spinSpeed } };
+  }
   /** all three top-lane letters lit: the ON AIR bonus, both kickers relit */
   private airCheck() {
     if (this.lanes.size !== 3) return;
@@ -524,6 +564,7 @@ export class Game {
     this.lightning = Math.max(0, this.lightning - dt * 5);
     this.lightsOut = Math.max(0, this.lightsOut - dt * 1.6);
     this.updateToys(dt);
+    this.spinTick(dt);
     this.updateStorm(dt);
     this.updateLamps();
     const sp = this.sim.balls.reduce((m, b) => Math.max(m, Math.hypot(b.vx, b.vy)), 0);
@@ -555,6 +596,8 @@ export class Game {
   }
   private onSensor(id: string, dir: number, ballId = -1) {
     if (this.tilted) return;
+    if (id === 'stepL' || id === 'stepR') { this.footstep(id === 'stepL' ? 'L' : 'R', ballId); return; }
+    if (id === 'spin') { this.spinKick(ballId); return; }
     if (id.startsWith('lane') && id.length === 5) {
       const l = id[4]; this.audio.rollover();
       this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(25, '');
@@ -577,7 +620,7 @@ export class Game {
       const b = this.sim.balls.find(q => q.id === ballId); const side = id === 'outL' ? 'L' : 'R';
       if (b && b.vy < 0 && this.kick[side]) {
         // outlane save: the kicker fires the ball back up the outlane
-        this.kick[side] = false; b.vx = (side === 'L' ? 0.12 : -0.12); b.vy = 1.05; b.y = Math.max(b.y, 0.2);
+        this.kick[side] = false; this.kickSaves++; b.vx = (side === 'L' ? 0.12 : -0.12); b.vy = 1.05; b.y = Math.max(b.y, 0.2);
         this.audio.knocker(); this.audio.sling(); this.shake = Math.max(this.shake, 0.6); this.flash.set('kick:' + side, 1.5);
         this.bn('OUTLANE SAVE', 'good'); this.addListeners(250, 'OUTLANE SAVE');
         this.ev('OUTLANE SAVE', 'The ' + (side === 'L' ? 'left' : 'right') + ' kicker fired. ' + (this.firstShow && this.live ? 'First show: it relights by itself in ' + this.kickRelight + ' s, or with a clean cue or the A-I-R lanes' : 'A clean cue or the A-I-R lanes relight its SAVE lamp'), 'good');
@@ -741,7 +784,7 @@ export class Game {
     if (this.gt >= this.nextBolt) {
       this.lightning = 1; this.lightsOut = 1; this.shake = Math.max(this.shake, 0.3);
       if (!this.audio.speaking) void this.audio.play('audio/sfx/thunder.mp3', 'bed', { gain: 0.7 });
-      this.nextBolt = this.gt + 9 + this.sim.rng() * 7;   // limited flashes: never more than one in 9 s
+      this.nextBolt = this.gt + 9 + this.sim.rng() * 7; this.boltT = this.gt;   // limited flashes: never more than one in 9 s
     }
   }
   private updateLamps() {
@@ -757,6 +800,9 @@ export class Game {
     if (this.extraLit) { L.set('xball', 1); L.set('orbit', Math.sin(t * 9) > 0 ? 1.3 : 0.2); }
     if (this.extraBalls > 0) L.set('shoot', 1);
     if (this.kick.L) L.set('kick:L', 0.9); if (this.kick.R) L.set('kick:R', 0.9);
+    // FOOTSTEPS: the footprints walked so far (step:1..stepGoal), the spinner's lamp with its speed
+    for (let k = 1; k <= this.steps; k++) L.set('step:' + k, 0.9);
+    if (this.spinSpeed > 0) L.set('spin', Math.min(1.5, this.spinSpeed / 15));
     if (this.gateOpen > 0.5) L.set('gallop', 0.6 + 0.6 * Math.sin(t * 6));
     if (this.live) L.set('onair', 0.9 + (this.flash.has('onair') ? 1 : 0));
     // during a cue, the toy props glow faintly red: the chaos option
@@ -786,6 +832,7 @@ export class Game {
     v.cow = this.cow; v.horse = this.horse; v.truck = this.truck; v.gateOpen = this.gateOpen;
     v.storm = this.storm; v.lightning = this.lightning; v.lightsOut = this.lightsOut; v.shake = this.shake; v.attract = this.attractMode; v.t = this.gt;
     (v as ViewState & { board?: BoardView | null }).board = this.board(v.cast ?? null);
+    (v as ViewState & { foley?: FoleyView }).foley = this.foleyView();
   }
   // ---------------- the backglass (view().board) ----------------
   private lastEv: { title: string; sub: string; kind: 'good' | 'bad' | 'chaos' | 'info'; t: number } | null = null;
