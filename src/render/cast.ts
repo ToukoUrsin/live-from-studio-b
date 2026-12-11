@@ -119,7 +119,7 @@ function paintBooth(H: number, dpr: number, wu: number, hu: number, glass: boole
   return c;
 }
 
-interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; open: boolean }
+interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; v: string }
 export class Cast {
   private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement;
   private figs: Fig[] = []; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
@@ -147,7 +147,7 @@ export class Cast {
         borderRadius: '50% 50% 48% 48%', background: 'radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)', boxShadow: '0 0 0 .6px rgba(110,40,26,.7)', transform: 'scaleY(.12)', opacity: '0', transition: 'transform .05s linear, opacity .05s linear' });
       head.append(mouth);
       el.append(glow, body, head, up, arms); parent.append(el);
-      const f: Fig = { id, el, head, side, mouth, open: false }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
+      const f: Fig = { id, el, head, side, mouth, v: '' }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
       el.style.transform = 'translate(' + (x * H).toFixed(1) + 'px,' + (y * H).toFixed(1) + 'px) scale(' + s + ')';
       el.style.zIndex = String(Math.round(s * 10));
       return f;
@@ -193,15 +193,15 @@ export class Cast {
   }
   /** per frame: who is lit, and whether a stray noise just threw the arms up (class changes only) */
   update(board: any, now: number) {
-    if (!this.shown || !board) { for (const f of this.figs) if (f.open) { f.open = false; Cast.mouth(f); } return; }
+    if (!this.shown || !board) { for (const f of this.figs) if (f.v) { f.v = ''; Cast.mouth(f); } return; }
     const ln = board.line; const who = ln && ln.age < ln.len + 0.4 ? PART[String(ln.who).toUpperCase()] ?? '' : '';
     const res = board.result; if (res && res.kind === 'wrong' && res.age < 0.5 && this.lastWrong !== Math.round(now - res.age)) { this.lastWrong = Math.round(now - res.age); this.startleT = now; }
     const ev = board.event; if (ev && ev.kind === 'chaos' && ev.age < 0.5 && this.lastChaos !== ev.title) { this.lastChaos = ev.title; this.startleT = now; }
     if (!ev || ev.kind !== 'chaos') this.lastChaos = '';
     const st = now - this.startleT < 1.9;
-    // the speaker's mouth opens on each word of the line (the words' start times from the voice's alignment) and flaps through it
-    const talk = !!who && Cast.mouthOpen(ln);
-    for (const f of this.figs) { const o = talk && f.id === who; if (o !== f.open) { f.open = o; Cast.mouth(f); } }
+    // the speaker's mouth takes each word's syllables in turn (the words' start times from the voice's alignment)
+    const vz = who ? Cast.viseme(ln) : '';
+    for (const f of this.figs) { const o = f.id === who ? vz : ''; if (o !== f.v) { f.v = o; Cast.mouth(f); } }
     const clap = (res && res.kind === 'hit' && res.age < 2.4) || (ev && ev.kind === 'good' && ev.age < 2.4);
     const key = who + (st ? '!' : '') + (clap ? '+' : '');
     if (key === this.stKey) return; this.stKey = key;
@@ -210,14 +210,38 @@ export class Cast {
     this.booth.classList.toggle('lit', who === 'director');
     this.sign.classList.toggle('on', !!clap);
   }
-  /** open or shut this frame: within a word (from its start to the next word's start, or its own end when known) the jaw
-   *  flaps about six times a second, open a little longer than shut; shut between words and after the line */
-  private static mouth(f: Fig) { const s = f.mouth.style; s.transform = f.open ? 'none' : 'scaleY(.12)'; s.opacity = f.open ? '1' : '0'; f.mouth.classList.toggle('o', f.open); }
-  static mouthOpen(ln: { words?: number[]; ends?: number[]; age: number; len: number } | null): boolean {
-    const W = ln?.words; if (!ln || !W || !W.length) return false; const a = ln.age; if (a < W[0] || a > ln.len + 0.1) return false;
+  /** the mouth's shape: '' shut (the painted lips show), M lips pressed, A wide open, O round, E wide with the teeth showing */
+  private static mouth(f: Fig) {
+    const s = f.mouth.style, v = f.v;
+    s.transform = v === 'A' ? 'scale(1,1.15)' : v === 'O' ? 'scale(.6,.95)' : v === 'E' ? 'scale(1.15,.55)' : v === 'M' ? 'scale(.85,.2)' : 'scaleY(.12)';
+    s.opacity = v ? '1' : '0'; s.borderRadius = v === 'O' ? '50%' : v === 'E' ? '40% 40% 50% 50%' : '50% 50% 48% 48%';
+    s.background = v === 'E' ? 'linear-gradient(#f1e8d4 0 34%, transparent 34%), radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)' : v === 'M' ? '#5a1e12' : 'radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)';
+    f.mouth.dataset.v = v; f.mouth.classList.toggle('o', v === 'A' || v === 'O' || v === 'E');
+  }
+  /** a word's syllables as mouth shapes, from its spelling: each vowel group by its first vowel (a: A, o u: O, e i y: E),
+   *  m b p press the lips (M), a leading w rounds them; a silent final e is dropped */
+  static sylls(word: string): string[] {
+    let w = word.toLowerCase().replace(/[^a-z]/g, ''); if (w.length > 3 && /[^aeiouy]e$/.test(w)) w = w.slice(0, -1);
+    const out: string[] = []; let prevV = false;
+    for (let i = 0; i < w.length; i++) {
+      const c = w[i], vow = 'aeiouy'.includes(c) && !(c === 'y' && i === 0);
+      if (vow) { if (!prevV) out.push(c === 'a' ? 'A' : c === 'o' || c === 'u' ? 'O' : 'E'); }
+      else if ('mbp'.includes(c)) { if (out[out.length - 1] !== 'M') out.push('M'); }
+      else if (c === 'w' && i === 0) out.push('O');
+      prevV = vow;
+    }
+    return out.length ? out : ['E'];
+  }
+  /** this frame's shape: within a word (from its start to the next word's start, or its own end when known) its syllables
+   *  take equal turns, each closing a little at its end so a run of one shape still moves; shut between words */
+  static viseme(ln: { words?: number[]; ends?: number[]; age: number; len: number; text?: string } | null): string {
+    const W = ln?.words; if (!ln || !W || !W.length) return ''; const a = ln.age; if (a < W[0] || a > ln.len + 0.1) return '';
     let i = W.length - 1; while (i > 0 && W[i] > a) i--;
     const end = ln.ends?.[i] ?? (i + 1 < W.length ? W[i + 1] - 0.05 : Math.min(ln.len, W[i] + 0.45));
-    if (a >= end) return false; return (a - W[i]) % 0.17 < 0.1;
+    if (a >= end) return '';
+    const word = String(ln.text || '').split(/\s+/).filter(Boolean)[i] || 'ah';
+    const ts = Cast.sylls(word), u = (a - W[i]) / Math.max(0.06, end - W[i]) * ts.length, j = Math.min(ts.length - 1, Math.floor(u)), fr = u - j;
+    return fr > 0.8 && ts[j] !== 'M' && j < ts.length - 1 ? 'M' : ts[j];
   }
   destroy() { this.root.remove(); }
 }
