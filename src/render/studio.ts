@@ -117,7 +117,7 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
 
   // ---------- props in the room ----------
   // sound man's door on a little cart (left, by the curtain)
-  effectsDoor(g, P, -0.66, -0.75);
+  // (the sound man's door and the music stand made way for the cast: cast.ts paints the players there)
   onAirSet(g, P, linePts, fillPoly);
   // sconces: deco fans with warm pools of light
   const sconces: V3[] = [[-WX + 0.01, FLOOR + 1.75, -1.6], [-WX + 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, -1.6], [WX - 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, 1.0], [-WX + 0.01, FLOOR + 1.75, 1.0]];
@@ -184,22 +184,6 @@ function sconce(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number
   g.restore();
 }
 
-function effectsDoor(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => { x: number; y: number; d: number } | null, x: number, z: number) {
-  // a sound-effects door: a half-size door in a frame on a wheeled box, facing the player
-  const f0 = P(x - 0.2, FLOOR + 0.12, z), f1 = P(x + 0.2, FLOOR + 1.25, z); if (!f0 || !f1) return;
-  const l = Math.min(f0.x, f1.x), r = Math.max(f0.x, f1.x), t = Math.min(f0.y, f1.y), b = Math.max(f0.y, f1.y); const w = r - l, h = b - t;
-  g.save();
-  g.fillStyle = '#1a0f08'; g.fillRect(l - w * 0.08, b - h * 0.02, w * 1.16, h * 0.12);
-  g.fillStyle = '#4a2c17'; g.fillRect(l, t, w, h);
-  g.fillStyle = '#6b4424'; g.fillRect(l + w * 0.1, t + h * 0.07, w * 0.8, h * 0.86);
-  g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = Math.max(1, w * 0.02);
-  g.strokeRect(l + w * 0.18, t + h * 0.13, w * 0.64, h * 0.3); g.strokeRect(l + w * 0.18, t + h * 0.5, w * 0.64, h * 0.36);
-  g.fillStyle = '#e2bd6b'; g.beginPath(); g.arc(l + w * 0.8, t + h * 0.52, Math.max(1.5, w * 0.04), 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#0c0705'; for (const wx of [0.08, 0.92]) { g.beginPath(); g.arc(l + w * wx, b + h * 0.1, Math.max(2, w * 0.06), 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = 'rgba(241,230,200,0.75)'; g.font = Math.max(8, Math.round(w * 0.12)) + 'px Limelight'; g.textAlign = 'center'; g.fillText('EFFECTS', l + w / 2, b + h * 0.075);
-  g.restore();
-}
-
 function grain(g: CanvasRenderingContext2D, W: number, H: number) {
   const n = document.createElement('canvas'); n.width = n.height = 128; const ng = n.getContext('2d')!; const id = ng.createImageData(128, 128);
   let s = 7; for (let i = 0; i < id.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 10; }
@@ -241,19 +225,6 @@ function gravelTray(g: CanvasRenderingContext2D, P: Pj, x: number, z: number) {
 type PFn = (x: number, y: number, z: number) => { x: number; y: number; d: number } | null;
 function onAirSet(g: CanvasRenderingContext2D, P: PFn, linePts: (a: V3, b: V3, s: string, w: number) => void, fillPoly: (p: V3[], s: string | CanvasGradient) => void) {
   const ppm = (x: number, y: number, z: number) => { const a = P(x, y, z), b = P(x, y + 0.1, z); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) * 10 : 0; };
-  const chrome = (a: { x: number; y: number }, b: { x: number; y: number }, w: number) => { const lg = g.createLinearGradient(a.x - w, 0, a.x + w, 0); lg.addColorStop(0, '#2b2a28'); lg.addColorStop(0.45, '#e8e2d4'); lg.addColorStop(1, '#3a3834'); g.strokeStyle = lg; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
-  // ---- the actor's music stand with the script ----
-  { const x = -0.5, z = 0.22, top = FLOOR + 1.05; const base = P(x, FLOOR, z), head = P(x, top, z); const k = ppm(x, top, z);
-    if (base && head && k > 0) {
-      g.save(); g.strokeStyle = '#141110'; g.lineWidth = Math.max(1.5, k * 0.015); g.beginPath(); for (const a of [-0.6, 0.6, 0]) { g.moveTo(base.x, base.y - k * 0.12); g.lineTo(base.x + Math.sin(a) * k * 0.16, base.y + (a ? 0 : k * 0.03)); } g.stroke();
-      chrome(base, head, Math.max(1.5, k * 0.016));
-      const w = k * 0.3, h = k * 0.22; g.translate(head.x, head.y); g.transform(1, 0, -0.12, 0.85, 0, 0);
-      g.fillStyle = '#1a1512'; g.fillRect(-w / 2 - k * 0.01, -h, w + k * 0.02, h + k * 0.02);
-      g.fillStyle = '#efe3c4'; g.fillRect(-w / 2 + k * 0.01, -h + k * 0.012, w / 2 - k * 0.015, h - k * 0.02); g.fillStyle = '#e6d8b4'; g.fillRect(k * 0.005, -h + k * 0.012, w / 2 - k * 0.015, h - k * 0.02);
-      g.fillStyle = 'rgba(40,30,20,0.55)'; for (let i = 0; i < 9; i++) { for (const sx of [-w / 2 + k * 0.025, k * 0.02]) g.fillRect(sx, -h + k * 0.03 + i * h * 0.095, (w / 2 - k * 0.05) * (0.55 + ((i * 7) % 5) / 10), Math.max(0.6, k * 0.004)); }
-      g.fillStyle = '#b3241a'; g.fillRect(-w / 2 + k * 0.025, -h + k * 0.03, w * 0.12, Math.max(1, k * 0.006));
-      g.restore();
-    } }
   // ---- the thunder sheet: a tall steel sheet hung in a wooden frame ----
   { const x0 = 0.56, x1 = 0.9, z = -0.75, y0 = FLOOR, y1 = FLOOR + 1.75;
     for (const x of [x0, x1]) linePts([x, y0, z], [x, y1, z], '#3a2112', Math.max(2, ppm(x, y1, z) * 0.04));

@@ -244,5 +244,81 @@ if (parts.includes('foley')) {
     console.log('step foley ' + w + 'x' + h + ' ' + JSON.stringify(R.foley[w + 'x' + h])); await page.close();
   }
 }
+
+if (parts.includes('cast2')) {
+  R.cast2 = {};
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [3440, 1440], [1366, 1024], [390, 844]]) {
+    const page = await open(w, h, '?show=ep1'); await page.screenshot({ path: OUT + '/cast-' + w + 'x' + h + '-title.png' });
+    await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(5000);
+    const info = await page.evaluate(() => { const c = document.getElementById('cast'); if (!c) return null; const r = el => { if (!el || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return null; const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+      const figs = [...c.querySelectorAll('.fig')].map(f => ({ id: f.dataset.id, r: r(f), vis: getComputedStyle(f.closest('.cg')).display })); const tb = window.__b36.view; return { disp: c.style.display, figs, booth: r(c.querySelector('.booth')), cls: c.className }; });
+    await page.screenshot({ path: OUT + '/cast-' + w + 'x' + h + '-play.png' });
+    // a wrong sound comes true: every arm up
+    await page.evaluate(() => window.__b36.game.comeTrue('cow', 'COWBELL')); await sleep(350); await page.screenshot({ path: OUT + '/cast-' + w + 'x' + h + '-startle.png' });
+    const st = await page.evaluate(() => document.getElementById('cast')?.className);
+    R.cast2[w + 'x' + h] = { info, st }; console.log('step cast2 ' + w + 'x' + h + ' ' + JSON.stringify(R.cast2[w + 'x' + h]).slice(0, 900)); await page.close();
+  }
+}
+if (parts.includes('apron')) {
+  R.apron = {};
+  const probe = () => { const r = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); };
+    const ap = document.getElementById('apcue'); return { wait: !!window.__b36.game.sim.ballOnPlunger(), apcue: r('#apcue'), apCls: ap && ap.className, apText: ap && ap.textContent, launch: r('#launch'), launchCls: document.getElementById('launch')?.className, bandCue: r('#bg .cue'), line: r('#line'), html: document.documentElement.className, call: !!window.__b36.v.board?.call }; };
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [3440, 1440], [1366, 1024], [390, 844]]) {
+    const page = await open(w, h, '?show=ep1'); await play(page); await page.waitForFunction(() => { const g = window.__b36.game; return g.started && g.sim.ballOnPlunger() && g.sim.balls.length === 1; }, null, { timeout: 30000 }).catch(() => console.log('step apron no wait')); await sleep(400);
+    const a = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-launch.png' });
+    await page.keyboard.down('Space'); await sleep(450); const a2 = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-pull.png' }); await page.keyboard.up('Space');
+    await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; });
+    await page.waitForFunction(() => !!window.__b36.v.board?.call && document.querySelector('#cue.live'), null, { timeout: 30000 }).catch(() => {}); await sleep(600);
+    const b = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-cue.png' });
+    R.apron[w + 'x' + h] = { launch: a, pull: a2, cue: b }; console.log('step apron ' + w + 'x' + h + ' ' + JSON.stringify(R.apron[w + 'x' + h]).slice(0, 1400)); await page.close();
+  }
+}
+if (parts.includes('rp')) {
+  R.rp = {};
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep1'); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; });
+    await page.waitForFunction(() => !!window.__b36.v.board?.call, null, { timeout: 30000 }).catch(() => {});
+    await page.evaluate(() => { const g = window.__b36.game; g.dareStart(); g.twist = { id: 'chase', name: 'THE CHASE', text: 'x', t0: g.gt, T: 30, targets: ['t_motor', 't_gears', 't_brakes'], got: ['t_gears'], pts: 0 }; });
+    await sleep(2500); await page.screenshot({ path: OUT + '/rp-' + w + '-on.png' });
+    const m = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); }; return { tw: r('#btwist'), dr: r('#bdare'), line: r('#line'), text: r('#line .text'), twT: document.getElementById('btwist')?.textContent, drT: document.getElementById('bdare')?.textContent, cls: document.documentElement.className, mode: document.querySelector('#stat .mode')?.className }; });
+    await page.evaluate(() => { const g = window.__b36.game; g.twist = null; if (g.dare) g.dare.made = true; }); await sleep(600); await page.screenshot({ path: OUT + '/rp-' + w + '-made.png', clip: { x: 0, y: 0, width: w, height: Math.round(h * 0.3) } });
+    R.rp[w] = m; console.log('step rp ' + w + ' ' + JSON.stringify(m)); await page.close();
+  }
+}
+if (parts.includes('labels')) {
+  for (const [w, h] of [[1366, 768], [1920, 1080], [390, 844]]) {
+    const page = await open(w, h, '?show=ep1'); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; });
+    await page.waitForFunction(() => !!window.__b36.v.board?.call, null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
+    const m = await page.evaluate(() => { const ics = [...document.querySelectorAll('#plq .ic')]; const rs = ics.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), e.className]; }); return { n: ics.length, rs: rs.slice(0, 20) }; });
+    await page.screenshot({ path: OUT + '/labels-' + w + '.png' });
+    console.log('step labels ' + w + ' ' + JSON.stringify(m).slice(0, 1200)); await page.close();
+  }
+}
+if (parts.includes('tfps')) {
+  R.tfps = {};
+  const fps = (page, ms = 3000) => page.evaluate(ms => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
+  for (const [w, h] of [[1366, 768], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep1'); await sleep(3000); const o = {};
+    o.gpu = await page.evaluate(() => String(window.__gpu || '')); o.title = await fps(page); o.perfT = await page.evaluate(() => window.__perf);
+    o.draws0 = await page.evaluate(() => window.__b36.view.draws); await sleep(2000); o.drawsPerS = (await page.evaluate(() => window.__b36.view.draws) - o.draws0) / 2;
+    await page.evaluate(() => window.__b36.view.setRenderEvery(100000)); await sleep(300); o.title_no3d = await fps(page);
+    await page.evaluate(() => { window.__b36.view.setRenderEvery(2); const s = document.getElementById('studio'); if (s) s.style.visibility = 'hidden'; }); await sleep(300); o.title_nostudio = await fps(page);
+    await page.evaluate(() => { const s = document.getElementById('studio'); if (s) s.style.visibility = ''; const t = document.getElementById('title'); if (t) t.style.visibility = 'hidden'; }); await sleep(300); o.title_nocard = await fps(page);
+    await page.evaluate(() => { const t = document.getElementById('title'); if (t) t.style.visibility = ''; const b = document.getElementById('bg'); if (b) b.style.visibility = 'hidden'; }); await sleep(300); o.title_noband = await fps(page);
+    await page.evaluate(() => { const b = document.getElementById('bg'); if (b) b.style.visibility = ''; const c = document.getElementById('cast'); if (c) c.style.visibility = 'hidden'; }); await sleep(300); o.title_nocast = await fps(page);
+    await page.evaluate(() => { const c = document.getElementById('cast'); if (c) c.style.visibility = ''; });
+    await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(4000); o.play = await fps(page); o.perfP = await page.evaluate(() => window.__perf);
+    R.tfps[w] = o; console.log('step tfps ' + w + ' ' + JSON.stringify(o)); await page.close();
+  }
+}
+if (parts.includes('scfit')) {
+  R.scfit = {};
+  for (const ep of ['ep1', 'ep2', 'ep3']) for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await open(w, h, '?show=' + ep); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(2500);
+    const m = await page.evaluate(() => { const s = document.getElementById('scene'); if (!s) return null; return { t: s.textContent, sw: s.scrollWidth, cw: s.clientWidth, fs: getComputedStyle(s).fontSize }; });
+    if (ep !== 'ep1') await page.screenshot({ path: OUT + '/scfit-' + ep + '-' + w + '.png', clip: { x: 0, y: 0, width: w, height: Math.round(h * 0.3) } });
+    R.scfit[ep + '-' + w] = m; console.log('step scfit ' + ep + ' ' + w + ' ' + JSON.stringify(m)); await page.close();
+  }
+}
 fs.writeFileSync(OUT + '/report.json', JSON.stringify(R, null, 1)); console.log('ERRS ' + JSON.stringify(R.errors) + ' CONSOLE ' + JSON.stringify(R.console.slice(0, 8)));
 await browser.close(); process.exit(0);

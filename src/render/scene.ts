@@ -13,8 +13,9 @@ import type { PropInfo } from '../game/props.ts';
 import type { BoardView } from '../game/game.ts';
 /** the ring a story sends over the table when it comes true: cream for the cow, gold for the horse, siren red for the truck (HDR, additive) */
 const TOY_RING = { cow: 0xfff4dc, horse: 0xffc860, truck: 0xff4a30 } as const;
-import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
+import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel, type PlaqueIcon } from './art.ts';
 import { paintStudio } from './studio.ts';
+import { Cast } from './cast.ts';
 import { makeCar, makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
 // look test knobs (URL): ?aa=1 FXAA-lite on mid/low, ?lod=-0.5 playfield mip bias, ?aniso=8 playfield anisotropy
 const KNOB = (() => { const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''); return { lod: q.has('lod') ? Number(q.get('lod')) : NaN, aniso: Number(q.get('aniso')) || 0 }; })();
@@ -123,7 +124,7 @@ export class TableView {
     for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 8; this.group.add(sp); this.bursts.push({ sp, age: 9, dur: 0.4, size: 0.05, k: 1 }); }
     this.setTier(tier); marks.tier = performance.now() - T0;
     marks.compile = performance.now() - T0; this.ready = true;
-    this.studioEl = document.getElementById('studio') as HTMLCanvasElement | null; this.lampEl = document.getElementById('lamp'); this.roomFx = document.getElementById('roomfx');
+    this.studioEl = document.getElementById('studio') as HTMLCanvasElement | null; { const ce = document.getElementById('castL'); if (ce) this.castFig = new Cast(ce); } this.lampEl = document.getElementById('lamp'); this.roomFx = document.getElementById('roomfx');
   }
 
   private lights() {
@@ -146,7 +147,7 @@ export class TableView {
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
     // ---------- playfield ----------
-    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true, this.props.some(p => p.label === 'FIGHT') ? 'PINE CONE STATION' : 'THE LOST MINE'); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-', w: 0.6 * p.label.length }));
+    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true, this.props.some(p => p.label === 'FIGHT') ? 'PINE CONE STATION' : 'THE LOST MINE'); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-', w: 0.6 * p.label.length })); this.plqIc = pfc.icons.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', cls: '-', hid: false }));
     const pft = this.pfTex = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
       : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
@@ -623,6 +624,7 @@ export class TableView {
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
   private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
+  private plqIc: (PlaqueIcon & { el: HTMLElement; key: string; cls: string; hid: boolean })[] = [];
   private placePlaques(v: ViewState) {
     const f = this.fit; if (!f || !this.plq.length) return;
     if (!this.plqBox) {
@@ -630,6 +632,16 @@ export class TableView {
       // widths from the font's own metrics (per em), so the ball test never reads layout
       const mg = document.createElement('canvas').getContext('2d')!; mg.font = '100px Limelight';
       for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); L.w = mg.measureText(L.label).width / 100 + 0.01 * L.label.length; }
+      // the pictogram discs too: painted once at 2x, laid flat on the playfield by the view's foreshortening, so they stay sharp at
+      // any pixel ratio (the playfield texture under them is soft on the low tier)
+      const dpr = Math.min(2, window.devicePixelRatio || 1), N = Math.round(64 * Math.max(1.5, dpr));
+      for (const I of this.plqIc) {
+        const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!; const h = N / 2, rr = h - N * 0.03;
+        const dg = g.createRadialGradient(h - rr * 0.3, h - rr * 0.3, 0, h, h, rr); dg.addColorStop(0, '#fff8e6'); dg.addColorStop(1, I.toy ? '#e8b4a0' : '#e6d3a6');
+        g.fillStyle = dg; g.beginPath(); g.arc(h, h, rr, 0, Math.PI * 2); g.fill(); g.strokeStyle = I.toy ? '#b8321f' : '#8a6a2a'; g.lineWidth = N * 0.06; g.stroke();
+        drawIcon(g, I.prop, h, h, rr * 1.45, I.toy ? '#a3241a' : '#3a1d0e');
+        c.className = 'ic'; I.el = c; box.append(c);
+      }
       const r = document.createElement('div'); r.id = 'cring'; r.innerHTML = '<i></i><i></i>'; box.append(r); this.ring = { el: r, key: '', on: false };
       document.body.append(box);
     }
@@ -650,6 +662,15 @@ export class TableView {
         for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
       if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
+    }
+    for (const I of this.plqIc) {
+      const p = this.screenOf(I.x, I.y, 0.001), px = this.screenOf(I.x + 0.02, I.y, 0.001), py = this.screenOf(I.x, I.y + 0.02, 0.001);
+      const rx = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
+      const cls = live && v.cueId === I.id ? 'cue' : live && armed?.some(q => q.id === I.id) ? 'arm' : '';
+      let hid = false; for (const b of bs) if (Math.hypot(b.x - p.x, (b.y - p.y) * rx / Math.max(1, ry)) < rx + b.r * 0.9) { hid = true; break; }
+      const c2 = 'ic' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (c2 !== I.cls) { I.cls = c2; I.el.className = c2; }
+      const key = p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + rx.toFixed(2) + ',' + ry.toFixed(2);
+      if (key !== I.key) { I.key = key; I.el.style.transform = 'translate(' + (p.x - rx).toFixed(1) + 'px,' + (p.y - ry).toFixed(1) + 'px) scale(' + (rx / 32).toFixed(4) + ',' + (ry / 32).toFixed(4) + ')'; }
     }
     // the ring on the called target: an ellipse lying on the playfield, two rings pulsing out in turn
     const R = this.ring!; const q = live ? this.objXY(v.cueId!, 0.012) : null;
@@ -720,6 +741,17 @@ export class TableView {
   /** the cast caption: a wrong sound came true and the cast plays along. Landscape: a lit plate in the backglass art, between
    *  the sound cue and the script (covers no play). Portrait: over the backglass band under the cue (the script line's
    *  place: the same words), so it never covers the table */
+  /** the cast cut-outs fill the free room beside the cabinet (the settled view, not the punch-ins, sets their size) */
+  private castFig: Cast | null = null;
+  private placeCastFigs(v: ViewState, now: number) {
+    const c = this.castFig, f = this.fit; if (!c || !f) return;
+    const Z = this.view.z, bb = this.cabBox, wr = this.band ? this.w : this.w - this.bgW, H = this.h;
+    // the cabinet's top side edges, near end to far end, in the settled view: where each crosses the bottom of the window
+    const edge = (x: number) => { const pt = (z: number) => { const q = this.tmpV.set(x, bb.max.y, z).applyMatrix4(f.inv); return [Z * (q.x / -q.z - f.left) / f.s + this.view.ox, Z * (f.top - q.y / -q.z) / f.s + this.view.oy]; };
+      const a = pt(bb.max.z), b = pt(bb.min.z); const t = Math.abs(b[1] - a[1]) < 1e-3 ? 0 : (H - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * Math.max(-1, Math.min(1, t)); };
+    const x0 = bb.isEmpty() ? this.view.ox + Z * f.sx0 : edge(bb.min.x), x1 = bb.isEmpty() ? this.view.ox + Z * f.sx1 : edge(bb.max.x);
+    c.layout(this.w, this.h, f.ay, x0, wr - x1, x1, !!v.attract); c.update((v as unknown as { board?: unknown }).board, now);
+  }
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
   private castLine: HTMLElement | null = null;
   private placeCast(v: ViewState) {
@@ -919,7 +951,7 @@ export class TableView {
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
-    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v); this.placeCast(v);
+    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v); this.placeCast(v); this.placeCastFigs(v, now);
     // baked tiers: lightning and the storm scale the unlit colours
     if (this.litMats.length) { const L = Lf, k = ((1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28) * (1 + 0.14 * this.hk) * (1 + 0.22 * this.hitFlash * this.hitFlash); const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5) * (1 - 0.1 * this.hk); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it

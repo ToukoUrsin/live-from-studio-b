@@ -422,3 +422,93 @@ html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; al
 #bskill .m em.on { border-color: #ffd45e; color: #fff3d0; background: rgba(255,212,94,.22); box-shadow: 0 0 12px rgba(255,212,94,.7); text-shadow: 0 0 8px #ffb030; animation: cuepulse .7s infinite; }
 #bskill .m em.on.in { background: rgba(255,212,94,.65); color: #1a1006; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { #bskill .m em.on { animation: none; } }
+
+/* the cast beside the table (src/render/cast.ts): painted cut-outs, moved by transforms, lit by class */
+#cast { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#cast .cg, #cast .fig, #cast .booth, #cast .mic, #cast .fig > *, #cast .booth > canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#cast .fig { filter: brightness(.72) saturate(.85); transition: filter .3s; }
+#cast .fig.lit { filter: brightness(1.12) saturate(1.05); }
+#cast .fig .glow { left: -35%; top: -12%; width: 170%; height: 80%; background: radial-gradient(closest-side, rgba(255,214,150,.5), rgba(255,190,110,.16) 60%, rgba(255,170,90,0)); opacity: 0; transition: opacity .3s; }
+#cast .fig.lit .glow { opacity: 1; }
+#cast .fig .head { transform-origin: 50% 75%; transition: transform .18s; }
+#cast .fig.lit .head { animation: castTalk .38s ease-in-out infinite alternate; }
+@keyframes castTalk { from { rotate: -2.5deg; } to { rotate: 2deg; } }
+#cast .fig .up { opacity: 0; translate: 0 6%; transition: opacity .12s, translate .2s cubic-bezier(.2,1.6,.4,1); }
+#cast .fig .arms { transition: opacity .12s; }
+#cast.startle .fig .up { opacity: 1; translate: 0 0; }
+#cast.startle .fig .arms { opacity: 0; }
+#cast.startle .fig > canvas, #cast.startle .fig .head { translate: 0 -3%; }
+#cast .fig > canvas { transition: translate .2s cubic-bezier(.2,1.6,.4,1), opacity .12s; }
+#cast.startle .fig[data-face="l"] .head { transform: scaleX(-1); }
+#cast .booth { overflow: hidden; }
+#cast .booth .gl { z-index: 2; }
+#cast .booth .bk { filter: brightness(.7); transition: filter .3s; }
+#cast .booth.lit .bk { filter: brightness(1.35); }
+@media (prefers-reduced-motion: reduce) { #cast .fig.lit .head { animation: none; } #cast .fig > canvas, #cast .fig .up { transition: opacity .12s; } }
+
+/* the APPLAUSE light box on the left wall (cast.ts): dark glass with unlit letters, a hot red glow on a clean cue */
+#cast .sign { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: .25em;
+  background: linear-gradient(180deg, #2a1a0e, #140c06); border: .09em solid #8a6a32; box-shadow: inset 0 0 0 .08em #000, 0 .3em .8em rgba(0,0,0,.5); }
+#cast .sign b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .12em; color: #5a3a2a; text-shadow: 0 1px 0 rgba(0,0,0,.6); transition: color .15s, text-shadow .15s; }
+#cast .sign.on { background: linear-gradient(180deg, #4a1408, #240804); border-color: #e2bd6b; box-shadow: inset 0 0 0 .08em #000, 0 0 1.4em rgba(255,80,40,.55); }
+#cast .sign.on b { color: #fff0d8; text-shadow: 0 0 .25em #ff6a3c, 0 0 .7em #ff3a1c; animation: clapblink .5s steps(2) infinite; }
+@keyframes clapblink { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { #cast .sign.on b { animation: none; } }
+/* ---- round 10: the called cue on the apron card, just below the flippers (src/ui/apron.ts); the band keeps the dialogue ---- */
+#apcue { position: fixed; z-index: 4; display: none; pointer-events: none; box-sizing: border-box; align-items: center; gap: .35em; padding: 0 .5em 0 .25em;
+  background: linear-gradient(180deg, rgba(34,22,10,.95), rgba(14,9,4,.95)); border: 2px solid #c9a24a; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 0 22px rgba(255,190,80,.35), 0 4px 14px rgba(0,0,0,.55); }
+#apcue canvas { flex: none; }
+#apcue b { flex: 1 1 auto; min-width: 0; font-family: 'Limelight', serif; font-weight: 400; color: #fff3d0; letter-spacing: .05em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip;
+  text-shadow: 0 0 16px rgba(255,190,80,.75); }
+#apcue span { flex: none; font-family: 'Courier Prime', monospace; font-weight: 700; color: #ffd45e; letter-spacing: .04em; }
+#apcue i { position: absolute; left: 0; right: 0; bottom: 0; height: max(4px, 9%); background: rgba(255,255,255,.08); }
+#apcue u { display: block; height: 100%; background: linear-gradient(90deg, #ffcf6a, #ffefb8); transform-origin: left; transform: scaleX(0); }
+#apcue.low u { background: linear-gradient(90deg, #ff5a3c, #ffb37a); } #apcue.low span { color: #ff8a6a; }
+#apcue.live b { animation: cuepulse 1s infinite; }
+#apcue.reh { border-color: #7fe6d6; } #apcue.reh span { color: #7fe6d6; }
+#apcue.ok { border-color: #8ff0a8; background: linear-gradient(180deg, rgba(40,80,48,.95), rgba(10,24,14,.95)); box-shadow: 0 0 30px rgba(120,255,160,.5); }
+#apcue.ok b { color: #f2fff4; text-shadow: 0 0 18px rgba(140,255,170,.85); } #apcue.ok span { color: #8ff0a8; } #apcue.ok u { background: #8ff0a8; }
+/* the launch prompt on the same plate: one row, HOLD SPACE then the pull meter */
+#launch.ap { flex-direction: row; align-items: center; gap: .5em; padding: 0 .55em; border-radius: 8px; }
+#launch.ap b { flex: none; }
+#launch.ap i, #launch.ap s { display: none; }
+#launch.ap .lm { flex: 1 1 auto; height: .9em; margin: 0; }
+/* with the cue on the apron, the band's middle column is all dialogue */
+html.band.apcue #bg .cue { display: none; }
+html.band.apcue .line { grid-row: 1 / 5; justify-content: center; padding-bottom: calc(4px * var(--ts)); }
+html.band.apcue .line .text { -webkit-line-clamp: 3; }
+@media (prefers-reduced-motion: reduce) { #apcue.live b { animation: none; } }
+
+/* ---- the director's twist and dare on the band (src/ui/replay.ts); only with the band up and the call on the apron ---- */
+#btwist, #bdare { display: none; }
+html.band.apcue.rptw #btwist { display: flex; grid-column: 2; grid-row: 1; align-self: start; position: relative; z-index: 2; margin: 0 calc(14px * var(--ts)); align-items: center; gap: .55em;
+  padding: calc(3px * var(--ts)) calc(12px * var(--ts)) calc(6px * var(--ts)); border: 1px solid #ff8a4a; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(90,24,8,.96), rgba(40,10,4,.96)); box-shadow: 0 0 18px rgba(255,90,40,.45); font-size: calc(22px * var(--ts)); white-space: nowrap; }
+#btwist .k { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .5em; letter-spacing: .25em; color: #ffb08a; }
+#btwist b { font-family: 'Limelight', serif; font-weight: 400; color: #ffe68a; letter-spacing: .06em; text-shadow: 0 0 14px rgba(255,120,40,.8); animation: cuepulse 1s infinite; }
+#btwist .g { display: flex; gap: .35em; min-width: 0; overflow: hidden; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .5em; letter-spacing: .06em; }
+#btwist .g em { font-style: normal; padding: .1em .45em; border: 1px solid rgba(255,200,140,.5); border-radius: 3px; color: #ffd8b8; }
+#btwist .g em.got { background: #ffd45e; border-color: #ffd45e; color: #2a1004; }
+#btwist .s { margin-left: auto; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .7em; color: #ffe68a; }
+#btwist i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(3px * var(--ts)); background: rgba(255,255,255,.08); }
+#btwist u { display: block; height: 100%; background: linear-gradient(90deg, #ff5a3c, #ffd45e); transform-origin: left; transform: scaleX(1); }
+html.band.apcue.rptw .line { grid-row: 2 / 5; }
+html.band.apcue.rpdr #bdare { display: flex; grid-column: 2; grid-row: 4; align-self: end; margin: 0 calc(14px * var(--ts)); align-items: center; gap: .6em;
+  padding: calc(2px * var(--ts)) calc(12px * var(--ts)); border-top: 1px solid rgba(226,189,107,.35); font-size: calc(14px * var(--ts)); white-space: nowrap; overflow: hidden; }
+#bdare .k { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .78em; letter-spacing: .18em; color: #b9a477; }
+#bdare b { font-family: 'Poiret One', sans-serif; font-weight: 700; letter-spacing: .08em; color: #f1dcae; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#bdare .p { margin-left: auto; display: flex; gap: .35em; align-items: center; font-family: 'Courier Prime', monospace; font-weight: 700; color: #ffd45e; }
+#bdare .p em { width: .7em; height: .7em; border-radius: 50%; border: 1px solid #c9a24a; }
+#bdare .p em.on { background: #ffd45e; box-shadow: 0 0 6px #ffb030; }
+#bdare.made b { color: #a6f0b8; } #bdare.made .p { color: #1a1006; background: #a6f0b8; padding: 0 .5em; border-radius: 3px; letter-spacing: .15em; transform: rotate(-4deg); }
+html.band.apcue.rpdr .line { grid-row-end: 4; }
+html.band.apcue.rpdr .line .text { -webkit-line-clamp: 2; }
+html.band #stat .mode.rpdup { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #btwist b { animation: none; } }
+
+/* the plaques' pictogram discs, crisp over the painted ones (scene.ts placePlaques): 64 css px, scaled flat onto the table */
+#plq .ic { position: absolute; left: 0; top: 0; width: 64px; height: 64px; transform-origin: 0 0; will-change: transform; border-radius: 50%; transition: opacity .12s linear; }
+#plq .ic.cue { box-shadow: 0 0 0 3px #ffd86e, 0 0 18px 4px rgba(255,190,70,.9); }
+#plq .ic.arm { box-shadow: 0 0 0 3px #ff8a6a, 0 0 14px 3px rgba(255,60,30,.8); }
+#plq.dim .ic:not(.cue) { opacity: .3; } #plq .ic.hid { opacity: 0; }

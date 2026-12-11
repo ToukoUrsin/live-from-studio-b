@@ -9,8 +9,10 @@ function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b7
 
 /** a plaque name in table units (text anchor, alignment, font size), for the screen-space label layer */
 export interface PlaqueLabel { id: string; label: string; x: number; y: number; align: 'left' | 'right' | 'center'; size: number; toy: boolean; hits?: number }
+/** a plaque's pictogram disc (table metres): the view draws it crisp in screen space over the painted one */
+export interface PlaqueIcon { id: string; prop: string; x: number; y: number; r: number; toy: boolean }
 /** noText: leave the plaque names off the texture (the view draws them crisp in screen space); the layout is in .plaques */
-export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = false, arch = 'THE LOST MINE'): HTMLCanvasElement & { plaques: PlaqueLabel[] } {
+export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = false, arch = 'THE LOST MINE'): HTMLCanvasElement & { plaques: PlaqueLabel[]; icons: PlaqueIcon[] } {
   const { X0, X1, Y0, Y1 } = ART; const PX = H / (Y1 - Y0); const W = Math.round((X1 - X0) * PX);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   const tx = (x: number) => (x - X0) * PX, ty = (y: number) => (Y1 - y) * PX, s = (m: number) => m * PX;
@@ -66,7 +68,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
   // target is easy to find (the same pictogram is on the backglass cue card)
   g.textBaseline = 'middle';
   type Pl = { bx0: number; bx1: number; by0: number; by1: number; txX: number; txY: number; align: CanvasTextAlign; cx: number; cy: number };
-  const PR = 0.0165; const placed: Pl[] = []; const plaques: PlaqueLabel[] = []; const placeHits: number[] = [];
+  const PR = 0.0165; const placed: Pl[] = []; const plaques: PlaqueLabel[] = []; const icons: PlaqueIcon[] = []; const placeHits: number[] = [];
   let FS = 0.0128;
   const layout = (t: typeof T.targets[number], label: string, dr: number, lat = 0): Pl => {
     const side = Math.abs(t.nx) > 0.9; const cx = t.x + t.nx * dr - t.ny * lat, cy = t.y + t.ny * dr + t.nx * lat; const tw = g.measureText(label).width;
@@ -103,6 +105,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
     const dg = g.createRadialGradient(tx(cx) - s(PR * 0.3), ty(cy) - s(PR * 0.3), 0, tx(cx), ty(cy), s(PR)); dg.addColorStop(0, '#fff8e6'); dg.addColorStop(1, p.toy ? '#e8b4a0' : '#e6d3a6');
     g.fillStyle = dg; g.beginPath(); g.arc(tx(cx), ty(cy), s(PR), 0, Math.PI * 2); g.fill(); g.strokeStyle = p.toy ? '#b8321f' : '#8a6a2a'; g.lineWidth = s(0.002); g.stroke();
     drawIcon(g, p.prop, tx(cx), ty(cy), s(PR * 1.45), p.toy ? '#a3241a' : '#3a1d0e');
+    icons.push({ id: t.id, prop: p.prop, x: cx, y: cy, r: PR, toy: !!p.toy });
     if (bare) continue;
     if (!noText) { g.textAlign = align; g.fillStyle = p.toy ? '#ff9a7a' : '#f6e7c4'; g.fillText(p.label, txX, txY + s(0.0008)); }
     plaques.push({ id: t.id, label: p.label, x: txX / PX + X0, y: Y1 - txY / PX, align: align as PlaqueLabel['align'], size: Math.round(s(FS)) / PX, toy: !!p.toy, hits: placeHits[placeHits.length - 1] });
@@ -122,7 +125,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
   g.restore();
   // lacquer grain and fine wear
   const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
-  return Object.assign(c, { plaques });
+  return Object.assign(c, { plaques, icons });
 }
 
 /** the apron plate in front of the flippers */

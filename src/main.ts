@@ -8,6 +8,8 @@ import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
+import { ApronCue, type ApronRect } from './ui/apron.ts';
+import { ReplayBand, type ReplayLike } from './ui/replay.ts';
 import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER, nextEnding } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
@@ -311,7 +313,7 @@ function placeBanner() {
 }
 /** round 10 on the top backglass: the skill-shot strength meter takes the idle call row while a ball waits in the plunger lane
  *  (a named combo shows once, as the banner plate in the left panel) */
-let bSkill: HTMLElement | null = null; let bSkillKey = '-';
+let bSkill: HTMLElement | null = null; let bSkillKey = '-'; let sceneFitKey = ''; let rpBand: ReplayBand | null = null;
 function placeBandExtras() {
   const band = document.documentElement.classList.contains('band'), b = v.board, cue = cueCard ||= document.getElementById('cue'); if (!cue) return;
   if (!bSkill) { bSkill = document.createElement('div'); bSkill.id = 'bskill'; bSkill.setAttribute('aria-hidden', 'true'); bSkill.innerHTML = '<span class="l">SKILL<br>SHOT</span><span class="m"><u></u>' + ['A', 'I', 'R'].map(k => '<em data-k="' + k + '" style="left:' + (SKILL_BANDS[k][0] * 100).toFixed(1) + '%;width:' + ((SKILL_BANDS[k][1] - SKILL_BANDS[k][0]) * 100).toFixed(1) + '%">' + k + '</em>').join('') + '</span><span class="h">LET GO ON<br>THE GOLD LETTER</span>'; cue.appendChild(bSkill); }
@@ -319,9 +321,24 @@ function placeBandExtras() {
   const key = sk ? sk.lane + (sk.held && sk.pull >= sk.bands[sk.lane][0] && sk.pull <= sk.bands[sk.lane][1] ? '+' : '') : '';
   if (key !== bSkillKey) { bSkillKey = key; bSkill.classList.toggle('show', !!sk); bSkill.querySelectorAll('em').forEach(e => { const on = !!sk && (e as HTMLElement).dataset.k === sk.lane; e.classList.toggle('on', on); e.classList.toggle('in', on && key.endsWith('+')); }); }
   if (sk) (bSkill.querySelector('u') as HTMLElement).style.transform = 'scaleX(' + (sk.held ? Math.max(0.02, sk.pull) : 0).toFixed(3) + ')';
+  (rpBand ||= new ReplayBand()).update((v as ViewState & { replay?: ReplayLike }).replay, band && apMode && !game.attractMode);
+  // the scene line never ends in an ellipsis: a long one ("UNCLE SAM'S FOREST RANGERS · THE LOST MINE") steps its type down to fit
+  const scEl = document.getElementById('scene'); if (scEl) { const k = (band ? 1 : 0) + '|' + scEl.textContent + '|' + innerWidth + 'x' + innerHeight + '|' + (document.getElementById('title')?.classList.contains('hidden') ? 0 : 1); if (k !== sceneFitKey) { sceneFitKey = k; scEl.style.fontSize = ''; if (band && scEl.scrollWidth > scEl.clientWidth + 1) { const cs = getComputedStyle(scEl), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), fs = parseFloat(cs.fontSize); const f = fs * (scEl.clientWidth - pad) / Math.max(1, scEl.scrollWidth - pad) * 0.97, t = scEl.textContent || '', cut = t.indexOf(' \u00b7 ');
+          // far too long for the column: the series name goes (the episode title is the part that changes), then it fits
+          if (f < fs * 0.8 && cut > 0 && document.getElementById('title')?.classList.contains('hidden')) { scEl.title = t; scEl.textContent = t.slice(cut + 3); }
+          else scEl.style.fontSize = Math.max(9, f).toFixed(1) + 'px'; } } }
 }
 /** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
  *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
+let apron: ApronCue | null = null; let apMode = false;
+/** the apron card on screen, while the band is up in play and at least 30 px of it is in view (else null: the band keeps the cue) */
+function apronRect(): ApronRect | null {
+  if (!view || !game || state !== 'play' || game.attractMode || game.over || !document.documentElement.classList.contains('band')) return null;
+  const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
+  const top = tl.y + 2, bot = Math.min(br.y, innerHeight - 3), h = Math.min(bot - top, 110);
+  if (top < innerHeight * 0.5 || h < 30) return null;
+  return { x: tl.x + 4, y: top, w: br.x - tl.x - 8, h };
+}
 let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = ''; let skillKey = '-';
 const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
 function placeLaunch() {
@@ -329,13 +346,23 @@ function placeLaunch() {
   const g = game; const live = state === 'play' && !paused && g.started && !g.attractMode && !g.over;
   const wait = live && !!g.sim.ballOnPlunger() && g.sim.balls.length === 1;
   let k = 'off';
-  if (wait) {
+  // with the band up and the apron in view, the called cue and the launch prompt both live on a plate over the apron card,
+  // just below the flippers where the eyes already are (the band keeps the dialogue; nothing covers the slings)
+  const ar = apronRect();
+  if (wait && ar) {
+    k = 'ap' + [ar.x, ar.y, ar.w, ar.h].map(Math.round).join(',');
+    if (k !== launchKey) {
+      const s = launchEl.style; s.display = 'flex'; s.left = (ar.x + ar.w / 2) + 'px'; s.top = (ar.y + ar.h / 2) + 'px'; s.width = Math.round(ar.w) + 'px'; s.height = Math.round(ar.h) + 'px';
+      s.fontSize = Math.max(14, Math.min(ar.h * 0.5, 40, ar.w / 16)).toFixed(1) + 'px';
+      launchEl.classList.add('ap'); launchEl.classList.remove('reh');
+    }
+  } else if (wait) {
     const a = view.screenOf(-0.1, 0.27, 0.02), b = view.screenOf(0.1, 0.27, 0.02), w = Math.max(170, b.x - a.x) * 1.25, fs = Math.max(18, Math.min(56, w / (coarse ? 11 : 7.2)));
     const reh = g.rehearsal && !g.skipReh && !coarse;
     k = [Math.round((a.x + b.x) / 2), Math.round(a.y), Math.round(w), reh ? 1 : 0].join(',');
     if (k !== launchKey) {
-      const s = launchEl.style; s.display = 'block'; s.left = ((a.x + b.x) / 2) + 'px'; s.top = a.y + 'px'; s.width = Math.round(w) + 'px'; s.fontSize = fs + 'px';
-      launchEl.classList.toggle('reh', reh);
+      const s = launchEl.style; s.display = 'block'; s.left = ((a.x + b.x) / 2) + 'px'; s.top = a.y + 'px'; s.width = Math.round(w) + 'px'; s.height = ''; s.fontSize = fs + 'px';
+      launchEl.classList.toggle('reh', reh); launchEl.classList.remove('ap');
     }
     const bar = launchEl.querySelector('u') as HTMLElement | null; if (bar) bar.style.transform = 'scaleX(' + (g.plungerHeld ? Math.max(0.04, g.plungerPull) : 0).toFixed(3) + ')';
     // the skill shot: the lit letter's band glows gold, and fills while the pull is inside it
@@ -343,6 +370,8 @@ function placeLaunch() {
     if (sk !== skillKey) { skillKey = sk; launchEl.querySelectorAll('em').forEach(e => { const on = (e as HTMLElement).dataset.k === g.skillLane; e.classList.toggle('on', on); e.classList.toggle('in', on && sk.endsWith('+')); }); }
   } else if (launchKey !== 'off') { launchEl.style.display = 'none'; skillKey = '-'; }
   launchKey = k;
+  const apOn = !!ar; if (apOn !== apMode) { apMode = apOn; document.documentElement.classList.toggle('apcue', apOn); }
+  (apron ||= new ApronCue()).update(ar, wait || paused);
   // the rehearsal skip, beside the table (the margin left of the cabinet), while there is room for it
   let sk = 'off';
   if (live && g.rehearsal && !g.skipReh && !coarse && v.backglassW > 0) {
@@ -357,8 +386,10 @@ function frame(now: number) {
   if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
-  // software GL: the attract table behind the title card draws every other frame (the card and its buttons stay at full rate)
-  if (soft) view.setRenderEvery(halfRate || !titleEl.classList.contains('hidden') ? 2 : 1);
+  // the menu never costs the menu a frame: behind the title card software GL draws the attract table every third frame, and
+  // behind an open panel (credits, endings) every tier all but stops it (the card and its buttons always run at full rate)
+  const onTitle = !titleEl.classList.contains('hidden'), ovOpen = onTitle && !!document.querySelector('#credits:not(.hidden), #gallery:not(.hidden)');
+  view.setRenderEvery(ovOpen ? 30 : soft ? (onTitle ? 3 : halfRate ? 2 : 1) : halfRate ? 2 : 1);
   view.render(v, paused ? 0 : dt);
   placeBanner(); placeLaunch(); placeBandExtras();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
