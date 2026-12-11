@@ -117,6 +117,25 @@ export function makeTruck(): Toy {
   root.scale.setScalar(1.5);
   return { root, legs, key, body, extra: [lamp], size: 0.122 };
 }
+/** a 1930s tin motor car, parked in the horse's stall until HOOVES comes true and it spins away into the horse */
+export function makeCar(): Toy {
+  const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
+  const maroon = paint(0x6e1c24, 'tin', 0.6, 0.28), cream = creamTin;
+  body.add(box(0.07, 0.014, 0.03, maroon, 0, 0.017, 0, 0.004));                  // body
+  body.add(box(0.034, 0.016, 0.027, maroon, -0.008, 0.031, 0, 0.005));           // cabin
+  for (const sd of [-1, 1]) body.add(box(0.026, 0.008, 0.0012, glassTin, -0.008, 0.032, sd * 0.0137));   // side windows
+  body.add(box(0.0012, 0.009, 0.022, glassTin, 0.0093, 0.032, 0));               // windscreen
+  for (const sd of [-1, 1]) body.add(box(0.07, 0.0022, 0.001, cream, 0, 0.0215, sd * 0.0153));   // cream waist lines
+  body.add(box(0.004, 0.012, 0.022, chromeTin, 0.036, 0.018, 0, 0.001));          // grille
+  for (const sd of [-1, 1]) { body.add(box(0.08, 0.0025, 0.007, darkTin, 0, 0.0095, sd * 0.0165)); const hl = cyl(0.0032, 0.0032, 0.003, chromeTin, 10); hl.rotation.z = Math.PI / 2; hl.position.set(0.037, 0.027, sd * 0.01); body.add(hl); }
+  const spare = cyl(0.0075, 0.0075, 0.004, darkTin, 16); spare.rotation.z = Math.PI / 2; spare.position.set(-0.038, 0.02, 0); body.add(spare);
+  rigid(body);
+  const legs: THREE.Object3D[] = [];
+  for (const x of [-0.022, 0.024]) for (const z of [-0.0155, 0.0155]) { const w = new THREE.Group(); w.position.set(x, 0.0085, z); const t = cyl(0.0085, 0.0085, 0.005, darkTin, 16); t.rotation.x = Math.PI / 2; w.add(t); const hub = cyl(0.0042, 0.0042, 0.0056, chromeTin, 10); hub.rotation.x = Math.PI / 2; w.add(hub); rigid(w); body.add(w); legs.push(w); }
+  const key = windKey(1.1); key.rotation.y = Math.PI / 2; key.position.set(-0.014, 0.02, 0.015); body.add(key);
+  root.scale.setScalar(1.35);
+  return { root, legs, key, body, size: 0.1 };
+}
 /** clockwork pose: legs swing in diagonal pairs, body bobs on each step, the key turns */
 export function poseWalker(t: Toy, phase: number, gait: number, keySpin = 0) {
   const sw = Math.sin(phase) * 0.55 * gait;

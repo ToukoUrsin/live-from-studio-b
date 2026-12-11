@@ -48,7 +48,8 @@ export function buildDom(root: HTMLElement) {
     <div class="t-sub">A pinball table that is a live radio western</div>
     <p class="t-pitch">The director calls a sound. Shoot the lit target and the real effect goes out on air. Hit the wrong one and it comes true on the table &mdash; and the cast has to play along.</p>
     <div class="t-ep">Tonight: <b>Uncle Sam's Forest Rangers &mdash; The Lost Mine</b></div>
-    <button id="go" class="go">PRESS SPACE TO GO ON AIR</button>
+    <button id="go" class="go"><span class="kb">PRESS SPACE TO GO ON AIR</span><span class="tp">TAP TO GO ON AIR</span></button>
+    <div class="t-touch">Tap the left or right half of the table to flip &middot; hold the bottom-right corner to launch</div>
     <div class="t-keys">${KEYS_HTML}</div>
     <div class="t-links"><button id="tEnd">ENDINGS FOUND <span id="tEndN"></span></button><button id="tCred">CREDITS</button></div>
   </div>
@@ -180,8 +181,15 @@ export class UI implements UIHooks {
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.className = ''; }
     if (this.deltaT > 0) { this.deltaT -= dt; if (this.deltaT <= 0) $('#delta').classList.remove('show'); }
   }
+  /** on a touch screen, the first seconds of a show mark where to tap: the two flipper halves and the launch corner (main.ts touchStart) */
+  tapZones() {
+    if (!matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+    let z = document.getElementById('tapz'); if (!z) { z = document.createElement('div'); z.id = 'tapz'; z.setAttribute('aria-hidden', 'true'); z.innerHTML = '<i class="l"><b>FLIP</b></i><i class="r"><b>FLIP</b></i><i class="p"><b>LAUNCH</b></i>'; document.body.append(z); }
+    z.classList.remove('on'); void z.offsetWidth; z.classList.add('on');
+  }
   reset() {
     this.lastScore = -1; this.okT = 0; $('#num').textContent = '\u2014'; $('#scene').textContent = "Uncle Sam's Forest Rangers \u00b7 The Lost Mine";
+    this.tapZones();
     $('#text').innerHTML = '&nbsp;'; $('#who').innerHTML = '&nbsp;'; this.hist = []; this.cur = null; this.renderHist(); $('#evT').textContent = ''; $('#evS').textContent = ''; $('#event').className = 'event'; this.cue(null); this.onAir(false);
   }
   paper(r: Result, board: Promise<{ name: string; score: number; me: boolean }[] | null>) {
