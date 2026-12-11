@@ -5,7 +5,7 @@ import ALIGN from '../data/align.json';
 // written by tools/make-numbers.mjs before it builds the site (the same numbers as numbers.json "voice")
 import NUM from '../data/proof.json';
 const pl = (n: number, w: string) => (n === 1 ? w : w + 's');
-import { drawIcon } from '../render/art.ts';
+import { drawIcon, paintBackglass } from '../render/art.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -26,6 +26,7 @@ export function buildDom(root: HTMLElement) {
 <div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
 <aside id="bg">
+  <canvas id="bgArt" aria-hidden="true"></canvas>
   <header class="marq"><div class="logo">BUMPER <span>'36</span></div><div class="onair" id="onair">ON AIR</div></header>
   <div class="scene" id="scene">Uncle Sam's Forest Rangers &middot; The Lost Mine</div>
   <div class="score"><div class="lbl">LISTENERS</div><div class="num" id="num">&mdash;</div><div class="delta" id="delta"></div></div>
@@ -71,6 +72,12 @@ export function buildDom(root: HTMLElement) {
 
 export class UI implements UIHooks {
   bg = $('#bg'); bannerEl = $('#banner'); bannerT = 0;
+  /** the backglass painting under the HUD: repainted only when the glass changes size */
+  private bgKey = ''; private bgArt = (() => {
+    const c = document.getElementById('bgArt') as HTMLCanvasElement | null; if (!c) return null;
+    const paint = () => { const w = this.bg.clientWidth, h = this.bg.clientHeight, k = Math.min(1.5, window.devicePixelRatio || 1); const key = w + 'x' + h + '@' + k; if (!w || !h || key === this.bgKey) return; this.bgKey = key; paintBackglass(c, w * k, h * k); };
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(paint).observe(this.bg); paint(); return c;
+  })();
   private lastBar = ''; private lastSecs = ''; private lastLow = false; private lastStat = '';
   private words: { el: HTMLElement; t: number; si: number }[] = []; private wordFile = '';
   private deltaT = 0; private lastScore = -1;

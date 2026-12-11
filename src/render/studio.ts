@@ -135,6 +135,10 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   let rg = g.createRadialGradient(tcx, tcy, R * 0.05, tcx, tcy, R * 0.75); rg.addColorStop(0, 'rgba(255,170,90,0.16)'); rg.addColorStop(0.5, 'rgba(255,140,60,0.05)'); rg.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
   rg = g.createRadialGradient(tcx, tcy, R * 0.3, tcx, tcy, R * 0.95); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,0.6)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  // the stage light: the cabinet stands in the lamp's pool and the studio falls off into dimness around it (a tall pool,
+  // the cabinet's shape), so the edges of the frame read as a room at night, not as empty wall
+  g.save(); g.translate(tcx, tcy); g.scale(1, 1.35); rg = g.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 0.36); rg.addColorStop(0, 'rgba(6,3,2,0)'); rg.addColorStop(0.5, 'rgba(6,3,2,0.34)'); rg.addColorStop(1, 'rgba(6,3,2,0.66)');
+  g.fillStyle = rg; g.fillRect(-W * 2, -H * 2, W * 4, H * 4); g.restore();
   // film grain so the gradients never band
   grain(g, W, H);
   return { onAir: oa ? { x: oa.x, y: oa.y, s: oaS } : null, lamps };

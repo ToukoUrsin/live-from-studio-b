@@ -247,7 +247,7 @@ export class TableView {
     const steelG: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.6, 0.014, 0.03).translate(0.018, 0.035, 0.085)];
     // side rails: broad rounded steel (a thin bright box stair-stepped at the low pixel ratios; a rounded rail shades off at its edges)
     for (const x of [-0.27, 0.306]) steelG.push(new THREE.CylinderGeometry(0.0115, 0.0115, 1.2, 16, 1).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(x, 0.05, -0.52));
-    add(steelG, new THREE.MeshStandardMaterial({ color: 0x7e7a72, metalness: 1, roughness: 0.42 }));
+    add(steelG, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 })); // chrome trim: the low tiers map white metal to the chrome matcap
     add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
     // glass: a painted reflection of the studio lamps, added on top (one texture fetch; the camera never moves, so a baked
@@ -386,7 +386,7 @@ export class TableView {
         // a small negative LOD bias keeps the plaque lettering crisp at the low pixel ratios of software GL (measured free; FXAA blurred it and cost 5.5 ms)
         const lod = Number.isFinite(KNOB.lod) ? KNOB.lod : this.tier === 'low' ? -0.6 : -0.3;
         if (lod) { const lb = lod.toFixed(2); n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, ' + lb + ' );'); }; n.customProgramCacheKey = () => 'lod' + lb; }
-      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
+      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.95, kind === 'apron' ? 0.92 : 0.84, kind === 'apron' ? 0.86 : 0.76) }));
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
       else if (m.metalness > 0.5) {
         const c = m.color; const k = m.map ? 'tin' : c.r > 0.9 && c.b > 0.9 ? 'chrome' : c.r > c.b * 1.4 ? 'brass' : c.r < 0.2 ? 'dark' : 'steel';

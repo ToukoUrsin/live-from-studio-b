@@ -120,16 +120,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- the backglass as a lit 1936 glass: deco frame, corner fans, light from behind ---------- */
 #bg { box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 80px rgba(255,180,90,.10), inset 8px 0 0 -4px rgba(226,189,107,.35), -14px 0 34px rgba(0,0,0,.6);
-  background-color: #0a110f; }
+  background: #0a110f; }
 #bg::before { content: ''; position: absolute; inset: calc(5px * var(--ts)); border: 2px solid rgba(226,189,107,.8); border-radius: 6px; pointer-events: none;
   box-shadow: inset 0 0 0 calc(4px * var(--ts)) rgba(6,8,7,.55), inset 0 0 0 calc(5px * var(--ts) + 1px) rgba(226,189,107,.4), 0 0 16px rgba(255,196,110,.22), inset 0 0 22px rgba(255,196,110,.16); }
 #bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
+    linear-gradient(112deg, transparent 0 34%, rgba(255,250,235,.07) 40%, rgba(255,250,235,.025) 47%, transparent 53%, transparent 70%, rgba(255,250,235,.04) 74%, transparent 78%),
     radial-gradient(circle at 0 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top left / 60px 60px no-repeat,
     radial-gradient(circle at 100% 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top right / 60px 60px no-repeat,
     radial-gradient(circle at 0 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom left / 60px 60px no-repeat,
     radial-gradient(circle at 100% 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom right / 60px 60px no-repeat; }
 #bg > * { position: relative; z-index: 1; }
+/* the painted glass under the HUD, with the frame and its fans in front of it */
+#bg > #bgArt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+#bg::before, #bg::after { z-index: 2; }
+/* the head of the cabinet: a walnut stile with a chrome bead where it meets the glass; the glass is bevelled into it */
+html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; border-image: linear-gradient(90deg, #1c0f07 0%, #4f2f18 18%, #6a4122 34%, #3d2313 55%, #2a170b 70%, #6d6d70 74%, #f4f4f2 79%, #a8a8ac 84%, #3c3c40 90%, #121212 100%) 1;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), inset 6px 0 10px rgba(0,0,0,.55), inset 0 0 60px rgba(255,180,90,.12), -16px 0 36px rgba(0,0,0,.65); }
 .marq { margin: calc(4px * var(--ts)) calc(6px * var(--ts)) 0; padding: calc(6px * var(--ts)) calc(8px * var(--ts)); border-radius: 6px; border-bottom: 0;
   background: radial-gradient(90% 120% at 50% 0%, rgba(255,214,140,.22), rgba(255,180,90,.04) 70%), linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.35)); box-shadow: inset 0 0 0 1px rgba(226,189,107,.45), 0 1px 0 rgba(0,0,0,.6); }
 .logo { text-shadow: 0 0 14px rgba(255,200,110,.65), 0 0 34px rgba(255,170,70,.35), 0 2px 0 #3a2a10; }
