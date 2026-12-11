@@ -52,68 +52,11 @@
   },
   {
    "k": "line",
-   "id": "RL1c",
+   "id": "RL1t",
    "who": "DIRECTOR",
-   "text": "See that? A cow, right in Bess's kitchen. Here's what the other wrong ones do.",
+   "text": "Thunder, hooves, the siren: they come true too. Try them on the air.",
    "mute": true,
    "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "RT1",
-   "toy": "storm",
-   "who": "DIRECTOR",
-   "text": "Thunder brings the rain. The table goes wet and slick, and the ball runs fast.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "RT2",
-   "toy": "horse",
-   "who": "DIRECTOR",
-   "text": "Hooves, and every motor car in the play is a horse.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "RT3",
-   "toy": "fire",
-   "who": "DIRECTOR",
-   "text": "And the siren brings the fire truck. Two balls, kid. Keep them both up.",
-   "pre": true
-  },
-  {
-   "k": "line",
-   "id": "RL1e",
-   "who": "DIRECTOR",
-   "text": "On the air, all of that happens for real. Now the right sounds.",
-   "mute": true,
-   "pre": true
-  },
-  {
-   "k": "line",
-   "id": "RL1d",
-   "file": "RL1",
-   "who": "DIRECTOR",
-   "text": "Thirty seconds to air. Let me hear the phone bell.",
-   "trim": [
-    [
-     4,
-     9
-    ]
-   ],
-   "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "R01",
-   "prop": "bell",
-   "label": "PHONE BELL (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The phone bell, kid. On the air you get one shot."
-   }
   },
   {
    "k": "line",

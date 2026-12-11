@@ -132,6 +132,8 @@ export class AudioEngine {
   drain() { this.tone(330, 110, 0.6, 0.45, 'triangle'); this.tone(220, 70, 0.8, 0.35, 'sine', 'table', 0.12); }
   lane() { this.chime(1568, 0.18); }
   rollover() { this.nz(0.03, 3500, 2, 0.25); this.chime(1318, 0.15); }
+  /** a cue goes live: the studio's two-note cue light, over the table and under the voices */
+  cueCall() { this.chime(988, 0.34); this.chime(1318, 0.34, 0.13); }
   cueOk() { this.chime(784, 0.42); this.chime(988, 0.38, 0.11); this.chime(1175, 0.38, 0.22); }
   miss() { this.tone(220, 180, 0.35, 0.3, 'sawtooth'); this.tone(165, 120, 0.45, 0.3, 'sawtooth', 'table', 0.12); }
   knocker() { this.tone(70, 35, 0.25, 1.0, 'square'); this.nz(0.12, 300, 0.7, 0.9); }

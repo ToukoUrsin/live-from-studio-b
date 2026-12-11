@@ -68,7 +68,7 @@ try {
     rep.finale = await page.evaluate(() => { const f = window.__b36.game.finale; return f && { phase: f.phase, i: f.i, n: f.n, hits: f.hits, toys: f.toys, len: +f.len.toFixed(1), cue: document.querySelector('#cueLabel')?.textContent || '' }; });
     await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }).catch(() => {}); await sleep(1500);
     await page.screenshot({ path: OUT + '/' + TAG + '08-paper.png' }); rep.paperState = await page.evaluate(() => window.__b36.state);
-    await page.click('#pCred').catch(() => {}); await sleep(400); await page.screenshot({ path: OUT + '/' + TAG + '09-credits.png' }); await page.keyboard.press('Escape');
+    await page.click('#pCred').catch(() => {}); await sleep(900); await page.screenshot({ path: OUT + '/' + TAG + '09-credits.png' }); await page.keyboard.press('Escape');
     await page.keyboard.press('Enter'); await sleep(1500); rep.again = await G(page);
     for (const [w, h] of [[1024, 640], [1920, 1080], [3440, 1440]]) { await page.setViewportSize({ width: w, height: h }); await sleep(900); await page.screenshot({ path: OUT + '/' + TAG + '07-size-' + w + 'x' + h + '.png' }); }
     await page.close();
