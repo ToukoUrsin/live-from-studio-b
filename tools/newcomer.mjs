@@ -21,7 +21,7 @@ for (const ep of EPS) {
   // every change of on-screen text, with the game clock
   await page.evaluate(() => {
     window.__txt = []; const t0 = performance.now(); const last = {};
-    const ids = ['banner', 'event', 'cue', 'callout', 'who', 'text', 'stat', 'onair', 'scene', 'delta'];
+    const ids = ['banner', 'event', 'cue', 'callout', 'who', 'text', 'stat', 'onair', 'scene', 'delta', 'launch', 'rehskip'];
     setInterval(() => { for (const id of ids) { const el = document.getElementById(id); if (!el) continue; const vis = (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') && el.getClientRects().length > 0 && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden'; const s = vis ? (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) + (id === 'cue' || id === 'onair' || id === 'banner' || id === 'event' || id === 'callout' ? ' [' + el.className + ']' : '') : ''; if (s !== last[id]) { last[id] = s; window.__txt.push([+((performance.now() - t0) / 1000).toFixed(2), id, s]); } } }, 100);
   });
   const state = () => page.evaluate(() => { const g = window.__b36.game; const b = g.sim.balls; return { st: window.__b36.state, gt: +g.gt.toFixed(1), step: g.stepId, live: g.live, reh: g.rehearsal, plunger: !!g.sim.ballOnPlunger(), balls: b.map(q => [+q.x.toFixed(3), +q.y.toFixed(3), +q.vx.toFixed(2), +q.vy.toFixed(2), q.inLane ? 1 : 0]), ball: g.ball, lis: g.listeners, clean: g.clean, wrong: g.wrongs, missed: g.missed, flags: [...g.flags], active: g.active ? { obj: g.active.objId, armed: g.active.armed } : null, paused: g.paused, demoAt: g.demoAt, post: +g.postT.toFixed(1) }; });

@@ -51,43 +51,15 @@
    "pre": true
   },
   {
-   "k": "line",
-   "id": "KRL1c",
-   "who": "DIRECTOR",
-   "text": "See that? Now there's a cow at the ranger station. Here's what the other wrong ones do.",
-   "mute": true,
-   "pre": true
-  },
-  {
    "k": "tour",
-   "id": "KRT1",
-   "toy": "storm",
+   "id": "KRT",
+   "toys": [
+    "storm",
+    "horse",
+    "fire"
+   ],
    "who": "DIRECTOR",
-   "text": "Thunder brings the rain. The table goes wet and slick, and the ball runs fast.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "KRT2",
-   "toy": "horse",
-   "who": "DIRECTOR",
-   "text": "Hooves, and Mr. Kyger's motor car is a horse.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "KRT3",
-   "toy": "fire",
-   "who": "DIRECTOR",
-   "text": "And the siren brings the fire truck. Two balls, kid. Keep them both up.",
-   "pre": true
-  },
-  {
-   "k": "line",
-   "id": "KRL1e",
-   "who": "DIRECTOR",
-   "text": "On the air, all of that happens for real. Now the right sounds.",
-   "mute": true,
+   "text": "Every wrong one comes true: thunder brings rain, hooves a horse, the siren a fire truck.",
    "pre": true
   },
   {

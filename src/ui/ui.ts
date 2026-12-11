@@ -18,6 +18,24 @@ export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-stor
 
 export const KEYS_HTML = '<span class="kr"><kbd>Z</kbd><kbd>/</kbd> or <kbd class="w">Shift</kbd> or <kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd class="w">mouse</kbd> <i>flippers</i></span> <span class="kr"><kbd class="sp">Space</kbd> <i>hold, release: plunger</i></span> <span class="kr"><kbd>X</kbd><kbd>C</kbd> <i>nudge</i> <kbd>P</kbd> <i>pause</i> <kbd>N</kbd> <i>mute</i></span>';
 
+const COARSE = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+/** the launch prompt, the rehearsal skip plate and the strip's type size (placed each frame by main.ts placeLaunch) */
+const HUD_CSS = `
+#launch { position: fixed; left: 0; top: 0; z-index: 4; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center; box-sizing: border-box; padding: .28em .45em .38em; background: rgba(16,10,5,.86); border: 2px solid #c9a24a; border-radius: 10px; box-shadow: 0 0 26px rgba(255,190,80,.35), 0 6px 18px rgba(0,0,0,.5); }
+#launch b { display: block; font-family: 'Limelight', serif; font-weight: 400; color: #fff3d0; letter-spacing: .05em; line-height: 1.05; text-shadow: 0 0 18px rgba(255,190,80,.8); animation: cuepulse 1s infinite; white-space: nowrap; }
+#launch i { display: block; font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; color: #f1dcae; font-size: .46em; letter-spacing: .1em; margin-top: .3em; }
+#launch .lm { display: block; height: .16em; margin: .4em .3em 0; background: rgba(255,255,255,.14); border-radius: 3px; overflow: hidden; }
+#launch .lm u { display: block; height: 100%; background: linear-gradient(90deg, #5fd3c4, #ffd45e); transform-origin: 0 50%; transform: scaleX(0); }
+#launch s { display: none; text-decoration: none; font-family: 'Courier Prime', monospace; font-weight: 700; color: #7fe6d6; font-size: .42em; letter-spacing: .08em; margin-top: .45em; }
+#launch.reh s { display: block; }
+#rehskip { position: fixed; z-index: 4; display: none; pointer-events: none; box-sizing: border-box; padding: .6em .6em .7em; background: rgba(16,10,5,.9); border: 2px solid #c9a24a; border-radius: 8px; color: #f1dcae; font-family: 'Courier Prime', monospace; font-weight: 700; text-align: center; line-height: 1.25; }
+#rehskip b { display: block; font-family: 'Limelight', serif; font-weight: 400; color: #ffd45e; letter-spacing: .1em; font-size: 1.2em; margin-bottom: .35em; }
+#rehskip span { display: block; } #rehskip .k { margin-top: .5em; color: #fff3d0; font-size: 1.1em; }
+#rehskip kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 2px solid #ffd45e; border-radius: 4px; color: #ffd45e; font-family: inherit; }
+#callout i { font-size: .5em; letter-spacing: .12em; }
+.stat { font-size: calc(17px * var(--ts)); } .stat .mode { font-size: 1.12em; } .stat .plg { font-size: 1.3em; }
+@media (prefers-reduced-motion: reduce) { #launch b { animation: none; } }
+`;
 export function buildDom(root: HTMLElement) {
   root.innerHTML = `
 <div id="room" aria-hidden="true"><canvas id="studio"></canvas><div id="roomfx"></div><div id="lamp"><span>ON AIR</span></div></div>
@@ -26,6 +44,9 @@ export function buildDom(root: HTMLElement) {
 <div id="castcap" aria-hidden="true"><div class="who"></div><div class="said"></div></div>
 <div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
+<div id="launch" aria-hidden="true"><b>${COARSE ? 'HOLD BOTTOM RIGHT' : 'HOLD SPACE'}</b><i>LET GO TO LAUNCH THE BALL</i><span class="lm"><u></u></span><s>REHEARSAL \u00b7 PRESS S TO SKIP IT</s></div>
+<div id="rehskip" aria-hidden="true"><b>REHEARSAL</b><span>Two practice cues, no score.</span><span class="k">Press <kbd>S</kbd> to skip straight to the show</span></div>
+<style>${HUD_CSS}</style>
 <aside id="bg">
   <canvas id="bgArt" aria-hidden="true"></canvas>
   <header class="marq"><div class="logo">BUMPER <span>'36</span></div><div class="onair" id="onair">ON AIR</div></header>
@@ -122,7 +143,7 @@ export class UI implements UIHooks {
     if (!this.enabled) return;
     const el = $('#cue');
     if (!c && this.okT > 0) return; if (c) { this.okT = 0; this.lastProp = c.prop; }
-    this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.demo ? 'THE WRONG ONE' : c.rehearsal ? 'REHEARSAL' : c.hurry ? 'HURRY-UP' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
+    this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.demo ? 'THE WRONG ONE \u00b7 SHOOT IT' : c.rehearsal ? 'PRACTICE \u00b7 SHOOT IT' : c.hurry ? 'HURRY-UP \u00b7 SHOOT IT' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
     if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
@@ -135,8 +156,10 @@ export class UI implements UIHooks {
     const tf = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(3) + ')'; if (tf !== this.lastBar) { this.lastBar = tf; ($('#cueBar') as HTMLElement).style.transform = tf; }
     const st = hurry != null ? fmt(hurry) + ' \u00b7 ' + Math.ceil(secs) + 's' : Math.ceil(secs) + 's'; if (st !== this.lastSecs) { this.lastSecs = st; $('#cueSecs').textContent = st; }
     const low = frac < 0.3; if (low !== this.lastLow) { this.lastLow = low; $('#cue').classList.toggle('low', low); }
+    // the last seconds count down on the table too, beside the called target
+    if (this.coBase) { const cs = secs <= 6 ? this.coBase + ' \u00b7 ' + Math.max(0, Math.ceil(secs)) + 's' : this.coBase; if (cs !== this.lastCo) { this.lastCo = cs; $('#coSub').textContent = cs; } }
   }
-  private okT = 0; private lastProp = '';
+  private okT = 0; private lastProp = ''; private coBase = ''; private lastCo = '';
   private cueIcon(prop: string) {
     const cv = $('#cueIcon') as HTMLCanvasElement; const g = cv.getContext('2d')!; g.clearRect(0, 0, cv.width, cv.height);
     cv.style.display = prop && prop !== 'all' ? '' : 'none'; if (!prop || prop === 'all') return;
@@ -145,8 +168,8 @@ export class UI implements UIHooks {
   }
   /** the cue callout over the called target on the playfield (the view positions it every frame) */
   private callout(prop: string, text: string, sub: string, cls: string) {
-    const co = $('#callout'); if (!prop || prop === 'all') { co.className = 'hidden'; return; }
-    co.className = cls; $('#coText').textContent = text; $('#coSub').textContent = sub;
+    const co = $('#callout'); this.coBase = ''; if (!prop || prop === 'all') { co.className = 'hidden'; return; }
+    co.className = cls; $('#coText').textContent = text; $('#coSub').textContent = sub; this.coBase = cls.startsWith('live') ? sub : ''; this.lastCo = sub;
     const cv = $('#coIcon') as HTMLCanvasElement; const g = cv.getContext('2d')!; g.clearRect(0, 0, 96, 96);
     g.fillStyle = cls === 'ok' ? '#e9ffef' : '#f6ead0'; g.beginPath(); g.arc(48, 48, 44, 0, Math.PI * 2); g.fill(); g.strokeStyle = cls === 'ok' ? '#8ff0a8' : '#d9b25a'; g.lineWidth = 5; g.stroke();
     drawIcon(g, prop, 48, 48, 62, '#3a1d0e');
@@ -172,7 +195,7 @@ export class UI implements UIHooks {
   status(s: { ball: number; balls: number; combo: number; story: number; flags: string[]; mode: string; tiltWarn: number; save: boolean; plunger: boolean }) {
     if (!this.enabled) return;
     const f = (k: string, n: string) => '<span class="flag' + (s.flags.includes(k) ? ' on' : '') + '">' + n + '</span>';
-    const html = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
+    const html = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">' + (COARSE ? 'HOLD BOTTOM RIGHT, LET GO' : 'HOLD SPACE, LET GO') + '</span>' : '');
     if (html !== this.lastStat) { this.lastStat = html; $('#stat').innerHTML = html; }
   }
   onAir(on: boolean) { $('#onair').classList.toggle('lit', on); $('#lamp').classList.toggle('lit', on); }

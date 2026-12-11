@@ -51,43 +51,15 @@
    "pre": true
   },
   {
-   "k": "line",
-   "id": "RL1c",
-   "who": "DIRECTOR",
-   "text": "See that? A cow, right in Bess's kitchen. Here's what the other wrong ones do.",
-   "mute": true,
-   "pre": true
-  },
-  {
    "k": "tour",
-   "id": "RT1",
-   "toy": "storm",
+   "id": "RT",
+   "toys": [
+    "storm",
+    "horse",
+    "fire"
+   ],
    "who": "DIRECTOR",
-   "text": "Thunder brings the rain. The table goes wet and slick, and the ball runs fast.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "RT2",
-   "toy": "horse",
-   "who": "DIRECTOR",
-   "text": "Hooves, and every motor car in the play is a horse.",
-   "pre": true
-  },
-  {
-   "k": "tour",
-   "id": "RT3",
-   "toy": "fire",
-   "who": "DIRECTOR",
-   "text": "And the siren brings the fire truck. Two balls, kid. Keep them both up.",
-   "pre": true
-  },
-  {
-   "k": "line",
-   "id": "RL1e",
-   "who": "DIRECTOR",
-   "text": "On the air, all of that happens for real. Now the right sounds.",
-   "mute": true,
+   "text": "Every wrong one comes true: thunder brings rain, hooves a horse, the siren a fire truck.",
    "pre": true
   },
   {

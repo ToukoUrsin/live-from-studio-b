@@ -77,6 +77,7 @@ export const CLAIMS = [
   [/(\d+) wrong sounds? shot straight onto the air/i, 'that many aimed wrong sounds', (L, r, g, m) => L.wrongShots === +m[1]],
   [/never three clean cues in a row/i, 'no run of three clean cues', (L) => L.bestCombo < 4],
   [/only (\d+) cues? on the mark/i, 'that many cues on the mark', (L, r, g, m) => L.clean === +m[1]],
+  [/only (\d+) of (\d+) cues? on the mark/i, 'that many of the show\'s cues on the mark', (L, r, g, m) => L.clean === +m[1] && g.showCues() === +m[2]],
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
 ];
 const WHY = [
@@ -88,6 +89,7 @@ const WHY = [
   [/no stand-by ball/, (L) => L.standby > 0],
   [/three clean cues in a row/, (L) => L.bestCombo < 4],
   [/five cues on the mark/, (L) => L.clean < 5],
+  [/most of the cues on the mark/, (L, r, g) => L.clean * 2 <= g.showCues()],
 ];
 
 /** every mismatch between the paper and the log, as short strings (empty: the paper is true) */

@@ -15,7 +15,7 @@ await pool([
 ], 3);
 const vp = J('test-out/voice-proof.json');
 const simAll = [J('test-out/show-sim-all-2.json'), J('test-out/show-sim-all-1.json')];
-const runsAll = ['dumb', 'track', 'aim', 'chaos'].flatMap(b => [1, 2].map(e => J('test-out/runs-' + b + '-ep' + e + '.json'))).flat();
+const runsAll = ['flail', 'dumb', 'track', 'aim', 'chaos'].flatMap(b => [1, 2].map(e => J('test-out/runs-' + b + '-ep' + e + '.json'))).flat();
 const qs = a => { const s = [...a].sort((x, y) => x - y); const at = p => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(3); return { n: s.length, med: at(0.5), p95: at(0.95), max: +s[s.length - 1].toFixed(3) }; };
 const voice = {
   note: 'cover: audio-clock seconds from a wrong-target hit to the first audible sample (|x| > 0.02) of the cast cover line, over every wrong hit with a cover in the director-cut bot shows (the onsets are decoded in Chromium by tools/voice-proof.mjs). highlight: seconds between the lit caption word and the same word in ElevenLabs Scribe word times of the same file, |error|, on lines where both agree on every word; even = words spread evenly over the clip',
@@ -36,7 +36,7 @@ const size = (re) => files.filter(f => re.test(f)).reduce((s, f) => s + fs.statS
 const js = files.filter(f => /\.js$/.test(f)); const kb = b => Math.round(b / 1024);
 const bots = (f, keys) => { const o = J(f); return Object.fromEntries(Object.entries(o).filter(([k]) => !keys || keys.some(x => k.startsWith(x))).map(([k, v]) => [k, {
   shows: v.shows, ballLifeSecs: v.ballLife, onAirSecs: v.airSecs, naturalSignOff: +v.naturalEnd.toFixed(3), tiers: v.tiers, endings: v.endings, headlines: v.headlines,
-  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med, thingsCameTrue: v.stories.med, storiesOnPurpose: v.aimed.med, standByBalls: v.standby.med, drainsOnAir: v.airDrains.med }, showSecs: v.showSecs, coverMs: v.coverMs, finaleSecs: v.finaleSecs, finaleReached: v.finaleReached, finaleGoldRunHits: v.finaleHits, finaleGoldRunSteps: v.finaleSteps, finaleToys: v.finaleToys, rehearsalCowAtSecs: v.demoAt, closingSharePct: v.wizShare, listenersBySource: v.lisBy, ballSearches: v.ballSearches, postKicks: v.postKicks, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio, paperCheck: v.paper ? { checked: v.paper.checked, untrue: v.paper.untrue } : null }])); };
+  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med, thingsCameTrue: v.stories.med, storiesOnPurpose: v.aimed.med, standByBalls: v.standby.med, drainsOnAir: v.airDrains.med }, showSecs: v.showSecs, coverMs: v.coverMs, finaleSecs: v.finaleSecs, finaleReached: v.finaleReached, finaleGoldRunHits: v.finaleHits, finaleGoldRunSteps: v.finaleSteps, finaleToys: v.finaleToys, rehearsalCowAtSecs: v.demoAt, rehearsalSecs: v.airAt, closingSharePct: v.wizShare, listenersBySource: v.lisBy, ballSearches: v.ballSearches, postKicks: v.postKicks, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio, paperCheck: v.paper ? { checked: v.paper.checked, untrue: v.paper.untrue } : null }])); };
 const numbers = {
   generated: new Date().toISOString(), tool: 'tools/make-numbers.mjs',
   build: { jsKB: kb(js.reduce((s, f) => s + fs.statSync(f).size, 0)), jsGzipKB: kb(js.reduce((s, f) => s + zlib.gzipSync(fs.readFileSync(f)).length, 0)), audioKB: kb(size(/\.mp3$/)), siteKB: kb(size(/./)), files: files.length },
@@ -44,7 +44,7 @@ const numbers = {
   aimTable: { reachable: Object.keys(sim.aim.reach || {}).length, unreachable: sim.aim.unreachable, noTenMsWindow: sim.aim.notAimable },
   stuckScan: { postDown: J('test-out/stuck-scan-base.json'), postUp: J('test-out/stuck-scan-post.json') },
   bots: {
-    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). dumb = random late flipping, track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
+    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). flail = random flailing (presses at random moments, more often while a ball is low, never timed to it), dumb = a late beginner (watches the ball, flips 70-150 ms late, sometimes 300 ms), track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
     directorsCut: { ...bots('test-out/show-sim-all-2.json'), ...bots('test-out/show-sim-all-1.json') },
     everyLine: bots('test-out/show-sim-aim-both-every.json'),
   },

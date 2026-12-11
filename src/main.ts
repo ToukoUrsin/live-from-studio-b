@@ -249,18 +249,59 @@ function adapt(dt: number) {
 // ---------------- loop ----------------
 const titleEl = document.getElementById('title')!;
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
-/** the banner never prints over the apron's own lettering: while the apron is on screen the banner becomes a plate laid over the
- *  whole apron (opaque, the apron's width), else it sits in its usual slot at the bottom of the playfield */
-let bannerEl: HTMLElement | null = null; let bannerOn = '';
+/** banners never print over play: beside a side strip they sit in the strip, in the gap under the sound-cue card; with no strip
+ *  (portrait) they become a plate over the apron while the apron is on screen, else they keep their slot at the bottom of the playfield */
+let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null;
+const BANNER_PROPS = ['left', 'right', 'top', 'bottom', 'width', 'height', 'min-height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom', 'z-index', 'padding'];
 function placeBanner() {
   const el = bannerEl ||= document.getElementById('banner'); if (!el || !view) return;
-  const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
-  const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
-  const onApron = el.classList.contains('show') && top > innerHeight * 0.45 && h > 26;
-  const key = onApron ? [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',') : '';
+  const shown = el.classList.contains('show'); const bw = v.backglassW;
+  let key = ''; let sty: Record<string, string> | null = null;
+  const plate = { margin: '0', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,10,5,.95)', borderTop: '2px solid #c9a24a', borderBottom: '2px solid #c9a24a', maxWidth: 'none', right: 'auto', bottom: 'auto', zIndex: '4' };
+  if (shown && bw > 150) {
+    const c = (cueCard ||= document.getElementById('cue'))?.getBoundingClientRect();
+    const left = innerWidth - bw + 10, w = bw - 20, top = c && c.bottom > 0 ? c.bottom + 10 : innerHeight * 0.38, fs = Math.max(15, Math.min(30, w * 0.085));
+    key = 's' + [left, top, w].map(Math.round).join(',');
+    sty = { ...plate, left: left + 'px', width: w + 'px', top: top + 'px', height: 'auto', minHeight: (fs * 2.4) + 'px', padding: '.25em .5em', fontSize: fs + 'px' };
+  } else if (shown) {
+    const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
+    const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
+    if (top > innerHeight * 0.45 && h > 26) {
+      key = 'a' + [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',');
+      sty = { ...plate, left: tl.x + 'px', width: (br.x - tl.x) + 'px', top: top + 'px', height: h + 'px', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' };
+    }
+  }
   if (key === bannerOn) return; bannerOn = key; const s = el.style;
-  if (!onApron) { for (const p of ['left', 'right', 'top', 'bottom', 'width', 'height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom']) s.removeProperty(p); return; }
-  Object.assign(s, { left: tl.x + 'px', right: 'auto', width: (br.x - tl.x) + 'px', maxWidth: 'none', top: top + 'px', bottom: 'auto', height: h + 'px', margin: '0', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,10,5,.95)', borderTop: '2px solid #c9a24a', borderBottom: '2px solid #c9a24a', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' });
+  for (const p of BANNER_PROPS) s.removeProperty(p);
+  if (sty) Object.assign(s, sty);
+}
+/** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
+ *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
+let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = '';
+const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
+function placeLaunch() {
+  launchEl ||= document.getElementById('launch'); skipEl ||= document.getElementById('rehskip'); if (!launchEl || !skipEl || !view || !game) return;
+  const g = game; const live = state === 'play' && !paused && g.started && !g.attractMode && !g.over;
+  const wait = live && !!g.sim.ballOnPlunger() && g.sim.balls.length === 1;
+  let k = 'off';
+  if (wait) {
+    const a = view.screenOf(-0.1, 0.25, 0.02), b = view.screenOf(0.1, 0.25, 0.02), w = Math.max(170, b.x - a.x), fs = Math.max(22, Math.min(56, w * 0.16));
+    const reh = g.rehearsal && !g.skipReh && !coarse;
+    k = [Math.round((a.x + b.x) / 2), Math.round(a.y), Math.round(w), reh ? 1 : 0].join(',');
+    if (k !== launchKey) {
+      const s = launchEl.style; s.display = 'block'; s.left = ((a.x + b.x) / 2) + 'px'; s.top = a.y + 'px'; s.width = Math.round(w * 1.15) + 'px'; s.fontSize = fs + 'px';
+      launchEl.classList.toggle('reh', reh);
+    }
+    const bar = launchEl.querySelector('u') as HTMLElement | null; if (bar) bar.style.transform = 'scaleX(' + (g.plungerHeld ? Math.max(0.04, g.plungerPull) : 0).toFixed(3) + ')';
+  } else if (launchKey !== 'off') launchEl.style.display = 'none';
+  launchKey = k;
+  // the rehearsal skip, beside the table (the margin left of the cabinet), while there is room for it
+  let sk = 'off';
+  if (live && g.rehearsal && !g.skipReh && !coarse && v.backglassW > 0) {
+    const edge = Math.min(view.screenOf(-0.3, 0.1, 0).x, view.screenOf(-0.3, 0.6, 0).x, view.screenOf(-0.3, 1.0, 0).x);
+    if (edge > 120) sk = [Math.round(Math.min(edge - 20, 260)), Math.round(innerHeight * 0.42)].join(',');
+  }
+  if (sk !== skipKey) { skipKey = sk; const s = skipEl.style; if (sk === 'off') s.display = 'none'; else { const [w, top] = sk.split(',').map(Number); Object.assign(s, { display: 'block', left: '10px', top: top + 'px', width: w + 'px', fontSize: Math.max(13, Math.min(20, w * 0.085)) + 'px' }); } }
 }
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
@@ -271,7 +312,7 @@ function frame(now: number) {
   // software GL: the attract table behind the title card draws every other frame (the card and its buttons stay at full rate)
   if (soft) view.setRenderEvery(halfRate || !titleEl.classList.contains('hidden') ? 2 : 1);
   view.render(v, paused ? 0 : dt);
-  placeBanner();
+  placeBanner(); placeLaunch();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
   if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
