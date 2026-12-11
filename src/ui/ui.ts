@@ -14,7 +14,7 @@ const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const ENDS = (w: string) => /[.!?\u2014]["'\u201d\u2019)]*$/.test(w) && !/^(Mrs?|Ms|Dr|St|Mt|Jr|Sr)\.$/.test(w);
 const tailSent = (s: string) => { const ws = s.trim().split(/\s+/); const p: string[] = []; let cur: string[] = []; for (const w of ws) { cur.push(w); if (ENDS(w)) { p.push(cur.join(' ')); cur = []; } } if (cur.length) p.push(cur.join(' ')); let out = ''; for (let i = p.length - 1; i >= 0; i--) { const nx = out ? p[i] + ' ' + out : p[i]; if (out && nx.length > 96) break; out = nx; } return out.length < s.trim().length ? '\u2026 ' + out : out; };
 const WHO: Record<string, string> = { DIRECTOR: 'THE DIRECTOR', ANNOUNCER: 'ANNOUNCER' };
-export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm'];
+export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm', 'rough'];
 
 export const KEYS_HTML = '<span class="kr"><kbd>Z</kbd><kbd>/</kbd> or <kbd class="w">Shift</kbd> or <kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd class="w">mouse</kbd> <i>flippers</i></span> <span class="kr"><kbd class="sp">Space</kbd> <i>hold, release: plunger</i></span> <span class="kr"><kbd>X</kbd><kbd>C</kbd> <i>nudge</i> <kbd>P</kbd> <i>pause</i> <kbd>N</kbd> <i>mute</i></span>';
 
@@ -202,8 +202,8 @@ export class UI implements UIHooks {
     <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}
   </div>
 </div>
-<div class="ending">${r.tier === 'flop' ? 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
-<div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? undefined : r.ending)}</div>
+<div class="ending">${r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? 'rough' : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>
 <div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;
     board.then(b => { const el = document.getElementById('board'); if (!el) return; el.innerHTML = b && b.length ? '<b>TOP LISTENERS</b> ' + b.map((x, i) => '<span' + (x.me ? ' class="me"' : '') + '>' + (i + 1) + '. ' + esc(x.name) + ' ' + fmt(x.score) + '</span>').join(' ') : ''; }).catch(() => {});

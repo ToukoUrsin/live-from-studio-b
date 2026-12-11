@@ -34,7 +34,7 @@
    "k": "line",
    "id": "KRL1b",
    "who": "DIRECTOR",
-   "text": "First, the trick of it, kid. Shoot the wrong one: the red cowbell.",
+   "text": "Out West, kid, a wrong sound comes true. Ring the cowbell.",
    "mute": true,
    "pre": true
   },
@@ -54,7 +54,39 @@
    "k": "line",
    "id": "KRL1c",
    "who": "DIRECTOR",
-   "text": "See that? On the air, a wrong sound comes true. Now the right ones.",
+   "text": "See that? Now there's a cow at the ranger station. Here's what the other wrong ones do.",
+   "mute": true,
+   "pre": true
+  },
+  {
+   "k": "tour",
+   "id": "KRT1",
+   "toy": "storm",
+   "who": "DIRECTOR",
+   "text": "Thunder brings the rain. The table goes wet and slick, and the ball runs fast.",
+   "pre": true
+  },
+  {
+   "k": "tour",
+   "id": "KRT2",
+   "toy": "horse",
+   "who": "DIRECTOR",
+   "text": "Hooves, and Mr. Kyger's motor car is a horse.",
+   "pre": true
+  },
+  {
+   "k": "tour",
+   "id": "KRT3",
+   "toy": "fire",
+   "who": "DIRECTOR",
+   "text": "And the siren brings the fire truck. Two balls, kid. Keep them both up.",
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "KRL1e",
+   "who": "DIRECTOR",
+   "text": "On the air, all of that happens for real. Now the right sounds.",
    "mute": true,
    "pre": true
   },

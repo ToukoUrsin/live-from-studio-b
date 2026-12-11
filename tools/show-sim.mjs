@@ -11,6 +11,7 @@ const TRACES = [];
 // a variant: 'every' (every line), b64:<base64 JSON> (quotes do not survive drun), or plain JSON
 const A6 = process.argv[6] || ''; const VAR = A6 === 'every' ? { game: { everyLine: true } } : A6.startsWith('b64:') ? JSON.parse(Buffer.from(A6.slice(4), 'base64').toString()) : JSON.parse(A6 || '{}'); Object.assign(TABLE_OPTS, VAR.table || {}); Object.assign(DEFAULT_PARAMS, VAR.sim || {});
 const { Game } = await import('../src/game/game.ts');
+const { checkPaper } = await import('./paper-check.mjs');
 const { EP2_PROPS, EP1_PROPS } = await import('../src/game/props.ts');
 /** SEED0 (env): first seed, for a fresh set of shows to check a rule on (runs file gets a -s<SEED0> suffix) */
 const SEED0 = +(process.env.SEED0 || 1000);
@@ -56,30 +57,35 @@ function mkAudio() {
   };
   return new Proxy(a, { get(t, k) { return k in t ? t[k] : noop; } });
 }
-function mkUI(log) {
+function mkUI(log, plog = []) {
   const u = { endedR: null };
   u.ended = r => { u.endedR = r; };
-  u.event = (t, s) => log.push(t); u.banner = t => log.push(t);
+  // plog: what the player saw and heard, for the paper check (tools/paper-check.mjs)
+  u.event = (t, s) => { log.push(t); plog.push({ k: 'event', title: t, sub: s }); }; u.banner = t => { log.push(t); plog.push({ k: 'banner', text: t }); };
+  u.score = (lis, d, why) => plog.push({ k: 'score', lis, d, why }); u.line = (who, text, file, kind) => plog.push({ k: 'line', who, kind }); u.onAir = on => plog.push({ k: 'onair', on }); u.cue = c => plog.push({ k: 'cue', label: c ? c.label : null });
   return new Proxy(u, { get(t, k) { return k in t ? t[k] : noop; } });
 }
 async function runShow(seed, skill, epNo) {
   const ep = JSON.parse(fs.readFileSync('src/data/episode' + epNo + '.json', 'utf8'));
   const props = epNo === 1 ? EP1_PROPS : EP2_PROPS;
-  const log = []; const audio = mkAudio(); const ui = mkUI(log);
+  const log = []; const plog = []; const audio = mkAudio(); const ui = mkUI(log, plog);
   const g = new Game(audio, ui, ep, props, seed); audio._g = g; g.bot = true; g.botSkill = skill === 'dumb' ? 'dumb' : 'aim'; g.botChaos = skill === 'chaos' ? 1 : skill === 'mixed' ? 0.25 : 0;
   if (INF) g.ballsTotal = 99; Object.assign(g, VAR.game || {});
   const lisBy = {}; const addL = g.addListeners.bind(g); g.addListeners = (n, why) => { const before = g.listeners; addL(n, why); const d = g.listeners - before; if (d) { const k = (why || 'playfield').replace(/ \(.*$/, '').replace(/^ON CUE: .*/, 'ON CUE').replace(/^JACKPOT.*/, 'JACKPOT'); const kk = g.wizard ? 'CLOSING' : g.live ? k : 'pre'; lisBy[kk] = (lisBy[kk] || 0) + d; } };
+  // a drain while tilted costs the drain but shows no dead-air notice: log it as the player sees it (the tilt, then the ball gone)
+  const origOnDrain = g.onDrain.bind(g); g.onDrain = () => { if (g.tilted && g.live && !g.closing && !g.over && !g.sim.balls.length) plog.push({ k: 'tilt', drain: true }); origOnDrain(); };
   g.start();
   const drains = { centre: 0, outL: 0, outR: 0, saved: 0 }; let lastOut = { L: -9, R: -9 }; const ring = [];
   const origStep = g.sim.step.bind(g.sim); let sc = 0;
-  g.sim.step = dt => { origStep(dt); if ((++sc & 7) === 0 && g.sim.balls.length === 1) { const b = g.sim.balls[0]; ring.push([+b.x.toFixed(4), +b.y.toFixed(4), g.sim.flippers[0].pressed ? 1 : 0, g.sim.flippers[1].pressed ? 1 : 0]); if (ring.length > 160) ring.shift(); } };
+  g.sim.step = dt => { origStep(dt); if (process.env.BOTLOG && sc % 120 === 0 && g.gt < +process.env.BOTLOG) { const b = g.sim.balls[0]; console.log('BL', g.gt.toFixed(2), g.bs.mode, g.bs.side, b ? [b.x, b.y, b.vx, b.vy].map(v => v.toFixed(3)).join(',') : '-', g.sim.flippers.map(f => f.pressed ? 1 : 0).join(''), g.active ? g.active.objId : ''); } if ((++sc & 7) === 0 && g.sim.balls.length === 1) { const b = g.sim.balls[0]; ring.push([+b.x.toFixed(4), +b.y.toFixed(4), g.sim.flippers[0].pressed ? 1 : 0, g.sim.flippers[1].pressed ? 1 : 0]); if (ring.length > 160) ring.shift(); } };
   const origDrain = g.sim.drainEvents.bind(g.sim);
   g.sim.drainEvents = () => { const ev = origDrain(); for (const e of ev) { if (e.type === 'sensor' && (e.id === 'outL' || e.id === 'outR') && e.dir < 0) lastOut[e.id[3]] = g.gt; if (e.type === 'drain' && g.live) { if (g.gt - lastOut.L < 2.5) drains.outL++; else if (g.gt - lastOut.R < 2.5) drains.outR++; else { drains.centre++; if (TRACES.length < 40) TRACES.push(ring.slice(-150)); } } } return ev; };
   const H = 1 / 60; let t = 0, n = 0;
   while (!ui.endedR && t < 1800) { g.update(H); t += H; if ((++n & 3) === 0) await new Promise(r => setImmediate(r)); else await null; }
   const r = ui.endedR || {};
+  const paper = ui.endedR ? checkPaper(r, plog, g.cueLog, g).bad : null;
   const dump = ui.endedR ? null : { gt: +g.gt.toFixed(1), step: g.stepId, live: g.live, over: g.over, ball: g.ball, balls: g.sim.balls.map(b => [+b.x.toFixed(3), +b.y.toFixed(3), +b.vx.toFixed(2), +b.vy.toFixed(2), b.live, b.inLane]), onPlunger: g.sim.ballOnPlunger(), active: g.active && { id: g.active.st.id, t: +g.active.t.toFixed(1), done: g.active.done }, wizard: g.wizard, multiball: g.multiball, drainHold: g.drainHold, autoLaunchAt: g.autoLaunchAt, timers: g.timers.length, tilted: g.tilted, last: log.slice(-12) };
-  return { dump, tier: r.tier, seed, skill, ep: epNo, secs: +t.toFixed(1), natural: !!ui.endedR && !r.endedEarly, endedEarly: !!r.endedEarly, timedOut: !ui.endedR, listeners: r.listeners, ending: (r.ending || 'clean') + (r.tier === 'great' ? '' : r.tier === 'wild' ? ' (wild)' : ' (flop)'), air: +g.airSecs.toFixed(1), cueLog: g.cueLog, head: r.head, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story ?? 0, aimed: g.aimedStories, bestCombo: r.bestCombo, cues: g.showCues(), flags: (r.flags || []).length, redLog: g.redLog, standby: r.standby ?? 0, airDrains: r.drains ?? 0, demoAt: +g.demoAt.toFixed(1), postKicks: g.hitCount.postkick || 0, lisBy, wizShare: r.listeners ? +(g.wizGain / r.listeners).toFixed(3) : 0, searches: log.filter(e => e === 'BALL SEARCH').length, cover: g.coverLog, cleanLog: g.cleanLog, finale: r.finale || null, lastStep: g.stepId, reached: g.signOffStep || g.stepId,
+  return { dump, paper, tier: r.tier, seed, skill, ep: epNo, secs: +t.toFixed(1), natural: !!ui.endedR && !r.endedEarly, endedEarly: !!r.endedEarly, timedOut: !ui.endedR, listeners: r.listeners, ending: (r.ending || 'clean') + (r.tier === 'great' ? '' : r.tier === 'wild' ? ' (wild)' : ' (flop)'), air: +g.airSecs.toFixed(1), cueLog: g.cueLog, head: r.head, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story ?? 0, aimed: g.aimedStories, bestCombo: r.bestCombo, cues: g.showCues(), flags: (r.flags || []).length, redLog: g.redLog, standby: r.standby ?? 0, airDrains: r.drains ?? 0, demoAt: +g.demoAt.toFixed(1), postKicks: g.hitCount.postkick || 0, lisBy, wizShare: r.listeners ? +(g.wizGain / r.listeners).toFixed(3) : 0, searches: log.filter(e => e === 'BALL SEARCH').length, cover: g.coverLog, cleanLog: g.cleanLog, finale: r.finale || null, lastStep: g.stepId, reached: g.signOffStep || g.stepId,
     lives: g.lifeLog.map(x => +x.toFixed(1)), raw: g.flightLog.map(x => +x.toFixed(1)), saves: log.filter(e => e === 'BALL SAVED').length, kick: g.hitCount, missing: audio.missing.length, extra: g.extraBalls, drains, pace: g.pace, spd: g.speedLog };
 }
 const q = a => { const s = [...a].sort((x, y) => x - y); const at = p => s.length ? +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(1) : null; return { n: s.length, p10: at(0.1), p25: at(0.25), med: at(0.5), p75: at(0.75), p90: at(0.9), mean: s.length ? +(s.reduce((x, y) => x + y, 0) / s.length).toFixed(1) : null }; };
@@ -90,7 +96,8 @@ for (const skill of SKILL === 'both' ? ['aim', 'dumb'] : SKILL === 'all' ? ['dum
   const key = skill + '-ep' + epNo + (INF ? '-inf' : '') + (process.argv[6] ? ' ' + process.argv[6] : '');
   out[key] = { shows: runs.length, wall: (Date.now() - t0) / 1000, ballLife: q(runs.flatMap(r => r.lives)), drainInterval: q(runs.flatMap(r => r.raw)), showSecs: q(runs.map(r => r.secs)),
     naturalEnd: runs.filter(r => r.natural).length / runs.length, airSecs: q(runs.map(r => r.air)), airSecsNatural: q(runs.filter(r => r.natural).map(r => r.air)),
-    tiers: runs.reduce((m, r) => (m[r.tier] = (m[r.tier] || 0) + 1, m), {}), cueHitSecs: q(runs.flatMap(r => r.cueLog.filter(c => c[2] === 'hit').map(c => c[1]))), cueOutcomes: runs.flatMap(r => r.cueLog).reduce((m, c) => (m[c[2]] = (m[c[2]] || 0) + 1, m), {}), timedOut: runs.filter(r => r.timedOut).length, listeners: q(runs.map(r => r.listeners || 0)),
+    tiers: runs.reduce((m, r) => (m[r.tier] = (m[r.tier] || 0) + 1, m), {}),
+    paper: { checked: runs.filter(r => r.paper).length, untrue: runs.filter(r => r.paper?.length).length, kinds: runs.flatMap(r => r.paper || []).reduce((m, s) => { const k = s.replace(/:.*$/, '').replace(/ \((great|wild|flop) .*\)$/, ''); m[k] = (m[k] || 0) + 1; return m; }, {}), examples: runs.flatMap(r => (r.paper || []).map(s => r.seed + ' ' + s)).slice(0, 8) }, cueHitSecs: q(runs.flatMap(r => r.cueLog.filter(c => c[2] === 'hit').map(c => c[1]))), cueOutcomes: runs.flatMap(r => r.cueLog).reduce((m, c) => (m[c[2]] = (m[c[2]] || 0) + 1, m), {}), timedOut: runs.filter(r => r.timedOut).length, listeners: q(runs.map(r => r.listeners || 0)),
     endings: runs.reduce((m, r) => (m[r.ending] = (m[r.ending] || 0) + 1, m), {}), headlines: runs.reduce((m, r) => (m[r.head] = (m[r.head] || 0) + 1, m), {}), reachedWhenEarly: runs.filter(r => r.endedEarly).map(r => r.reached),
     ballSpeed: (() => { const s = runs.reduce((a, r) => a.map((x, i) => x + r.spd[i]), [0, 0, 0, 0]); return { dry: +(s[0] / s[1]).toFixed(3), wet: s[3] ? +(s[2] / s[3]).toFixed(3) : null, wetSecs: Math.round(s[3]) }; })(), pace: runs.reduce((m, r) => { for (const k in r.pace) m[k] = +(((m[k] || 0) + r.pace[k] / runs.length)).toFixed(1); return m; }, {}), drains: runs.reduce((m, r) => { for (const k in r.drains) m[k] = (m[k] || 0) + r.drains[k]; return m; }, {}), missingAudio: runs.reduce((s, r) => s + r.missing, 0), stories: q(runs.map(r => r.story)), aimed: q(runs.map(r => r.aimed)), storyShows: runs.filter(r => r.story > 0).length, standby: q(runs.map(r => r.standby)), airDrains: q(runs.map(r => r.airDrains)), demoAt: q(runs.map(r => r.demoAt)), postKicks: runs.reduce((s, r) => s + r.postKicks, 0), ballSearches: runs.reduce((s, r) => s + r.searches, 0), wizShare: q(runs.map(r => r.wizShare * 100)), lisBy: (() => { const m = {}; for (const r of runs) for (const k in r.lisBy) m[k] = (m[k] || 0) + r.lisBy[k] / runs.length; for (const k in m) m[k] = Math.round(m[k]); return m; })(), clean: q(runs.map(r => r.clean)), missed: q(runs.map(r => r.missed)), wrong: q(runs.map(r => r.wrong)),
     coverMs: q(runs.flatMap(r => r.cover.map(x => x * 1000))), coverP95Ms: (() => { const s = runs.flatMap(r => r.cover).sort((x, y) => x - y); return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(0.95 * s.length))] * 1000) : null; })(),
