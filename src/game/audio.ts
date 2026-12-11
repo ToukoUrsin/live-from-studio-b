@@ -7,6 +7,9 @@ export interface Playing { src: AudioBufferSourceNode; gain: GainNode; dur: numb
 export class AudioEngine {
   ctx: AudioContext; master: GainNode; buses: Record<BusName, GainNode>; duckNode: GainNode; musicDuck: GainNode;
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
+  // compressed bytes, fetched once (in show order by prefetch, or on demand); decoded buffers of spoken lines are dropped after a while
+  private bytes = new Map<string, Promise<ArrayBuffer | null>>(); private queue: string[] = []; private inflight = 0; private lineLru: string[] = [];
+  late: string[] = []; loadedBytes = 0;
   private noise: AudioBuffer; private rollGain: GainNode; private rollFilter: BiquadFilterNode;
   private voices = 0; muted = false; played: string[] = [];
   constructor() {
@@ -26,13 +29,45 @@ export class AudioEngine {
   get now() { return this.ctx.currentTime; }
   resume() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
   setMuted(m: boolean) { this.muted = m; this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.02); }
-  load(url: string): Promise<AudioBuffer | null> {
-    let p = this.bufs.get(url);
-    if (!p) { p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b)).catch(() => null); this.bufs.set(url, p); }
+  private fetchBytes(url: string): Promise<ArrayBuffer | null> {
+    let p = this.bytes.get(url);
+    if (!p) {
+      p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => { this.loadedBytes += b.byteLength; return b; }).catch(() => null);
+      this.bytes.set(url, p);
+    }
     return p;
   }
-  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number } = {}): Promise<Playing | null> {
-    const b = await this.load(url); if (!b) return null;
+  /** queue files to download in this order, a few at a time, without decoding them (the page never waits on this) */
+  prefetch(urls: string[], front = false) {
+    const fresh = urls.filter(u => !this.bytes.has(u) && !this.queue.includes(u));
+    this.queue = front ? [...fresh, ...this.queue] : [...this.queue, ...fresh];
+    this.pump();
+  }
+  private pump() {
+    while (this.inflight < 3 && this.queue.length) {
+      const u = this.queue.shift()!; if (this.bytes.has(u)) continue;
+      this.inflight++; void this.fetchBytes(u).finally(() => { this.inflight--; this.pump(); });
+    }
+  }
+  /** true once the file's bytes are here (it can play without a network wait) */
+  async ready(url: string) { return this.bytes.has(url) && !!(await this.bytes.get(url)); }
+  load(url: string): Promise<AudioBuffer | null> {
+    let p = this.bufs.get(url);
+    if (!p) {
+      p = this.fetchBytes(url).then(b => b ? this.ctx.decodeAudioData(b.slice(0)) : null).catch(() => null); this.bufs.set(url, p);
+      if (url.includes('/lines/')) { this.lineLru.push(url); if (this.lineLru.length > 24) this.bufs.delete(this.lineLru.shift()!); }
+    }
+    return p;
+  }
+  /** deadline (s, wall clock): if the file is not loaded by then, give up and return null (the caller shows a caption instead) */
+  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number; deadline?: number } = {}): Promise<Playing | null> {
+    let b: AudioBuffer | null | undefined;
+    const dl = o.deadline ?? (o.loop ? undefined : url.includes('/music/') ? 2 : url.includes('/sfx/') ? 0.5 : undefined);
+    if (dl != null) {
+      b = await Promise.race([this.load(url), new Promise<undefined>(r => setTimeout(() => r(undefined), dl * 1000))]);
+      if (b === undefined) { this.late.push(url.split('/').pop()!); return null; }
+    } else b = await this.load(url);
+    if (!b) return null;
     const ctx = this.ctx; const src = ctx.createBufferSource(); src.buffer = b; src.loop = !!o.loop; src.playbackRate.value = o.rate ?? 1;
     const gain = ctx.createGain(); gain.gain.value = o.gain ?? 1; src.connect(gain); gain.connect(this.buses[bus]);
     src.start(o.when ?? 0);

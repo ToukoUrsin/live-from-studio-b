@@ -43,6 +43,26 @@ const HURRY = new Set(['K07']);
 const CUE_SECS = 15;
 const LS_KEY = 'bumper36.endings';
 
+/** every audio file a show can play, in the order the show needs them (the loader streams them in this order) */
+export function showAssets(ep: Episode, props: PropInfo[]): string[] {
+  const L = (f: string) => 'audio/lines/' + f + '.mp3', S = (f: string) => 'audio/sfx/' + f + '.mp3', M = (f: string) => 'audio/music/' + f + '.mp3';
+  const out: string[] = [M('theme_open'), S('onair')];
+  const toyProps = props.filter(p => p.toy).map(p => p.prop);
+  for (const st of ep.steps) {
+    if ((st.k === 'line' || st.k === 'flagline') && !st.cut) { out.push(L(st.id)); if (st.alt) for (const k of Object.keys(st.alt)) out.push(L(st.id + '_' + k)); }
+    if (st.k === 'music' && st.track) out.push(M(st.track));
+    if (st.k === 'cue' && st.prop) {
+      out.push(S(st.prop)); if (st.miss) out.push(L('M_' + st.id));
+      if (st.wrong) for (const k of Object.keys(st.wrong)) out.push(S(k), L('W_' + st.id + '_' + k));
+      if (st.ride) { if (st.ride.loop) out.push(S(st.ride.loop)); if (st.ride.tap) out.push(S(st.ride.tap)); if (st.ride.drop) out.push(L('R_' + st.id)); }
+      if (st.pre) for (const p of toyProps) out.push(S(p));
+    }
+  }
+  const gen = (ks: string[]) => ks.flatMap(k => ['JIM', 'BESS'].map(who => L('G_' + k + '_' + who)));
+  // the cast's covers for a stray toy sound come right after the rehearsal; the other generic covers at the end
+  const head = out.slice(0, 30), tail = out.slice(30);
+  return [...new Set([...head, S('clop'), S('siren'), S('thunder'), S('cowbell'), ...gen(toyProps.filter(p => p in GENERIC)), ...tail, ...gen(Object.keys(GENERIC))])];
+}
 export function loadEndings(): string[] { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; } }
 
 interface ActiveCue { st: Step; t: number; T: number; objId: string | null; res: (o: { outcome: 'hit' | 'wrong' | 'miss' | 'abort'; prop?: string; via?: string }) => void; done: boolean }
@@ -109,6 +129,8 @@ export class Game {
   }
   release(p: number) {
     if (this.sim.launch(p)) {
+      if (this.lifeStart < 0) this.lifeStart = this.gt;
+      if (this.flightStart < 0) this.flightStart = this.gt;
       this.audio.plunge(p); this.saveUntil = Math.max(this.saveUntil, this.gt + 10);
       if (!this.skillLane) { this.skillLane = ['A', 'I', 'R'][Math.floor(this.sim.rng() * 3)]; }
       this.skillUntil = this.gt + 5;
@@ -132,8 +154,12 @@ export class Game {
   serve() { if (this.sim.ballOnPlunger()) return; this.sim.serveBall(); this.laneIdle = 0; }
   ballInPlay() { return this.sim.balls.some(b => b.live && !b.inLane); }
   private autoLaunch(delay = 0.9) { this.autoLaunchAt = this.gt + delay; }
+  /** measured play: how long each ball lived (launch to the drain that cost it) and each flight (launch to any drain) */
+  lifeStart = -1; flightStart = -1; lifeLog: number[] = []; flightLog: number[] = [];
+  private ballLost() { if (this.lifeStart >= 0 && this.live) this.lifeLog.push(this.gt - this.lifeStart); this.lifeStart = -1; }
   private onDrain() {
     const left = this.sim.balls.length;
+    if (!left && this.flightStart >= 0) { this.flightLog.push(this.gt - this.flightStart); this.flightStart = -1; }
     if (this.attractMode) { if (!left) { this.serve(); this.autoLaunch(0.8); } return; }
     if (this.over) return;
     if (!this.tilted && (this.rehearsal || this.gt < this.saveUntil || this.wizard)) {
@@ -146,6 +172,7 @@ export class Game {
     if (this.multiball) this.endMultiball();
     if (this.live && !this.closing) this.addListeners(-600, 'DEAD AIR: BALL DRAINED');
     this.tilted = false; this.warnings = 0; this.bob = 0; this.sim.flippers.forEach(f => (f.dead = false));
+    this.ballLost();
     if (this.extraBalls > 0) { this.extraBalls--; this.ui.banner('SHOOT AGAIN', 'good'); this.drainHold = 1.4; this.status(); return; }
     this.ball++;
     if (this.ball > this.ballsTotal) { this.ball = this.ballsTotal; this.signOffEarly(); return; }
@@ -379,9 +406,11 @@ export class Game {
   // ---------------- the script ----------------
   private altKey(st: Step) { if (!st.alt) return null; let best: string | null = null; for (const k of Object.keys(st.alt)) if (k.split('-').every(f => this.flags.has(f)) && (!best || k.length > best.length)) best = k; return best; }
   async say(file: string, who: string, text: string, kind: 'line' | 'adlib' | 'director' = 'line') {
-    const p = await this.audio.play('audio/lines/' + file + '.mp3', 'voice'); if (!p) return;
+    // a line that has not downloaded within 0.7 s is not waited for: its caption plays alone, timed like the recording
+    const p = await this.audio.play('audio/lines/' + file + '.mp3', 'voice', { deadline: 0.7 });
     this.ui.line(who, text, file, kind); if (kind === 'adlib') this.adlibs++;
-    const al = (ALIGN as any)[file]; const dur = al ? Math.min(p.dur, al.t1 + 0.3) : p.dur;
+    const al = (ALIGN as any)[file];
+    const dur = p ? (al ? Math.min(p.dur, al.t1 + 0.3) : p.dur) : al ? al.t1 + 0.3 : 0.6 + text.split(/\s+/).length * 0.33;
     const t0 = this.gt; const tick = () => { if (this.gt - t0 < dur) { this.ui.lineWords(file, this.gt - t0); this.later(0.05, tick); } }; tick();
     await this.wait(dur); this.ui.lineEnd();
   }
@@ -447,7 +476,7 @@ export class Game {
     this.rehearsal = false; this.live = true; this.listeners = 10000; this.ui.score(this.listeners, 0, '');
     this.ui.onAir(true); this.ui.banner('ON THE AIR', 'good'); this.ui.event('ON THE AIR', '10,000 listeners tuned in. Every cue counts now.', 'good');
     void this.audio.play('audio/sfx/onair.mp3', 'onair', { gain: 0.7 });
-    this.ball = 1; this.saveUntil = Math.max(this.saveUntil, this.gt + 10); this.flash.set('onair', 1); this.status();
+    this.ball = 1; this.saveUntil = Math.max(this.saveUntil, this.gt + 10); if (this.lifeStart >= 0) this.lifeStart = this.gt; this.flash.set('onair', 1); this.status();
     await this.wait(0.8);
   }
   private async resolveCue(st: Step, r: { outcome: string; prop?: string; via?: string }) {
@@ -527,7 +556,7 @@ export class Game {
   // ---------------- autoplay (tests and the attract film) ----------------
   private botHold = [0, 0]; private botCool = [0, 0]; private botLane = 0;
   /** smart autoplay: cradle the ball, then aim at the called target with the cradle-aim table (chaos > 0 sometimes aims at a toy instead) */
-  botChaos = 0.25; private bs: { mode: 'free' | 'cradle' | 'aim'; side: number; t: number; still: number; d: number } = { mode: 'free', side: 0, t: 0, still: 0, d: 0 };
+  botChaos = 0.25; botSkill: 'aim' | 'dumb' = 'aim'; private botPend = [-1, -1]; private bs: { mode: 'free' | 'cradle' | 'aim'; side: number; t: number; still: number; d: number } = { mode: 'free', side: 0, t: 0, still: 0, d: 0 };
   private botAimTarget(): string | null {
     const c = this.active; if (!c || c.done || !c.objId) return this.wizard ? 't_coconuts' : null;
     if (!c.st.pre && this.sim.rng() < this.botChaos) { const toys = this.props.filter(p => p.toy && (AIM as any)[p.id]); if (toys.length) return toys[Math.floor(this.sim.rng() * toys.length)].id; }
@@ -535,7 +564,7 @@ export class Game {
   }
   botTick(dt: number) {
     const fl = this.sim.flippers; const bs = this.bs;
-    if (this.sim.balls.length === 1 && !this.attractMode) {
+    if (this.sim.balls.length === 1 && !this.attractMode && this.botSkill === 'aim') {
       const b = this.sim.balls[0];
       if (bs.mode === 'free' && (this.active || this.wizard) && !b.inLane) {
         // raise early, so the ball lands on the raised flipper and rolls into the cradle instead of being batted
@@ -568,7 +597,11 @@ export class Game {
       this.botHold[i] -= dt; this.botCool[i] -= dt;
       const f = fl[i]; let near = false;
       for (const b of this.sim.balls) { const along = (b.x - f.px) * (i === 0 ? 1 : -1); const dy = b.y - f.py; if (along > -0.01 && along < f.len + 0.012 && dy > -0.02 && dy < 0.045 && b.vy < 0.3) near = true; }
-      if (near && this.botCool[i] <= 0) { this.flipper(i, true); this.botHold[i] = 0.12 + this.sim.rng() * 0.08; this.botCool[i] = 0.3; }
+      if (this.botSkill === 'dumb') {
+        // a beginner: sees the ball late (70-150 ms), sometimes flips at the wrong moment or not at all, never cradles
+        if (near && this.botPend[i] < 0 && this.botCool[i] <= 0) this.botPend[i] = this.sim.rng() < 0.12 ? 0.3 : 0.07 + this.sim.rng() * 0.08;
+        if (this.botPend[i] >= 0) { this.botPend[i] -= dt; if (this.botPend[i] < 0) { this.flipper(i, true); this.botHold[i] = 0.1 + this.sim.rng() * 0.15; this.botCool[i] = 0.3; } }
+      } else if (near && this.botCool[i] <= 0) { this.flipper(i, true); this.botHold[i] = 0.12 + this.sim.rng() * 0.08; this.botCool[i] = 0.3; }
       if (this.botHold[i] <= 0 && fl[i].pressed) this.flipper(i, false);
     }
     if (this.sim.ballOnPlunger() && this.autoLaunchAt < 0) { this.botLane += dt; if (this.botLane > 0.7) { this.release(0.5 + this.sim.rng() * 0.5); this.botLane = 0; } } else this.botLane = 0;

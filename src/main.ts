@@ -3,7 +3,7 @@ import './style.css';
 import { loadFonts } from './render/fonts.ts';
 import { buildTable } from './sim/table.ts';
 import { TableView, type Tier, type ViewState } from './render/scene.ts';
-import { Game, type Episode, type Result } from './game/game.ts';
+import { Game, showAssets, type Episode, type Result } from './game/game.ts';
 import { AudioEngine } from './game/audio.ts';
 import { EP2_PROPS } from './game/props.ts';
 import EP2 from './data/episode2.json';
@@ -177,8 +177,8 @@ async function boot() {
   resize(); addEventListener('resize', resize);
   attract();
   requestAnimationFrame(t => { last = t; frame(t); });
-  // warm the first lines and effects so the show starts without a gap
-  for (const f of ['lines/KRL1', 'lines/KRL2', 'sfx/knock', 'sfx/coconuts', 'sfx/door_slam', 'music/theme_open']) void audio.load('audio/' + f + '.mp3');
+  // audio streams in the background in show order once the table is drawn; nothing on the page waits for it
+  requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, EP2_PROPS)), 50));
 }
 // test hooks (headless checks drive the real game through these)
 (window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, start: startShow, setPaused, get tier() { return tier; } };
