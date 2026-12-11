@@ -145,8 +145,9 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   // the table stands in a pool of light: past the cabinet the room falls off to dark, more on wide screens where there is more
   // room (a 3440 px ultrawide showed 60% empty brown floor). Painted once per layout: no per-frame cost
   if (tableHalf > 0) {
-    const k = Math.min(1, Math.max(0.3, (W / H - 1.5) / 0.8)) * 0.66, cx = tableCenter[0], r0 = tableHalf * 1.25, r1 = Math.max(r0 + 60, tableHalf * 3.4);
-    for (const sd of [-1, 1]) { const x0 = cx + sd * r0, x1 = cx + sd * r1; const lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, 'rgba(7,4,2,0)'); lg.addColorStop(0.55, 'rgba(7,4,2,' + (k * 0.55).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(7,4,2,' + k.toFixed(3) + ')'); g.fillStyle = lg; if (sd < 0) g.fillRect(0, 0, Math.max(0, x0), H); else g.fillRect(x0, 0, Math.max(0, W - x0), H); }
+    // (r0 at the cabinet's edge: the earlier 1.25x started the fall-off past the frame once the view zoomed in, and showed nothing)
+    const k = 0.5 + 0.36 * Math.min(1, Math.max(0, (W / H - 1.6) / 0.8)), cx = tableCenter[0], r0 = tableHalf * 1.02, r1 = Math.max(r0 + 60, tableHalf * 2.1);
+    for (const sd of [-1, 1]) { const x0 = cx + sd * r0, x1 = cx + sd * r1; const lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, 'rgba(7,4,2,0)'); lg.addColorStop(0.5, 'rgba(7,4,2,' + (k * 0.62).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(7,4,2,' + k.toFixed(3) + ')'); g.fillStyle = lg; if (sd < 0) g.fillRect(0, 0, Math.max(0, x0), H); else g.fillRect(x0, 0, Math.max(0, W - x0), H); }
   }
   return { onAir: oa ? { x: oa.x, y: oa.y, s: oaS } : null, lamps };
 }

@@ -360,7 +360,7 @@ html.band .logo { font-size: calc(30px * var(--ts)); white-space: nowrap; }
 html.band .onair { font-size: calc(12px * var(--ts)); flex: none; }
 html.band #bg .scene { display: block; grid-column: 1; grid-row: 2; padding: 0 calc(8px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--ts)); line-height: 1.25; max-height: 1.3em; color: #d8c8a2; }
 html.band #bg .event { display: block; grid-column: 1; grid-row: 3 / 5; align-self: end; min-height: 0; border-top: 0; padding: 0 calc(8px * var(--ts)); }
-html.band .ev-t { font-size: calc(16px * var(--ts)); } html.band .ev-s { font-size: calc(12px * var(--ts)); line-height: 1.25; }
+html.band .ev-t { font-size: max(15px, calc(18px * var(--ts))); } html.band .ev-s { font-size: max(14px, calc(14.5px * var(--ts))); line-height: 1.22; color: #e2d3ae; letter-spacing: .01em; }
 html.band .score { grid-column: 3; grid-row: 1 / 4; align-self: start; text-align: right; padding: 0 calc(8px * var(--ts)); }
 html.band .score .lbl { font-size: calc(12px * var(--ts)); letter-spacing: .3em; }
 html.band .score .num { font-size: calc(44px * var(--ts)); line-height: 1; }
