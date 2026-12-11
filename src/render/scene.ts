@@ -684,8 +684,8 @@ export class TableView {
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
   /** the cast caption: a wrong sound came true and the cast plays along. Landscape: a lit plate in the backglass art, between
-   *  the sound cue and the script (covers no play). Portrait: across the top of the table under the backglass band; there it
-   *  fades back whenever a ball passes under it so it never hides play */
+   *  the sound cue and the script (covers no play). Portrait: over the backglass band under the cue (the script line's
+   *  place: the same words), so it never covers the table */
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
   private placeCast(v: ViewState) {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
@@ -693,23 +693,18 @@ export class TableView {
     if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
     const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
     if (fresh) { this.castKey = key; (el.firstElementChild as HTMLElement).textContent = c!.who; (el.lastElementChild as HTMLElement).textContent = c!.text; el.className = 'show'; this.castOp = 1; }
-    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox; let under = false;
-    if (!portrait) {
-      // re-measured twice a second (the HUD moves only on resize and when the script block grows)
-      if (fresh || now - B.t > 500) {
-        B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
-        if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
-          B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); }
-        el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
-      }
-    } else {
-      const a = this.screenOf(-0.26, 0.98, 0), b = this.screenOf(0.3, 0.98, 0), mid = this.screenOf(0.018, 0.95, 0);
-      const w = Math.max(240, Math.min(b.x - a.x, innerWidth - 16)); const top = Math.max(this.fit.ay + 6, a.y - 20);
-      const left = Math.max(8, Math.min(innerWidth - w - 8, mid.x - w / 2));
-      el.style.width = w.toFixed(0) + 'px'; el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
-      const h = el.offsetHeight || 90;
-      for (const bl of v.balls) if (bl) { const p = this.screenOf(bl.x, bl.y, 0.0135); if (p.x > left - 12 && p.x < left + w + 12 && p.y > top - 12 && p.y < top + h + 12) under = true; }
+    // re-measured twice a second (the HUD moves only on resize and when the script block grows). Landscape: in the backglass
+    // art between the sound cue and the script. Portrait: over the backglass band under the cue, where the script line (the
+    // same words) sits: it never covers the table
+    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox;
+    if (fresh || now - B.t > 500) {
+      B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
+      if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
+        if (portrait) { B.w = r.width - 16; B.x = r.left + 8; B.y = Math.max(r.top + 4, Math.min(a.bottom + 4, r.bottom - h - 4)); }
+        else { B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); } }
+      el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
     }
+    const under = false;
     const fadeOut = Math.min(1, (c!.len - c!.age) / 0.4);
     const want = (under ? 0.3 : 1) * fadeOut; this.castOp += (want - this.castOp) * 0.25; el.style.opacity = this.castOp.toFixed(3);
   }
@@ -820,12 +815,12 @@ export class TableView {
     this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
-      if (this.markT < 0.6) { const ic = this.insertXY(i), d = Math.hypot(ic[0] - this.markX, ic[1] - this.markY), r = this.markT * 1.7; lv += 2.4 * Math.exp(-(((d - r) / 0.075) ** 2)) * (1 - this.markT / 0.6); }
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {
       let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
       if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.25 + 0.55 * Math.sin(now * 5 + Math.PI);
+      if (this.markT < 0.6) { const ic = this.insertXY(i), d = Math.hypot(ic[0] - this.markX, ic[1] - this.markY), r = this.markT * 1.7; lv += 2.4 * Math.exp(-(((d - r) / 0.075) ** 2)) * (1 - this.markT / 0.6); }
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
       const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
@@ -1009,6 +1004,11 @@ export class TableView {
     if (a >= 0.38 && a < 0.42 && mode !== 'truck') this.shakeKick = Math.max(this.shakeKick, 0.25);
     t.root.position.copy(P(s.x, s.y, hgt));
     t.root.rotation.y = s.heading + (a < 0.38 ? (1 - a / 0.38) * (mode === 'truck' ? 1.2 : 2.2) : 0);
+    const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
+    const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
+    if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
+  }
+
   /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
   private markT = 9; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
   private insertXY(i: number): [number, number] {
@@ -1025,19 +1025,15 @@ export class TableView {
     [[1, 0, 0, -b.x0], [-1, 0, 0, b.x1], [0, 0, -1, -b.y0], [0, 0, 1, b.y1]].forEach(([x, y, z, c], i) => this.markClip[i].set(this.tmpV.set(x, y, z), c).applyMatrix4(this.group.matrixWorld));
     const r = 0.03 + t * 1.25; R.scale.setScalar(r); R.position.copy(P(this.markX, this.markY, 0.012)); (R.material as THREE.MeshBasicMaterial).opacity = (1 - t / 0.55) ** 1.4;
   }
-    const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
-    const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
-    if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
-  }
-
   /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
    *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
    *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
   private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
   private truckSpot(v: ViewState): ViewToy {
     const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
-    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
-    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
+    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x + 0.008; o.y = withHorse ? 0.808 : v.horse.y - 0.01; o.heading = withHorse ? -Math.PI / 2 : Math.PI - 0.5;   // three-quarter to the lens: grille, cab and ladder all read
+    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = (1 - leave) * (withHorse ? 1.05 : 1.3);   // the stall is roomy: 1.3x so it reads at the far end of the table
+    o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
     return o;
   }
   /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */
