@@ -401,7 +401,8 @@ function attractDemo(dt: number) {
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const a = performance.now();
-  if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
+  // view.timeScale: the story moment's slow motion (1 outside it; the hook is the view's, the rule play's: look-notes.md)
+  if (!paused) { let rem = dt * speed * view.timeScale; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
   attractDemo(dt);

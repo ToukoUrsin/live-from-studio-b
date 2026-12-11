@@ -355,6 +355,42 @@ if (parts.includes('mini')) {
     R.mini[w] = m; console.log('step mini ' + w + ' ' + JSON.stringify(m)); await page.close();
   }
 }
+if (parts.includes('ballfx')) {
+  // u7 C/D/E: the ball at speed, the plaque prints, and the canvas width over 24 s of bot play at 1280x720 (software GL)
+  const page = await open(1280, 720); await play(page); await page.evaluate(() => { window.__b36.game.skipReh = true; }); R.ballfx = { pr: [] };
+  for (let i = 0; i < 12; i++) { await sleep(2000); R.ballfx.pr.push(await page.evaluate(() => ({ cw: window.__b36.view.renderer.domElement.width, ...(window.__perf || {}) })));
+    if (i % 3 === 2) await page.screenshot({ path: OUT + '/ballfx-1280-' + i + '.png' }); }
+  R.ballfx.ic = await page.evaluate(() => [...document.querySelectorAll('#plq .ic, #plq .tc')].slice(0, 6).map(e => [e.className, e.width, e.height, e.style.width, e.style.transform.slice(0, 60)]));
+  console.log('step ballfx ' + JSON.stringify(R.ballfx)); await page.close();
+}
+if (parts.includes('moment')) {
+  // the story moment (u7 A): slow motion, push-in on the toy, the cover line big beside it, the cast jumping; then back
+  R.moment = {};
+  for (const [w, h, toys] of [[1280, 720, ['cow', 'storm', 'horse', 'fire']], [1920, 1080, ['cow']], [1366, 768, ['horse']]]) {
+    const page = await open(w, h); await play(page); await page.evaluate(() => { window.__b36.game.skipReh = true; }); await sleep(3000);
+    for (const toy of toys) {
+      await page.evaluate(toy => { const g = window.__b36.game; const o = g.__view0 ||= g.view.bind(g); const t0 = performance.now();
+        g.comeTrue(toy, toy.toUpperCase());
+        g.view = v => { o(v); const age = (performance.now() - t0) / 1000; if (age < 4) v.cast = { who: 'BESS, COVERING', text: toy === 'cow' ? "Heavens, Jim, a cow has wandered into the ranger station!" : toy === 'storm' ? "Good gracious, it's raining right inside the cabin!" : toy === 'horse' ? "That's no motor car, Jim, that's a horse!" : "The fire brigade? Somebody call the fire brigade!", age, len: 4 }; };
+      }, toy);
+      const seq = []; const t0 = Date.now();
+      for (const at of [0.35, 0.8, 1.4, 2.2, 3.4]) { await sleep(Math.max(0, at * 1000 - (Date.now() - t0)));
+        const s = await page.evaluate(() => { const v = window.__b36.view, e = document.getElementById('castcap'), b = e.getBoundingClientRect(), c = document.getElementById('cast');
+          return { mt: +v.mom.t.toFixed(2), ts: +v.timeScale.toFixed(2), vz: +v.vz.toFixed(3), cap: e.className, r: [b.left, b.top, b.right, b.bottom].map(Math.round), fs: getComputedStyle(e.lastElementChild).fontSize, startle: c?.classList.contains('startle'), casts: document.querySelectorAll('#cast').length }; });
+        seq.push(s); await page.screenshot({ path: OUT + '/moment-' + w + '-' + toy + '-' + at + '.png' }); }
+      R.moment[w + '-' + toy] = seq; console.log('step moment ' + w + ' ' + toy + ' ' + JSON.stringify(seq));
+      await page.evaluate(() => { const g = window.__b36.game; g.view = g.__view0; }); await sleep(1500);
+    }
+    await page.close();
+  }
+}
+// ghosting (u7 B): switch shows on the title (rebuilds the view) and count the cast sets
+if (parts.includes('ghost')) {
+  const page = await open(1366, 768); const n0 = await page.evaluate(() => document.querySelectorAll('#cast').length);
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowRight'); await sleep(900); }
+  const n1 = await page.evaluate(() => ({ cast: document.querySelectorAll('#cast').length, figs: document.querySelectorAll('#cast .fig').length, signs: document.querySelectorAll('#cast .sign').length, mics: document.querySelectorAll('#cast .mic').length }));
+  R.ghost = { before: n0, after: n1 }; await page.screenshot({ path: OUT + '/ghost-1366.png' }); console.log('step ghost ' + JSON.stringify(R.ghost)); await page.close();
+}
 if (parts.includes('attract')) {
   R.attract = {};
   const waitT = (page, t) => page.waitForFunction(t => window.__demo && window.__demo.t >= t, t, { timeout: 40000, polling: 50 });

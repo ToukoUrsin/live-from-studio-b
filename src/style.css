@@ -548,3 +548,12 @@ html.band:has(#title:not(.hidden)):has(#castcap.show) #bg .scene { visibility: h
 /* r11: the stand-up targets' print (frame and pictogram) laid crisp over the 3D cards (scene.ts placePlaques) */
 #plq .tc { position: absolute; left: 0; top: 0; width: 128px; height: 64px; transform-origin: 0 0; will-change: transform; transition: opacity .12s linear; }
 #plq .tc.hid { opacity: 0; } #plq.dim .tc { opacity: .45; }
+/* the story moment (u7): the cover line stands big beside the toy that just came true, then pops back into the band */
+html #castcap.big { z-index: 6; padding: calc(10px * var(--ts)) calc(22px * var(--ts)) calc(14px * var(--ts)); background: radial-gradient(120% 140% at 50% 0%, rgba(46,30,11,.95), rgba(14,9,4,.92) 70%); border: 2px solid rgba(226,189,107,.9); border-radius: 12px; box-shadow: 0 12px 44px rgba(0,0,0,.65), 0 0 34px rgba(255,200,120,.3); animation: castbig .42s cubic-bezier(.2,1.5,.4,1); }
+html #castcap.big .who { font-size: calc(21px * var(--ts)); }
+html #castcap.big .said { font-size: calc(40px * var(--ts)); line-height: 1.1; }
+@keyframes castbig { 0% { opacity: 0; scale: .7; } 30% { opacity: 1; } 100% { opacity: 1; scale: 1; } }   /* opaque within 0.13 s: no see-through frame */
+/* and the cast jumps at it */
+#cast.startle .fig { animation: castJolt .5s cubic-bezier(.3,1.5,.5,1); }
+@keyframes castJolt { 0% { translate: 0 0; } 28% { translate: 0 -18px; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { html #castcap.big, #cast.startle .fig { animation: none; } }
