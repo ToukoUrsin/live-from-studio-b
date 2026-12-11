@@ -233,6 +233,9 @@ export function paintInsertAtlas(specs: InsertSpec[]): HTMLCanvasElement {
     else if (sp.shape === 'footL' || sp.shape === 'footR') { const m = sp.shape === 'footL' ? -1 : 1; g.ellipse(m * 4, -2, 42, 26, 0, 0, Math.PI * 2); g.moveTo(m * -2 + 30, 36); g.ellipse(m * -2, 36, 30, 24, 0, 0, Math.PI * 2); for (const [tx, ty, tr] of [[-24, -44, 12], [-3, -50, 10], [15, -46, 8.5], [29, -39, 7.5], [40, -28, 6.5]]) { g.moveTo(m * tx + tr, ty); g.arc(m * tx, ty, tr, 0, Math.PI * 2); } }
     else { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5; const r = k % 2 ? 26 : 60; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
     g.fill(); g.stroke();
+    // the lamp under moulded glass (u7 F): a shadow inside the rim and a bright sliver where the room light catches the dome, clipped to the shape
+    g.save(); g.clip(); g.filter = 'blur(5px)'; g.lineWidth = 16; g.strokeStyle = 'rgba(25,10,0,0.42)'; g.stroke();
+    g.filter = 'blur(3px)'; g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(-16, -30, 24, 8, -0.55, 0, Math.PI * 2); g.fill(); g.restore();
     if (sp.text) { g.fillStyle = 'rgba(30,14,6,0.92)'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = sp.shape === 'letter' ? 64 : 30; g.font = fs + 'px Limelight'; const maxw = sp.shape === 'arrow' ? 30 : 96; while (g.measureText(sp.text).width > maxw && fs > 12) { fs -= 1; g.font = fs + 'px Limelight'; } if (sp.shape === 'arrow') { g.save(); g.translate(0, 26); g.rotate(-Math.PI / 2); g.fillText(sp.text, 0, 0); g.restore(); } else g.fillText(sp.text, 0, 3); }
     g.restore();
   });
@@ -366,7 +369,7 @@ export function paintSheen(w = 256, h = 512): HTMLCanvasElement {
 }
 
 /** matcaps for the unlit tiers: a sphere lit by the studio (warm lamp overhead, a sconce on the left, the jade playfield below) */
-export function paintMatcap(kind: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark', S = 256): HTMLCanvasElement {
+export function paintMatcap(kind: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark' | 'lacquer' | 'plastic', S = 256): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!; const id = g.createImageData(S, S); const d = id.data;
   const L1 = norm(-0.25, 0.85, 0.45), L2 = norm(-0.85, 0.25, 0.45), L3 = norm(0.7, 0.35, 0.6);
   const tint = kind === 'brass' ? [1.0, 0.76, 0.4] : kind === 'steel' ? [0.78, 0.78, 0.8] : kind === 'dark' ? [0.35, 0.33, 0.32] : [1, 1, 1];
@@ -374,7 +377,15 @@ export function paintMatcap(kind: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark',
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const nx = (x + 0.5) / S * 2 - 1, ny = 1 - (y + 0.5) / S * 2; const q = nx * nx + ny * ny; const i = (y * S + x) * 4;
     if (q > 1) { d[i + 3] = 255; continue; }
-    const nz = Math.sqrt(1 - q); const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1; // reflection of the view ray
+    const nz = Math.sqrt(1 - q);
+    // lacquered walnut and moulded plastic (u7 F): only the soft diffuse shape is painted here (top-left key, darker toward the
+    // silhouette); their gloss is added on top in the shader (scene.ts gloss) so a highlight can be lighter than the wood under it
+    if (kind === 'lacquer' || kind === 'plastic') {
+      const ld = Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]); const v = kind === 'lacquer' ? 0.6 + 0.4 * ld : 0.42 + 0.62 * ld;
+      const rim = 1 - 0.25 * Math.pow(1 - nz, 2); const o = Math.min(1, v * rim);
+      d[i] = d[i + 1] = d[i + 2] = Math.pow(o, 1 / 2.2) * 255; d[i + 3] = 255; continue;
+    }
+    const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1; // reflection of the view ray
     let e = 0;
     if (ry < -0.05) { e = 0.09 + 0.05 * Math.min(1, -ry); } else e = 0.1 + 0.14 * Math.exp(-ry * 6) + 0.05 * ry;
     const s1 = Math.max(0, rx * L1[0] + ry * L1[1] + rz * L1[2]), s2 = Math.max(0, rx * L2[0] + ry * L2[1] + rz * L2[2]), s3 = Math.max(0, rx * L3[0] + ry * L3[1] + rz * L3[2]);

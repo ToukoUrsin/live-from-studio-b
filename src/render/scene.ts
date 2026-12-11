@@ -177,7 +177,9 @@ export class TableView {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05 });
     const rubber = new THREE.MeshStandardMaterial({ color: 0xa82a1a, roughness: 0.55, metalness: 0 });
     const whiteRubber = new THREE.MeshStandardMaterial({ color: 0xece4d2, roughness: 0.5 });
-    const plastic = new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 0.35, metalness: 0 });
+    const plastic = new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 0.35, metalness: 0 }); plastic.userData.cap = 'plastic';
+    // the post tops: red moulded plastic over the chrome posts (u7 F), as on the period tables
+    const capPl = new THREE.MeshStandardMaterial({ color: 0xa8281e, roughness: 0.3, metalness: 0 }); capPl.userData.cap = 'plastic';
     const blackWall = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.4, metalness: 0.2 });
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
@@ -189,7 +191,7 @@ export class TableView {
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(ART.X1 - ART.X0, ART.Y1 - ART.Y0), pfMat);
     pf.rotation.x = -Math.PI / 2; pf.position.copy(P((ART.X0 + ART.X1) / 2, (ART.Y0 + ART.Y1) / 2, 0)); pf.receiveShadow = hi; pfMat.userData.kind = 'playfield'; g.add(pf);
     // ---------- walls, rails, posts (merged per material) ----------
-    const wood: THREE.BufferGeometry[] = [], rails: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], rub: THREE.BufferGeometry[] = [], posts: THREE.BufferGeometry[] = [], plast: THREE.BufferGeometry[] = [];
+    const wood: THREE.BufferGeometry[] = [], rails: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], rub: THREE.BufferGeometry[] = [], posts: THREE.BufferGeometry[] = [], plast: THREE.BufferGeometry[] = [], pcaps: THREE.BufferGeometry[] = [];
     const box = (s: Seg, h: number, th: number, y0 = 0) => { const L = Math.hypot(s.bx - s.ax, s.by - s.ay); const b = new THREE.BoxGeometry(L + th * 0.5, h, th); b.rotateY(Math.atan2(s.by - s.ay, s.bx - s.ax)); b.translate((s.ax + s.bx) / 2, y0 + h / 2, -(s.ay + s.by) / 2); return b; };
     const rod = (s: Seg, r: number, h: number) => { const L = Math.hypot(s.bx - s.ax, s.by - s.ay); const c = new THREE.CylinderGeometry(r, r, L, 8, 1, false); c.rotateZ(Math.PI / 2); c.rotateY(Math.atan2(s.by - s.ay, s.bx - s.ax)); c.translate((s.ax + s.bx) / 2, h, -(s.ay + s.by) / 2); return c; };
     const outer = (s: Seg) => (Math.abs(s.ax - s.bx) < 1e-6 && (Math.abs(s.ax + 0.235) < 1e-6 || Math.abs(s.ax - 0.272) < 1e-6)) || (Math.hypot(s.ax - T.arc.cx, s.ay - T.arc.cy) > T.arc.r - 0.002 && s.ay >= T.arc.cy - 1e-6 && Math.hypot(s.bx - T.arc.cx, s.by - T.arc.cy) > T.arc.r - 0.002);
@@ -212,7 +214,7 @@ export class TableView {
       if (c.kind !== 'post' || c.id === 'upPost') continue;
       const p = new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 10); p.translate(c.x, 0.015, -c.y); posts.push(p);
       const ring = new THREE.TorusGeometry(c.r - 0.002, 0.0028, 6, 16); ring.rotateX(Math.PI / 2); ring.translate(c.x, 0.009, -c.y); rub.push(ring);
-      const cap = new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12); cap.translate(c.x, 0.031, -c.y); posts.push(cap);
+      const cap = new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12); cap.translate(c.x, 0.031, -c.y); pcaps.push(cap);
     }
     const add = (geos: THREE.BufferGeometry[], mat: THREE.Material, cast = true) => { if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos.map(q => q.index ? q.toNonIndexed() : q)), mat); m.castShadow = cast && hi; m.receiveShadow = hi; g.add(m); };
     // ---------- pop bumpers ----------
@@ -292,7 +294,7 @@ export class TableView {
     // side rails: broad rounded steel (a thin bright box stair-stepped at the low pixel ratios; a rounded rail shades off at its edges)
     for (const x of [-0.27, 0.306]) steelG.push(new THREE.CylinderGeometry(0.0115, 0.0115, 1.2, 16, 1).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(x, 0.05, -0.52));
     add(steelG, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 })); // chrome trim: the low tiers map white metal to the chrome matcap
-    add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
+    add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic); add(pcaps, capPl);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
     // glass: a painted reflection of the studio lamps, added on top (one texture fetch; the camera never moves, so a baked
     // reflection reads as real glass). Replaces a PBR glass pass.
@@ -456,8 +458,17 @@ export class TableView {
     if (this.cheap) return; this.cheap = true;
     const swap = new Map<THREE.Material, THREE.Material>();
     const caps: Record<string, THREE.Texture> = {};
-    const cap = (k: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark') => { if (!caps[k]) { const t = new THREE.CanvasTexture(paintMatcap(k)); t.colorSpace = THREE.SRGBColorSpace; caps[k] = t; } return caps[k]; };
+    const cap = (k: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark' | 'lacquer' | 'plastic') => { if (!caps[k]) { const t = new THREE.CanvasTexture(paintMatcap(k)); t.colorSpace = THREE.SRGBColorSpace; caps[k] = t; } return caps[k]; };
     const lit = <M extends { color: THREE.Color }>(m: M) => { this.litMats.push({ m, base: m.color.clone() }); return m; };
+    // gloss over a matcap (u7 F): lacquer gets a long warm softbox band and a faint sheen, plastic a hot spot and a rim; added after
+    // the diffuse multiply, so the highlight reads lighter than a dark wood or a red cap (a matcap alone can only darken its map)
+    const gloss = (m: THREE.MeshMatcapMaterial, k: 'lacquer' | 'plastic') => {
+      const add = k === 'lacquer'
+        ? 'outgoingLight += vec3(1.0, 0.86, 0.66) * (0.34 * smoothstep(0.0, 0.05, uv.y - 0.66) * smoothstep(0.0, 0.05, 0.8 - uv.y) + 0.1 * pow(max(0.0, 1.0 - length(uv - vec2(0.42, 0.62)) * 2.2), 2.0));'
+        : 'outgoingLight += vec3(1.0, 0.97, 0.9) * (0.85 * pow(max(0.0, 1.0 - length((uv - vec2(0.39, 0.73)) * 6.0)), 2.0) + 0.16 * smoothstep(0.38, 0.5, length(uv - 0.5)) * step(0.5, uv.y));';
+      m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;', 'vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;\n' + add); };
+      m.customProgramCacheKey = () => 'gloss-' + k; return m;
+    };
     const conv = (m: THREE.Material): THREE.Material => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
       let n = swap.get(m); if (n) return n;
@@ -469,7 +480,9 @@ export class TableView {
         // a small negative LOD bias keeps the plaque lettering crisp at the low pixel ratios of software GL (measured free; FXAA blurred it and cost 5.5 ms)
         const lod = Number.isFinite(KNOB.lod) ? KNOB.lod : this.tier === 'low' ? -0.6 : -0.3;
         if (lod) { const lb = lod.toFixed(2); n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, ' + lb + ' );'); }; n.customProgramCacheKey = () => 'lod' + lb; }
-      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.95, kind === 'apron' ? 0.92 : 0.84, kind === 'apron' ? 0.86 : 0.76) }));
+      } else if (kind === 'walnut') n = gloss(lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap('lacquer'), map: m.map, color: new THREE.Color(1.02, 0.9, 0.81) })), 'lacquer');
+      else if (kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.95, kind === 'apron' ? 0.92 : 0.84, kind === 'apron' ? 0.86 : 0.76) }));
+      else if (m.userData.cap === 'plastic') n = gloss(lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap('plastic'), color: m.color.clone() })), 'plastic');
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
       else if (m.metalness > 0.5) {
         const c = m.color; const k = m.map ? 'tin' : c.r > 0.9 && c.b > 0.9 ? 'chrome' : c.r > c.b * 1.4 ? 'brass' : c.r < 0.2 ? 'dark' : 'steel';
