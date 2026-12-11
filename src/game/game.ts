@@ -356,7 +356,16 @@ export class Game {
 
   // ---------------- start / input ----------------
   /** the title screen: the live table plays itself with the toys out, no show, no score */
-  startAttract() { this.started = true; this.attractMode = true; this.bot = true; this.serve(); this.autoLaunch(0.6); this.spawnCow(); this.horse.on = true; this.gateOpen = 1; this.sim.setGate('gallopGate', false); }
+  // the title's attract mode: the table plays itself and src/ui/attract.ts brings the stories on (comeTrue) and tidies them (attractReset)
+  startAttract() { this.started = true; this.attractMode = true; this.bot = true; this.serve(); this.autoLaunch(0.6); }
+  /** the attract loop starts over: the cow is led off, the rain stops, the horse goes (no sound, no score) */
+  attractReset() {
+    if (!this.attractMode) return;
+    if (this.cow.on) this.cowLeave = true;
+    if (this.flags.has('storm')) { this.storm = 0; if (this.dryP) Object.assign(this.sim.p, this.dryP); }
+    if (this.flags.has('horse')) { this.horse.on = false; this.gateOpen = 0; this.sim.setGate('gallopGate', true); }
+    this.flags.clear(); this.story = 0;
+  }
   start() {
     // the first ball is the player's to plunge (the skill shot): it only goes in by itself after FIRST_IDLE s untouched
     this.started = true; this.serve(); this.firstIdle = true; this.status(); clearShow();
@@ -954,7 +963,7 @@ export class Game {
     this.storm = Math.min(1, this.storm + dt * 0.5);
     if (this.gt >= this.nextBolt) {
       this.lightning = 1; this.lightsOut = 1; this.shake = Math.max(this.shake, 0.3);
-      if (!this.audio.speaking) void this.audio.play('audio/sfx/thunder.mp3', 'bed', { gain: 0.7 });
+      if (!this.audio.speaking && !this.attractMode) void this.audio.play('audio/sfx/thunder.mp3', 'bed', { gain: 0.7 });
       this.nextBolt = this.gt + 9 + this.sim.rng() * 7; this.boltT = this.gt;   // limited flashes: never more than one in 9 s
     }
   }

@@ -41,6 +41,8 @@ export interface ViewState {
   finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
   // a wrong sound that came true: the cast's ad-lib, shown big on the backglass (portrait: atop the table) (who says it, the words, seconds since it started, its length)
   cast?: { who: string; text: string; age: number; len: number } | null;
+  /** the title's attract demo is running (src/ui/attract.ts) and the sound it is about to set off */
+  demo?: boolean; demoHi?: string | null;
   // the backglass's content (game.view(), round 8); the band itself is drawn by ui.ts from the same game hooks
   board?: BoardView | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
@@ -339,7 +341,7 @@ export class TableView {
     specs.push({ key: 'onair', shape: 'oval', text: 'ON AIR', color: red }); places.push({ key: 'onair', x: 0, y: 0.455, ang: Math.PI / 2, w: 0.04, h: 0.024 });
     // FOOTSTEPS: two star rollovers and a walk of 16 footprints from one to the other, lit step by step (lamps roll:L/R, step:1..16)
     for (const r of T.rollovers ?? []) { const k = 'roll:' + r.id.slice(4); specs.push({ key: k, shape: 'star', text: '', color: white }); places.push({ key: k, x: r.x, y: r.y, ang: Math.PI / 2, w: 0.034, h: 0.034 }); }
-    for (let i = 0; i < 16; i++) { const x = -0.1275 + i * 0.017, side = i % 2 ? -1 : 1, y = 0.39 + 0.018 * (1 - (x / 0.14) ** 2) + side * 0.0095; specs.push({ key: 'step:' + (i + 1), shape: side > 0 ? 'footL' : 'footR', text: '', color: amber }); places.push({ key: 'step:' + (i + 1), x, y, ang: -0.25 * x / 0.14, w: 0.016, h: 0.026, hs: 1.05 }); }
+    for (let i = 0; i < 16; i++) { const x = -0.1275 + i * 0.017, side = i % 2 ? -1 : 1, y = 0.39 + 0.018 * (1 - (x / 0.14) ** 2) + side * 0.011; specs.push({ key: 'step:' + (i + 1), shape: side > 0 ? 'footL' : 'footR', text: '', color: amber }); places.push({ key: 'step:' + (i + 1), x, y, ang: -0.25 * x / 0.14, w: 0.022, h: 0.048, hs: 1.05 }); }
     const atlas = new THREE.CanvasTexture(paintInsertAtlas(specs)); atlas.colorSpace = THREE.SRGBColorSpace;
     const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
     const hpos: number[] = [], huv: number[] = [], hcol: number[] = [], hidx: number[] = [];
@@ -577,7 +579,8 @@ export class TableView {
     const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb + 6 - top));   // fb + 6: the same bottom edge vis1 keeps below
     // the finale frames the whole table twice: for the curtain call (every story back at once) and for the sign-off
     const fin = v.finale, finWide = !!fin && ((fin.phase === 'bow' && fin.t < 2.4) || fin.phase === 'out' || (fin.phase === 'run' && !fin.lit && fin.step >= fin.steps - 1));
-    const zT = v.attract || finWide ? 1 : Math.min(f.zPlay, zNeed);
+    // (the title under the band pulls back a little: the whole cabinet and the cast beside it, left of the card)
+    const zT = v.attract ? (this.band ? 0.86 : 1) : finWide ? 1 : Math.min(f.zPlay, zNeed);
     const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (finWide ? 1.9 : zT < this.view.z ? 7 : 1.6));
     this.view.z += (zT - this.view.z) * k; if (!v.attract) this.view.z = Math.min(this.view.z, Math.max(1, zNeed)); const Z = this.view.z;
     const py = this.fitPx(0.02, Math.max(0.16, low), 0, this.tmpP).y;   // never chase a ball below the flippers (drain, plunger lane)
@@ -592,7 +595,10 @@ export class TableView {
     const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
     this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy)); else if (vis1 < 1e8) this.view.oy = vis1;   // never lose the flippers
     // under the band the title card sits over the right of the table area: the attract table moves left of it
-    const cxT = this.band && v.attract ? Math.max(f.ax + f.aw * 0.3, (f.aw - Math.min(560, f.aw * 0.52) - f.aw * 0.03) / 2) : f.ax + f.aw / 2;
+    // (the card: min(430px, 34vw) wide and 2vw in from the edge, style.css 'attract mode')
+    // the cabinet stands just left of the card (its half-width at the window's bottom from placeCastFigs), the cast in the room left of it
+    const cardL = f.ax + f.aw - Math.min(430, f.aw * 0.34) - f.aw * 0.02;
+    const cxT = this.band && v.attract ? Math.max(f.ax + f.aw * 0.3, cardL - f.aw * 0.012 - (this.cabHalf || f.aw * 0.25)) : f.ax + f.aw / 2;
     this.cxS = this.viewSnap || !this.cxS ? cxT : this.cxS + (cxT - this.cxS) * (1 - Math.exp(-dt * 3.2)); this.view.ox = this.cxS - Z * (f.sx0 + f.sx1) / 2;
     // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
@@ -611,7 +617,7 @@ export class TableView {
     const lvl = k < 0.01 ? '' : k.toFixed(2); if (lvl === this.lampLvl) return; this.lampLvl = lvl;
     room.classList.toggle('fin', !!lvl); room.style.setProperty('--lk', lvl || '0'); this.lampEl?.classList.toggle('blaze', k > 0.3); document.getElementById('onair')?.classList.toggle('blaze', k > 0.3);
   }
-  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0; private band = false; private cxS = 0;
+  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0; private band = false; private cxS = 0; private cabHalf = 0;
   /** ids the player must be able to see while a cue is open: the called object and the armed temptations */
   private mustSee(v: ViewState): string[] { const out: string[] = []; if (v.cueId) out.push(v.cueId); for (const a of v.cue?.armed ?? []) if (a.id !== v.cueId && !out.includes(a.id)) out.push(a.id); return out; }
   /** table point of an object (target face pushed out along its normal by d, or a bumper's centre) */
@@ -625,6 +631,7 @@ export class TableView {
   private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   private plqIc: (PlaqueIcon & { el: HTMLElement; key: string; cls: string; hid: boolean })[] = [];
+  private cards: { el: HTMLCanvasElement; tl: number[]; tr: number[]; bl: number[]; key: string; cls: string }[] = [];
   private placePlaques(v: ViewState) {
     const f = this.fit; if (!f || !this.plq.length) return;
     if (!this.plqBox) {
@@ -642,18 +649,26 @@ export class TableView {
         drawIcon(g, I.prop, h, h, rr * 1.45, I.toy ? '#a3241a' : '#3a1d0e');
         c.className = 'ic'; I.el = c; box.append(c);
       }
+      // the stand-up targets' printed ink (frame and pictogram) in screen space too: a transparent copy of each card's print, laid
+      // over the 3D card by the affine map of its corners, so the pictograms stay crisp at any render scale (the 3D card keeps the
+      // paper, the light and the pulse under it)
+      for (const t of this.table.targets) {
+        const info = this.props.find(p => p.id === t.id); const c = paintLabel(info ? info.label : t.id, 256, 128, 'rgba(0,0,0,0)', info?.toy ? '#a3241a' : '#5a2a14', info ? info.prop : '');
+        c.className = 'tc'; box.append(c); const rx = -t.ny, ry = t.nx, fx = t.x + t.nx * 0.0016, fy = t.y + t.ny * 0.0016, hw = t.w / 2;
+        this.cards.push({ el: c, tl: [fx - rx * hw, fy - ry * hw, 0.026], tr: [fx + rx * hw, fy + ry * hw, 0.026], bl: [fx - rx * hw, fy - ry * hw, 0.006], key: '', cls: '' });
+      }
       const r = document.createElement('div'); r.id = 'cring'; r.innerHTML = '<i></i><i></i>'; box.append(r); this.ring = { el: r, key: '', on: false };
       document.body.append(box);
     }
     this.plqBox.classList.toggle('dim', v.lightsOut > 0.5);
-    const armed = v.cue?.armed; const live = !!v.cueId && !v.attract;
+    const armed = v.cue?.armed; const live = !!v.cueId && !v.attract; const hi = v.attract ? v.demoHi ?? null : null;
     // a name steps aside (fades) while a ball rolls over it: the names sit above the canvas, the ball under them
     const R0 = this.table.ballR; const bs: { x: number; y: number; r: number }[] = [];
     for (const b of v.balls) if (b) { const p = this.screenOf(b.x, b.y, R0), p2 = this.screenOf(b.x + 0.02, b.y, R0); bs.push({ x: p.x, y: p.y, r: Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02 * R0 }); }
     for (const L of this.plq) {
       const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001);
       const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
-      const cls = live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
+      const cls = hi === L.id ? 'arm' : live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
       const fs = Math.max(6, Math.round(ppu * L.size * 2) / 2);
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
       if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : '') + (L.hid ? ' hid' : ''); }
@@ -666,18 +681,34 @@ export class TableView {
     for (const I of this.plqIc) {
       const p = this.screenOf(I.x, I.y, 0.001), px = this.screenOf(I.x + 0.02, I.y, 0.001), py = this.screenOf(I.x, I.y + 0.02, 0.001);
       const rx = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
-      const cls = live && v.cueId === I.id ? 'cue' : live && armed?.some(q => q.id === I.id) ? 'arm' : '';
+      const cls = hi === I.id ? 'arm' : live && v.cueId === I.id ? 'cue' : live && armed?.some(q => q.id === I.id) ? 'arm' : '';
       let hid = false; for (const b of bs) if (Math.hypot(b.x - p.x, (b.y - p.y) * rx / Math.max(1, ry)) < rx + b.r * 0.9) { hid = true; break; }
       const c2 = 'ic' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (c2 !== I.cls) { I.cls = c2; I.el.className = c2; }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + rx.toFixed(2) + ',' + ry.toFixed(2);
       if (key !== I.key) { I.key = key; I.el.style.transform = 'translate(' + (p.x - rx).toFixed(1) + 'px,' + (p.y - ry).toFixed(1) + 'px) scale(' + (rx / 32).toFixed(4) + ',' + (ry / 32).toFixed(4) + ')'; }
     }
+    // the card prints: hidden from behind (the map's determinant), when too small to matter, and while a ball or a toy is in front
+    const toysP: { x: number; y: number; r: number }[] = [];
+    for (const s of [v.cow, v.horse, v.truck]) if (s && s.on) { const p = this.screenOf(s.x, s.y, 0.02), p2 = this.screenOf(s.x + 0.05, s.y, 0.02); toysP.push({ x: p.x, y: p.y, r: Math.hypot(p2.x - p.x, p2.y - p.y) }); }
+    for (const C of this.cards) {
+      const p0 = this.screenOf(C.tl[0], C.tl[1], C.tl[2]), p1 = this.screenOf(C.tr[0], C.tr[1], C.tr[2]), p2 = this.screenOf(C.bl[0], C.bl[1], C.bl[2]);
+      const a = (p1.x - p0.x) / 128, b = (p1.y - p0.y) / 128, c = (p2.x - p0.x) / 64, d = (p2.y - p0.y) / 64;
+      const cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2, hw = Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2;
+      let hid = a * d - b * c <= 0 || hw < 5;
+      if (!hid) for (const q of bs) if (Math.hypot(q.x - cx, q.y - cy) < hw + q.r * 1.2) { hid = true; break; }
+      if (!hid) for (const q of toysP) if (Math.hypot(q.x - cx, q.y - cy) < hw + q.r) { hid = true; break; }
+      const cls = 'tc' + (hid ? ' hid' : ''); if (cls !== C.cls) { C.cls = cls; C.el.className = cls; }
+      if (hid) continue;
+      const key = [a, b, c, d].map(n => n.toFixed(4)).join(',') + ',' + p0.x.toFixed(1) + ',' + p0.y.toFixed(1);
+      if (key !== C.key) { C.key = key; C.el.style.transform = 'matrix(' + key + ')'; }
+    }
     // the ring on the called target: an ellipse lying on the playfield, two rings pulsing out in turn
-    const R = this.ring!; const q = live ? this.objXY(v.cueId!, 0.012) : null;
+    const R = this.ring!; const rid = hi ?? (live ? v.cueId : null); const q = rid ? this.objXY(rid, 0.012) : null;
+    if (R.el.classList.contains('red') !== !!hi) R.el.classList.toggle('red', !!hi);
     let show = false;
     if (q) {
       const p = this.screenOf(q.x, q.y, 0.004), px = this.screenOf(q.x + 0.02, q.y, 0.004), py = this.screenOf(q.x, q.y + 0.02, 0.004);
-      const w = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * (this.table.circles.some(c => c.id === v.cueId) ? 0.085 : 0.06), h = w * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
+      const w = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * (this.table.circles.some(c => c.id === rid) ? 0.085 : 0.06), h = w * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
       show = p.y > f.ay && p.y < f.ay + f.ah;
       const key = show ? p.x.toFixed(0) + ',' + p.y.toFixed(0) + ',' + (w / 2).toFixed(0) + ',' + (h / 2).toFixed(0) : 'off';
       if (key !== R.key) { R.key = key; if (show) { R.el.style.width = (Math.round(w / 2) * 2) + 'px'; R.el.style.height = (Math.round(h / 2) * 2) + 'px'; R.el.style.transform = 'translate(' + p.x.toFixed(0) + 'px,' + p.y.toFixed(0) + 'px)'; } }
@@ -750,13 +781,14 @@ export class TableView {
     const edge = (x: number) => { const pt = (z: number) => { const q = this.tmpV.set(x, bb.max.y, z).applyMatrix4(f.inv); return [Z * (q.x / -q.z - f.left) / f.s + this.view.ox, Z * (f.top - q.y / -q.z) / f.s + this.view.oy]; };
       const a = pt(bb.max.z), b = pt(bb.min.z); const t = Math.abs(b[1] - a[1]) < 1e-3 ? 0 : (H - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * Math.max(-1, Math.min(1, t)); };
     const x0 = bb.isEmpty() ? this.view.ox + Z * f.sx0 : edge(bb.min.x), x1 = bb.isEmpty() ? this.view.ox + Z * f.sx1 : edge(bb.max.x);
+    if (!bb.isEmpty()) this.cabHalf = Math.abs(x1 - x0) / 2;
     c.layout(this.w, this.h, f.ay, x0, wr - x1, x1, !!v.attract); c.update((v as unknown as { board?: unknown }).board, now);
   }
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
   private castLine: HTMLElement | null = null;
   private placeCast(v: ViewState) {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
-    const c = v.cast; const on = !!c && !v.attract && c.age < c.len;
+    const c = v.cast; const on = !!c && (!v.attract || !!v.demo) && c.age < c.len;
     // under the band the plate stands in for the script line: the line's own speaker and words are hidden, never peeking out round it
     const lineEl = this.castLine ||= document.getElementById('line'); const hide = on && this.band; if (lineEl && lineEl.classList.contains('castover') !== hide) lineEl.classList.toggle('castover', hide);
     if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
@@ -767,7 +799,8 @@ export class TableView {
     // same words) sits: it never covers the table
     const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox;
     if (fresh || now - B.t > 500) {
-      B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
+      // (on the title's attract demo the band's middle plate is tonight's show: the caption takes the whole plate)
+      B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = v.attract ? document.getElementById('scene') : bg?.querySelector('.line');
       if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
         if (this.band) { B.w = b.width + 12; B.x = b.left - 6; B.y = Math.max(r.top + 4, Math.min(b.top + (b.height - h) / 2, r.bottom - h - 6)); }   // the band: over the script line it speaks for
         else if (portrait) { B.w = r.width - 16; B.x = r.left + 8; B.y = Math.max(r.top + 4, Math.min(a.bottom + 4, r.bottom - h - 4)); }
@@ -794,10 +827,18 @@ export class TableView {
     if (up) {
       const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = f.ay + 34; this.coUpX = px;
       const key = px.toFixed(0) + ',' + py.toFixed(0) + 'u'; if (key === this.coKey) return; this.coKey = key; this.coSide = 'u';
-      el.classList.remove('sl', 'sr'); el.classList.add('up'); el.style.setProperty('--po', '0px');
+      el.classList.remove('sl', 'sr', 'mini'); el.classList.add('up'); el.style.setProperty('--po', '0px');
       el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,0)'; return;
     }
     this.coUpX = NaN;
+    // the apron card says the word (html.apcue): on the table the called target gets only its ring (#cring) and a small arrow
+    // bobbing over it, never a pill over the stall and the bumpers
+    if (document.documentElement.classList.contains('apcue')) {
+      const key = tp.x.toFixed(0) + ',' + tp.y.toFixed(0) + 'm'; if (key === this.coKey) return; this.coKey = key;
+      if (this.coSide !== 'm') { this.coSide = 'm'; this.coPick = ''; el.classList.remove('up', 'sl', 'sr'); el.classList.add('mini'); el.style.setProperty('--po', '0px'); }
+      el.style.transform = 'translate(' + tp.x.toFixed(0) + 'px,' + (tp.y - 16).toFixed(0) + 'px)'; return;
+    }
+    if (this.coSide === 'm') { el.classList.remove('mini'); this.coSide = ''; this.coMid = ''; }
     // beside the target with a pointer, never over it or over a name: every side is scored by how much of the pill would
     // cover the target, the visible names (and their plates) and the frame's edge; the side in use is kept unless another is clearly better
     const W = this.coW, H = this.coH, G = 22, A = tp;
@@ -930,7 +971,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.attractNow = !!v.attract; this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
+    this.attractNow = !!v.attract && !v.demo; this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;

@@ -10,6 +10,7 @@ import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
 import { ApronCue, type ApronRect } from './ui/apron.ts';
 import { ReplayBand, type ReplayLike } from './ui/replay.ts';
+import { AttractDirector } from './ui/attract.ts';
 import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER, nextEnding } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
@@ -314,7 +315,7 @@ function placeBanner() {
 }
 /** round 10 on the top backglass: the skill-shot strength meter takes the idle call row while a ball waits in the plunger lane
  *  (a named combo shows once, as the banner plate in the left panel) */
-let bSkill: HTMLElement | null = null; let bSkillKey = '-'; let sceneFitKey = ''; let rpBand: ReplayBand | null = null;
+let bSkill: HTMLElement | null = null; let bSkillKey = '-'; let sceneFitKey = ''; let evFitKey = ''; let rpBand: ReplayBand | null = null;
 function placeBandExtras() {
   const band = document.documentElement.classList.contains('band'), b = v.board, cue = cueCard ||= document.getElementById('cue'); if (!cue) return;
   if (!bSkill) { bSkill = document.createElement('div'); bSkill.id = 'bskill'; bSkill.setAttribute('aria-hidden', 'true'); bSkill.innerHTML = '<span class="l">SKILL<br>SHOT</span><span class="m"><u></u>' + ['A', 'I', 'R'].map(k => '<em data-k="' + k + '" style="left:' + (SKILL_BANDS[k][0] * 100).toFixed(1) + '%;width:' + ((SKILL_BANDS[k][1] - SKILL_BANDS[k][0]) * 100).toFixed(1) + '%">' + k + '</em>').join('') + '</span><span class="h">LET GO ON<br>THE GOLD LETTER</span>'; cue.appendChild(bSkill); }
@@ -323,6 +324,11 @@ function placeBandExtras() {
   if (key !== bSkillKey) { bSkillKey = key; bSkill.classList.toggle('show', !!sk); bSkill.querySelectorAll('em').forEach(e => { const on = !!sk && (e as HTMLElement).dataset.k === sk.lane; e.classList.toggle('on', on); e.classList.toggle('in', on && key.endsWith('+')); }); }
   if (sk) (bSkill.querySelector('u') as HTMLElement).style.transform = 'scaleX(' + (sk.held ? Math.max(0.02, sk.pull) : 0).toFixed(3) + ')';
   (rpBand ||= new ReplayBand()).update((v as ViewState & { replay?: ReplayLike }).replay, band && apMode && !game.attractMode);
+  // the event's sub line never ends in an ellipsis either: its type steps down to 12 px for two lines, then to 11 px for three
+  const evS = document.getElementById('evS'); if (evS && band) { const k = evS.textContent + '|' + innerWidth + 'x' + innerHeight; if (k !== evFitKey) { evFitKey = k;
+    const fit = (lines: number) => { evS.style.setProperty('-webkit-line-clamp', String(lines)); evS.style.fontSize = ''; let fs = parseFloat(getComputedStyle(evS).fontSize);
+      while (evS.scrollHeight > evS.clientHeight + 1 && fs > (lines > 2 ? 11 : 12)) { fs -= 0.5; evS.style.fontSize = fs + 'px'; } return evS.scrollHeight <= evS.clientHeight + 1; };
+    if (!fit(2)) fit(3); } }
   // the scene line never ends in an ellipsis: a long one ("UNCLE SAM'S FOREST RANGERS · THE LOST MINE") steps its type down to fit
   const scEl = document.getElementById('scene'); if (scEl) { const k = (band ? 1 : 0) + '|' + scEl.textContent + '|' + innerWidth + 'x' + innerHeight + '|' + (document.getElementById('title')?.classList.contains('hidden') ? 0 : 1); if (k !== sceneFitKey) { sceneFitKey = k; scEl.style.fontSize = ''; if (band && scEl.scrollWidth > scEl.clientWidth + 1) { const cs = getComputedStyle(scEl), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), fs = parseFloat(cs.fontSize); const f = fs * (scEl.clientWidth - pad) / Math.max(1, scEl.scrollWidth - pad) * 0.97, t = scEl.textContent || '', cut = t.indexOf(' \u00b7 ');
           // far too long for the column: the series name goes (the episode title is the part that changes), then it fits
@@ -381,12 +387,24 @@ function placeLaunch() {
   }
   if (sk !== skipKey) { skipKey = sk; const s = skipEl.style; if (sk === 'off') s.display = 'none'; else { const [w, top] = sk.split(',').map(Number); Object.assign(s, { display: 'block', left: '10px', top: top + 'px', width: w + 'px', fontSize: Math.max(13, Math.min(20, w * 0.085)) + 'px' }); } }
 }
+// the title plays the twist on a loop (src/ui/attract.ts): its lit sound, the cast's reaction and caption ride on the view state
+let demo: AttractDirector | null = null;
+function attractDemo(dt: number) {
+  const onTitle = state === 'title' && !!view && !!game?.attractMode;
+  if (!onTitle && !demo) return;
+  // the story's banner sits on the apron (the table's own display, never under the ball)
+  const ap = view ? view.screenOf(0, 0.004, 0.03) : { x: 0, y: 0 };
+  const out = (demo ||= new AttractDirector()).tick(game, dt, onTitle, ap.x, ap.y);
+  v.demo = !!out; v.demoHi = out?.hi ?? null;
+  if (out) { (v as unknown as { board: unknown }).board = out.board; v.cast = out.cast; }
+}
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const a = performance.now();
   if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
+  attractDemo(dt);
   // the menu never costs the menu a frame: behind the title card software GL draws the attract table every third frame, and
   // behind an open panel (credits, endings) every tier all but stops it (the card and its buttons always run at full rate)
   const onTitle = !titleEl.classList.contains('hidden'), ovOpen = onTitle && !!document.querySelector('#credits:not(.hidden), #gallery:not(.hidden)');
