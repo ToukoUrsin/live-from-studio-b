@@ -15,7 +15,7 @@ export function paperText(r) {
     'best clean run ×' + r.bestCombo + ' · ' + r.adlibs + ' ' + pl(r.adlibs, 'ad-lib'),
   ];
   if (r.finale?.steps) facts.push('gold run at the close ' + r.finale.hits + ' of ' + r.finale.steps);
-  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending };
+  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'ENDING: rough \u00b7 STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending };
 }
 
 /** what the log says happened on the air */
@@ -37,6 +37,9 @@ export function fromLog(log, cueLog, labelOf) {
       const toy = TOY_BANNER[e.text];
       if (toy === 'fire') L.story++; else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
+      // later stand-by balls cost nothing more: the banner is all the player sees of them
+      if (/^STAND-BY \u00b7 /.test(e.text)) { L.standby++; L.drains++; }
+      if (e.text === 'SHOOT AGAIN' && L.standby > 0) L.drains++;
       continue;
     }
     if (e.k === 'line' && e.kind === 'adlib') L.adlibs++;

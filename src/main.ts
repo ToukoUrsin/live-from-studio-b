@@ -8,7 +8,7 @@ import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
-import { UI, buildDom, showGallery, howMadeHtml } from './ui/ui.ts';
+import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
 const root = document.getElementById('root')!;
@@ -64,6 +64,7 @@ function resumeShow() {
   if (s.show !== showId) switchShow(SHOW_ORDER.indexOf(s.show) - SHOW_ORDER.indexOf(showId));
   startShow(s);
 }
+let showsPlayed = 0;
 function startShow(resume?: SavedShow) {
   if (state === 'play') return;
   audio.resume(); audio.tableOn(true);
@@ -74,6 +75,8 @@ function startShow(resume?: SavedShow) {
   game = new Game(audio, ui, ep, props, (Math.random() * 1e9) | 0);
   if (q.has('bot')) game.bot = true;
   game.everyLine = resume ? resume.everyLine : everyLine;
+  // the rehearsal plays only in a session's first show; that show also gets longer cue windows
+  game.firstShow = !resume && showsPlayed === 0; if (showsPlayed > 0) game.skipReh = true; showsPlayed++;
   if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
   platform.track('show_start', { tier, show: showId, cut: game.everyLine ? 'every' : 'director', resume: resume ? 1 : 0 });
 }
@@ -85,7 +88,17 @@ ui.endedCb = (r: Result) => {
   platform.track('show_end', { listeners: r.listeners, ending: r.ending || 'clean', show: showId });
   document.getElementById('again')!.onclick = () => startShow();
   document.getElementById('pCred')!.onclick = () => openOverlay('credits');
+  // the paper never traps the player: OTHER EPISODE and TITLE (Esc) sit beside AGAIN, and a click off the buttons goes to the title
+  const row = document.querySelector('#paper .pbtn');
+  if (row && !document.getElementById('pOther')) { const b = document.createElement('button'); b.id = 'pOther'; b.textContent = 'OTHER EPISODE'; b.onclick = () => { toTitle(); switchShow(1); }; const t = document.createElement('button'); t.id = 'pTitle'; t.textContent = 'TITLE (ESC)'; t.onclick = () => toTitle(); row.append(b, t); }
 };
+function toTitle() {
+  if (state !== 'paper') return;
+  document.getElementById('paper')!.classList.add('hidden'); closeOverlays();
+  state = 'title'; game?.dispose(); audio.tableOn(false); attract();
+  document.getElementById('title')!.classList.remove('hidden'); showTitle();
+}
+document.getElementById('paper')!.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('button, a')) toTitle(); });
 function setPaused(p: boolean) {
   paused = p; if (game) game.paused = p && state === 'play';
   document.getElementById('pause')!.classList.toggle('hidden', !(p && state === 'play'));
@@ -105,7 +118,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (c === 'Escape' && closeOverlays()) return;
   if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'ArrowLeft' || c === 'ArrowRight') switchShow(c === 'ArrowLeft' ? -1 : 1); else if (c === 'KeyR') resumeShow(); return; }
-  if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } return; }
+  if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } else if (c === 'Escape') toTitle(); else if (c === 'ArrowLeft' || c === 'ArrowRight') { toTitle(); switchShow(c === 'ArrowLeft' ? -1 : 1); } return; }
   if (c === 'KeyP' || c === 'Escape') { setPaused(!paused); return; }
   if (c === 'KeyS' && game.skipRehearsal()) { ui.banner('STRAIGHT TO AIR', 'info'); return; }
   if (c === 'KeyN') { userMuted = !userMuted; audio.setMuted(userMuted); ui.banner(userMuted ? 'SOUND OFF' : 'SOUND ON', 'info'); return; }
@@ -168,7 +181,7 @@ function showTitle() {
     if (!rt) { rt = document.createElement('div'); rt.id = 'tRoutes'; row.after(rt); }
     rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>every gold cue on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
   }
-  const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().length + '/8';
+  const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().filter(k => ENDING_ORDER.includes(k)).length + '/' + ENDING_ORDER.length;
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
 }
 function switchShow(d: number) {
