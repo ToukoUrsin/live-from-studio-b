@@ -27,7 +27,7 @@ export function fromLog(log, cueLog, labelOf) {
   let air = false, run = 0;
   for (const e of log) {
     if (e.k === 'onair') { air = e.on; continue; }
-    if (e.k === 'score') { L.listeners = e.lis; if (!air) continue; if (e.why && e.d) L.paid[e.why] = (L.paid[e.why] || 0) + e.d; if (/^DEAD AIR/.test(e.why)) L.drains++; if (/^STAND-BY BALL/.test(e.why)) L.standby++; continue; }
+    if (e.k === 'score') { L.listeners = e.lis; if (!air) continue; if (e.why && e.d) L.paid[e.why] = (L.paid[e.why] || 0) + e.d; if (/^DEAD AIR/.test(e.why)) L.drains++; if (/^STAND-BY BALL/.test(e.why)) { L.standby++; if (L.standby > 1) L.drains++; } continue; }
     if (!air) continue;
     if (e.k === 'tilt') { if (e.drain) L.drains++; continue; }
     if (e.k === 'event') {
@@ -41,7 +41,8 @@ export function fromLog(log, cueLog, labelOf) {
       const toy = TOY_BANNER[e.text];
       if (toy === 'fire') L.story++; else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
-      // later stand-by balls cost nothing more: the banner is all the player sees of them
+      // first show: later stand-by balls cost nothing more, the banner is all the player sees of them.
+      // Later shows: every stand-by ball after the first is a STAND-BY BALL score (counted above), no DEAD AIR line
       if (/^STAND-BY \u00b7 /.test(e.text)) { L.standby++; L.drains++; }
       if (e.text === 'SHOOT AGAIN' && L.standby > 0) L.drains++;
       continue;

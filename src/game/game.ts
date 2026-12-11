@@ -72,7 +72,7 @@ export const DARES: { id: string; ep?: string; text: string; short: string; goal
   { id: 'orbit3', text: 'Three sponsor orbits', short: 'THREE SPONSOR ORBITS', goal: 3 },
   { id: 'jackpot2', text: 'Two FIRE JACKPOTS: start the fire truck multiball and shoot the SIREN twice', short: 'TWO FIRE JACKPOTS', goal: 2 },
   { id: 'nodrain', text: 'Ninety seconds on the air without a drain', short: '90 S WITHOUT A DRAIN', goal: 90 },
-  { id: 'phone15', ep: 'ep1', text: 'Keep the station PHONE ringing: 15 hits', short: 'PHONE: 15 RINGS', goal: 15 },
+  { id: 'phone15', ep: 'ep1', text: 'Keep the station PHONE ringing: 25 hits', short: 'PHONE: 25 RINGS', goal: 25 },
   { id: 'knockdoor', ep: 'ep2', text: 'Knock and the door opens: KNOCK, then DOOR OPEN within 10 s, four times', short: 'KNOCK, THEN DOOR OPEN \u00d74', goal: 4 },
 ];
 /** round 11, replay: the director's twist, called once a show after about two minutes on the air; three shared, two per episode */
