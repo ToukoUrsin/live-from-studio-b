@@ -70,8 +70,8 @@ export function makeCow(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.008], [0.016, -0.008], [-0.016, 0.008], [-0.016, -0.008]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.022, z); pivot.add(box(0.006, 0.018, 0.006, m, 0, -0.009, 0)); pivot.add(box(0.0068, 0.004, 0.0068, darkTin, 0, -0.02, 0)); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.3); key.rotation.y = Math.PI / 2; key.position.set(-0.004, 0.032, 0.013); body.add(key);
-  root.scale.setScalar(1.25);
-  return { root, legs, key, body, size: 0.07 };
+  root.scale.setScalar(1.55);
+  return { root, legs, key, body, size: 0.087 };
 }
 export function makeHorse(): Toy {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
@@ -93,8 +93,8 @@ export function makeHorse(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0055], [0.016, -0.0055], [-0.016, 0.0055], [-0.016, -0.0055]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.032, z); pivot.add(box(0.0045, 0.022, 0.0045, m, 0, -0.011, 0)); pivot.add(box(0.005, 0.003, 0.005, darkTin, 0, -0.022, 0)); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.2); key.rotation.y = Math.PI / 2; key.position.set(-0.006, 0.038, 0.008); body.add(key);
-  root.scale.setScalar(1.3);
-  return { root, legs, key, body, extra: wheels, size: 0.085 };
+  root.scale.setScalar(1.6);
+  return { root, legs, key, body, extra: wheels, size: 0.105 };
 }
 export function makeTruck(): Toy {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
@@ -114,8 +114,8 @@ export function makeTruck(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const x of [-0.024, 0.03]) for (const z of [-0.0155, 0.0155]) { const w = new THREE.Group(); w.position.set(x, 0.0085, z); const t = cyl(0.0085, 0.0085, 0.005, darkTin, 16); t.rotation.x = Math.PI / 2; w.add(t); const hub = cyl(0.0042, 0.0042, 0.0056, chromeTin, 10); hub.rotation.x = Math.PI / 2; w.add(hub); rigid(w); body.add(w); legs.push(w); }
   const key = windKey(1.2); key.rotation.y = Math.PI / 2; key.position.set(-0.02, 0.018, 0.015); body.add(key);
-  root.scale.setScalar(1.35);
-  return { root, legs, key, body, extra: [lamp], size: 0.11 };
+  root.scale.setScalar(1.5);
+  return { root, legs, key, body, extra: [lamp], size: 0.122 };
 }
 /** clockwork pose: legs swing in diagonal pairs, body bobs on each step, the key turns */
 export function poseWalker(t: Toy, phase: number, gait: number, keySpin = 0) {

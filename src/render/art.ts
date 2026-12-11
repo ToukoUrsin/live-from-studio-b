@@ -64,8 +64,8 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
   g.textBaseline = 'middle';
   type Pl = { bx0: number; bx1: number; by0: number; by1: number; txX: number; txY: number; align: CanvasTextAlign; cx: number; cy: number };
   const PR = 0.0165; const placed: Pl[] = [];
-  const layout = (t: typeof T.targets[number], label: string, dr: number): Pl => {
-    const side = Math.abs(t.nx) > 0.9; const cx = t.x + t.nx * dr, cy = t.y + t.ny * dr; const tw = g.measureText(label).width;
+  const layout = (t: typeof T.targets[number], label: string, dr: number, lat = 0): Pl => {
+    const side = Math.abs(t.nx) > 0.9; const cx = t.x + t.nx * dr - t.ny * lat, cy = t.y + t.ny * dr + t.nx * lat; const tw = g.measureText(label).width;
     if (side) { const dir = t.nx > 0 ? 1 : -1; const txX = tx(cx) + dir * s(PR + 0.006), e0 = tx(cx) - dir * s(PR + 0.004), e1 = txX + dir * (tw + s(0.006)); return { cx, cy, txX, txY: ty(cy), align: dir > 0 ? 'left' : 'right', bx0: Math.min(e0, e1), bx1: Math.max(e0, e1), by0: ty(cy) - s(PR + 0.004), by1: ty(cy) + s(PR + 0.004) }; }
     const txX = tx(cx), txY = ty(cy) + s(PR + 0.011);
     return { cx, cy, txX, txY, align: 'center', bx0: Math.min(tx(cx) - s(PR + 0.004), txX - tw / 2 - s(0.005)), bx1: Math.max(tx(cx) + s(PR + 0.004), txX + tw / 2 + s(0.005)), by0: ty(cy) - s(PR + 0.004), by1: txY + s(0.009) };
@@ -77,7 +77,8 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
     const p = props.find(q => q.id === t.id); if (!p) continue;
     g.font = Math.round(s(0.0128)) + 'px Limelight';
     const side = Math.abs(t.nx) > 0.9; let L: Pl | null = null; let best: Pl | null = null, bestN = 1e9;
-    for (const dr of side ? [0.052, 0.06, 0.07] : [0.07, 0.08, 0.09, 0.1, 0.11, 0.06, 0.12, 0.13]) { const c = layout(t, p.label, dr); const n = placed.filter(q => hit(c, q)).length; if (n === 0) { L = c; break; } if (n < bestN) { bestN = n; best = c; } }
+    const cands: [number, number][] = side ? [[0.052, 0], [0.06, 0], [0.07, 0]] : [0.07, 0.08, 0.09, 0.06, 0.1, 0.11].flatMap(dr => [0, -0.015, 0.015, -0.03, 0.03].map(l => [dr, l] as [number, number]));
+    for (const [dr, lat] of cands) { const c = layout(t, p.label, dr, lat); const n = placed.filter(q => hit(c, q)).length; if (n === 0) { L = c; break; } if (n < bestN) { bestN = n; best = c; } }
     L = L || best!; placed.push(L);
     const { bx0, bx1, by0, by1, txX, txY, align, cx, cy } = L;
     g.fillStyle = 'rgba(8,5,3,0.78)'; g.strokeStyle = 'rgba(216,178,90,0.8)'; g.lineWidth = s(0.0016); g.beginPath(); g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, s(0.008)); g.fill(); g.stroke();

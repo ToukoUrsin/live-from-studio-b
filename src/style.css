@@ -5,7 +5,7 @@ body { font-family: 'Poiret One', 'Futura', 'Century Gothic', sans-serif; -webki
 button { font: inherit; color: inherit; cursor: pointer; }
 #table { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; box-sizing: content-box; display: block; touch-action: none; }
 /* ---------- the studio around the cabinet (painted in studio.ts) ---------- */
-#room { position: fixed; inset: 0; pointer-events: none; will-change: transform; }
+#room { position: fixed; inset: 0; pointer-events: none; will-change: transform; transform-origin: 0 0; }
 #studio { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #roomfx { position: absolute; inset: -20px; background: transparent; }
 #lamp { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; padding: 14px 28px; border-radius: 12px; background: linear-gradient(180deg, #2a1310, #160907); border: 5px solid #6b5a3a; box-shadow: 0 6px 18px rgba(0,0,0,.7), inset 0 0 0 3px #120806; }
@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .keys { font-size: calc(12px * var(--ts)); color: #8b8270; line-height: 1.5; } .keys b { color: #cdbd98; }
 
 /* ---------- banner over the table ---------- */
-#banner { position: fixed; left: 0; right: var(--bgw); top: 30%; text-align: center; pointer-events: none; font-family: 'Limelight', serif; font-size: calc(46px * var(--ts)); letter-spacing: .05em; line-height: 1.1; opacity: 0; color: #fff3d0; text-shadow: 0 0 22px rgba(255,190,80,.8), 0 4px 0 rgba(0,0,0,.6); padding: 0 1em; }
+#banner { position: fixed; left: 0; right: var(--bgw); top: auto; bottom: 4.5%; text-align: center; pointer-events: none; font-family: 'Limelight', serif; font-size: calc(32px * var(--ts)); letter-spacing: .05em; line-height: 1.1; opacity: 0; color: #fff3d0; text-shadow: 0 0 22px rgba(255,190,80,.8), 0 4px 0 rgba(0,0,0,.6); padding: 0 1em; }
 #banner.show { opacity: 1; transition: opacity .3s; } #banner.pop { animation: bpop .45s cubic-bezier(.2,1.6,.4,1); }
 #banner.bad { color: #ffd2c8; text-shadow: 0 0 22px rgba(255,70,40,.9), 0 4px 0 rgba(0,0,0,.6); } #banner.chaos { color: #ffe68a; text-shadow: 0 0 26px rgba(255,170,30,.9), 0 4px 0 rgba(0,0,0,.6); } #banner.good { color: #e4ffe9; text-shadow: 0 0 22px rgba(80,255,150,.65), 0 4px 0 rgba(0,0,0,.6); }
 @keyframes bpop { from { transform: scale(.6); opacity: 0; } }
@@ -164,8 +164,41 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .portrait .line { grid-column: 1 / -1; grid-row: 3; padding: 0; } .portrait .line .who { font-size: calc(14px * var(--ts)); } .portrait .line .text { font-size: calc(16px * var(--ts)); line-height: 1.25; }
 .portrait .scene, .portrait .keys, .portrait .event { display: none; }
 .portrait .stat { grid-column: 1 / -1; grid-row: 4; font-size: calc(11px * var(--ts)); padding-top: 3px; gap: .2em .6em; } .portrait .stat .mode { width: auto; }
-.portrait #banner { right: 0; top: calc(var(--bgh) + 16%); font-size: 30px; }
+.portrait #banner { right: 0; top: auto; bottom: 3%; font-size: 22px; }
 .portrait #bg::after { display: none; }
 
 /* per-frame changes live on their own compositor layers so they never repaint the backglass */
 #cueBar { will-change: transform; }
+
+/* big table callouts sit on the apron, below the flippers, on a dark plate: never over the bumpers or the play */
+#banner { text-wrap: balance; width: fit-content; max-width: min(680px, calc(100vw - var(--bgw) - 40px)); margin: 0 auto; }
+.portrait #banner { max-width: calc(100vw - 20px); }
+#banner.show { background: linear-gradient(90deg, rgba(10,6,3,0), rgba(10,6,3,.82) 18%, rgba(10,6,3,.82) 82%, rgba(10,6,3,0)); padding: .18em 1.2em .14em; }
+/* keycaps in the control hint */
+kbd { display: inline-block; min-width: 1.55em; padding: 0 .32em; margin: 0 .08em; border: 1px solid #a8996f; border-bottom-width: 3px; border-radius: 4px;
+  background: linear-gradient(180deg, #3a3325, #1c1810); color: #f3e5c0; font: 700 1em/1.35 'Courier Prime', monospace; text-align: center; vertical-align: .05em; }
+kbd.w { min-width: 3.2em; } kbd.sp { min-width: 6em; }
+.keys i, .t-keys i { font-style: normal; color: #a99c7e; margin-right: .6em; }
+.kr { display: inline-block; white-space: nowrap; margin: .12em 0; }
+
+/* ---- the slim backglass strip: the score, the cue timer, and the line on the air, big. The cue itself is on the playfield. */
+html:not(.portrait) #bg .event, html:not(.portrait) #bg .keys, html:not(.portrait) #bg .scene { display: none; }
+html:not(.portrait) .cue-label, html:not(.portrait) .cue-hint { display: none; }
+html:not(.portrait) .cue-prop { font-size: calc(34px * var(--ts)); }
+html:not(.portrait) .line .who { font-size: calc(22px * var(--ts)); }
+html:not(.portrait) .line .text { font-size: calc(29px * var(--ts)); line-height: 1.28; }
+html:not(.portrait) .score .num { font-size: calc(50px * var(--ts)); }
+.pcard .t-keys { margin-top: 14px; font-size: 14px; }
+/* ---- the cue callout: floats over the called target, points at it */
+#callout { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; display: flex; align-items: center; gap: .3em;
+  padding: .12em .7em .12em .16em; margin-top: -14px; border-radius: 999px; background: rgba(14,9,4,.84); border: 2px solid #ffd47a;
+  box-shadow: 0 0 18px rgba(255,200,90,.5), 0 6px 14px rgba(0,0,0,.6); color: #fff3d0; font-size: clamp(17px, 3.4vh, 36px); white-space: nowrap; }
+#callout.hidden { display: none; }
+#callout canvas { width: 1.55em; height: 1.55em; flex: none; }
+#callout .co-t { display: flex; flex-direction: column; line-height: 1; }
+#callout b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .04em; text-shadow: 0 0 10px rgba(255,200,100,.7); }
+#callout i { font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .42em; letter-spacing: .18em; color: #ffd47a; margin-top: .25em; }
+#callout::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
+#callout.reh { border-style: dashed; }
+#callout.ok { border-color: #8ff0a8; color: #eaffef; box-shadow: 0 0 24px rgba(120,255,160,.6), 0 6px 14px rgba(0,0,0,.6); }
+#callout.ok i { color: #8ff0a8; } #callout.ok::after { border-top-color: #8ff0a8; }

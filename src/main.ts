@@ -36,13 +36,13 @@ let view: TableView; let game: Game; let state: 'title' | 'play' | 'paper' = 'ti
 const v = { balls: [], flip: [0, 0], plunger: 0, lamps: new Map(), flash: new Map(), cueId: null, cuePulse: 0, cow: null, horse: null, truck: null, gateOpen: 0, storm: 0, lightning: 0, lightsOut: 0, shake: 0, attract: true, t: 0, backglassW: 0 } as unknown as ViewState;
 const muteUI = { enabled: false } as any;
 
-function bgWidth() { return Math.round(Math.min(560, Math.max(300, innerWidth * 0.3))); }
+function bgWidth() { return Math.round(Math.min(420, Math.max(250, innerWidth * 0.22))); }
 function resize() {
   // portrait (phones): the backglass is a band across the top and the table fills the rest
   const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, bw = portrait ? 0 : bgWidth(), bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : 0;
   const de = document.documentElement; de.classList.toggle('portrait', portrait);
   de.style.setProperty('--bgw', (portrait ? w : bw) + 'px'); de.style.setProperty('--bgh', bh + 'px');
-  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : Math.min(h / 900, bw / 440)).toFixed(3));
+  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : Math.min(h / 900, bw / 330)).toFixed(3));
   v.backglassW = bw; view?.resize(w, h, bw, bh);
 }
 

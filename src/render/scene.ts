@@ -47,14 +47,21 @@ export class TableView {
   private haloColors!: THREE.BufferAttribute;
   private plungerRod!: THREE.Mesh; private gate!: THREE.Group;
   private cueArrow!: THREE.Mesh; private cueHalo!: THREE.Sprite;
+  // armed wrong-sound targets during a cue ("temptations"): red, on a slower off-beat pulse, so gold = shoot, red = trap
+  private armed = new Set<string>(); private armedHalos: THREE.Sprite[] = [];
+  // the camera leans in on a comes-true arrival
+  private nudge = { t: 9, x: 0, y: 0 };
   private glass!: THREE.Mesh; private rain!: THREE.Mesh; private rainTex!: THREE.CanvasTexture; private rainU!: { [k: string]: { value: any } };
   private cow: Toy; private horse: Toy; private truck: Toy;
   private camBase = new THREE.Vector3(); private lookBase = new THREE.Vector3(); private look = new THREE.Vector3();
   private shakeV = new THREE.Vector3(); private follow = new THREE.Vector2();
   private ballQuat: THREE.Quaternion[] = [];
   private w = 0; private h = 0; private bgW = 0; private bgH = 0;
-  private baseP8 = 0; private baseP9 = 0; private shakePx = { x: 0, y: 0 };
-  private cabBox = new THREE.Box3(); private cw = 1; private ch = 1;
+  private cabBox = new THREE.Box3(); private cw = 1; private ch = 1; private cx0 = 0; private cy0 = 0;
+  private fit: { left: number; top: number; s: number; ax: number; ay: number; aw: number; ah: number; sx0: number; sx1: number; sy0: number; sy1: number; zPlay: number; inv: THREE.Matrix4 } | null = null;
+  private view = { z: 1, ox: 0, oy: 0 }; private viewSnap = true; private vz = 1; private vox = 0; private voy = 0; private roomKey = '';
+  private tmpV = new THREE.Vector3(); private tmpP = { x: 0, y: 0 }; private tmpV2 = { x: 0, y: 0 };
+  private coEl: HTMLElement | null = null; private coKey = ''; private coId = '';
   private studioEl: HTMLCanvasElement | null = null; private lampEl: HTMLElement | null = null; private roomFx: HTMLElement | null = null;
   private pfTex!: THREE.CanvasTexture; private pfBakedTex: THREE.CanvasTexture | null = null; private pfCanvas!: HTMLCanvasElement;
   private litMats: { m: { color: THREE.Color }; base: THREE.Color }[] = [];
@@ -89,7 +96,7 @@ export class TableView {
     const bt = new THREE.CanvasTexture(burstCanvas());
     for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 8; this.group.add(sp); this.bursts.push({ sp, age: 9, dur: 0.4, size: 0.05, k: 1 }); }
     this.setTier(tier); marks.tier = performance.now() - T0;
-    this.renderer.compile(this.scene, this.camera); marks.compile = performance.now() - T0;
+    marks.compile = performance.now() - T0;
     this.studioEl = document.getElementById('studio') as HTMLCanvasElement | null; this.lampEl = document.getElementById('lamp'); this.roomFx = document.getElementById('roomfx');
   }
 
@@ -249,6 +256,7 @@ export class TableView {
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d')!; const rg = hg.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, 'rgba(255,220,150,1)'); rg.addColorStop(0.3, 'rgba(255,160,70,0.5)'); rg.addColorStop(1, 'rgba(255,120,40,0)'); hg.fillStyle = rg; hg.fillRect(0, 0, 128, 128);
     this.cueHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); this.cueHalo.scale.set(0.16, 0.16, 1); g.add(this.cueHalo);
     (this as any)._haloTex = this.cueHalo.material.map;
+    for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.cueHalo.material.map, color: 0xff3a1e, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); s.scale.set(0.12, 0.12, 1); s.visible = false; g.add(s); this.armedHalos.push(s); }
     // ---------- balls ----------
     for (let i = 0; i < 3; i++) {
       const bm = new THREE.Mesh(new THREE.SphereGeometry(T.ballR, 32, 20), chrome); bm.castShadow = hi; bm.visible = false; g.add(bm); this.ballMeshes.push(bm); this.ballQuat.push(new THREE.Quaternion());
@@ -313,6 +321,19 @@ export class TableView {
     if (tier !== 'high') { this.bakedMaterials(); this.renderer.shadowMap.enabled = false; }
     this.sheen.visible = tier !== 'low';
     this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW, this.bgH);
+    this.compileAll();
+  }
+  /** compile every program now, hidden things included (toys, bursts, rain, halos), so no shader compiles mid-play:
+   *  on software GL one compile is a 50-150 ms hitch, on a real GPU a visible stutter on the first comes-true arrival */
+  private compileAll() {
+    const hidden: THREE.Object3D[] = []; this.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    const sv = this.sheen.visible; const r = this.renderer;
+    try {
+      r.compile(this.scene, this.camera);
+      // ANGLE compiles lazily: the first draw with each program blocks on its link status. Draw everything once now into a
+      // 1-pixel scissor so that wait happens at boot, not on the first bumper burst or toy arrival in play.
+      if (this.tier !== 'high') { r.setScissorTest(true); r.setScissor(0, 0, 1, 1); r.render(this.scene, this.camera); r.setScissorTest(false); }
+    } finally { for (const o of hidden) o.visible = false; this.sheen.visible = sv; }
   }
   /** mid and low tiers: no per-pixel PBR anywhere. The playfield, apron and walnut are unlit textures with the light baked
    *  in (the camera is fixed, so even the lacquer sheen can be painted); metals are matcaps (one texture fetch for a
@@ -329,7 +350,7 @@ export class TableView {
       const kind = m.userData.kind as string | undefined;
       const base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side };
       if (kind === 'playfield') {
-        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = this.pfTex.anisotropy; }
+        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = Math.min(4, this.pfTex.anisotropy); } // the steeper 46° lens needs less; saves texel fetches on iGPUs
         n = lit(new THREE.MeshBasicMaterial({ ...base, map: this.pfBakedTex, color: new THREE.Color(1, 1, 1) }));
       } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
@@ -346,16 +367,20 @@ export class TableView {
   }
   private hemiBase = 0.55;
   setPixelRatio(pr: number) { this.pr = pr; this.resize(this.w, this.h, this.bgW, this.bgH); }
+  /** mark wrong-sound targets (or bumpers) that are armed during a cue: they glow red on an off-beat pulse, the called
+   *  target stays gold. Pass [] to clear. kind is reserved for later looks ('tempt' today). */
+  setArmed(ids: string[], kind: 'tempt' = 'tempt') { void kind; this.armed = new Set(ids); }
 
-  /** the camera: a fixed 3/4 player view; an off-centre frustum fits the cabinet tightly into the table area (left of the
-   *  backglass, or under it in portrait), whatever the window's aspect. */
+  /** the camera: a 3/4 player view. An off-centre frustum fits the whole cabinet into the table area (left of the
+   *  backglass, or under it in portrait) for the title; in play the view zooms in until the cabinet fills the width and
+   *  follows the lowest ball up and down the table. The zoom and pan are 2D (the same transform moves the painted studio). */
   resize(w: number, h: number, backglassW: number, backglassH = 0) {
     this.w = w; this.h = h; this.bgW = backglassW; this.bgH = backglassH;
     const ax = 0, ay = backglassH, aw = Math.max(160, w - backglassW), ah = Math.max(160, h - backglassH);
     const cam = this.camera;
     this.group.updateMatrixWorld();
     const C = P(0.025, 0.52, 0); this.group.localToWorld(C);
-    const el = 40 * Math.PI / 180, dist = 1.62;
+    const el = 46 * Math.PI / 180, dist = 1.62;
     this.camBase.set(C.x, C.y + dist * Math.sin(el), C.z + dist * Math.cos(el)); this.lookBase.copy(C);
     cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
     const inv = cam.matrixWorldInverse.clone();
@@ -367,10 +392,7 @@ export class TableView {
     const portrait = backglassH > 0; const padX = portrait ? 0.01 : 0.03, padY = 0.012;
     const s = Math.max((x1 - x0) / (aw * (1 - 2 * padX)), (y1 - y0) / (ah * (1 - 2 * padY)));   // tangent units per css px
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const left = cx - (ax + aw / 2) * s, top = cy + (ay + ah / 2 - (portrait ? 0 : 0)) * s;
-    const n = cam.near;
-    // the WebGL canvas covers only the cabinet (plus a margin for shake and glow): everything around it is the painted
-    // studio, so no pixel outside the table is cleared, shaded or composited each frame
+    const left = cx - (ax + aw / 2) * s, top = cy + (ay + ah / 2) * s;
     if (this.cabBox.isEmpty()) this.group.traverseVisible(o => { if ((o as THREE.Mesh).isMesh && !this.ballMeshes.includes(o as THREE.Mesh)) this.cabBox.expandByObject(o); });
     let sx0 = 1e9, sx1 = -1e9, sy0 = 1e9, sy1 = -1e9; const bb = this.cabBox;
     for (let k = 0; k < 8; k++) {
@@ -378,36 +400,79 @@ export class TableView {
       const px = (v.x / -v.z - left) / s, py = (top - v.y / -v.z) / s;
       sx0 = Math.min(sx0, px); sx1 = Math.max(sx1, px); sy0 = Math.min(sy0, py); sy1 = Math.max(sy1, py);
     }
-    const M = 18;
-    const cx0 = Math.max(ax, Math.floor(sx0 - M)), cx1 = Math.min(ax + aw, Math.ceil(sx1 + M));
-    const cy0 = Math.max(ay, Math.floor(sy0 - M)), cy1 = Math.min(h, Math.ceil(sy1 + M));
-    const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; (window as any).__crop = [cx0, cy0, cw, ch];
+    // play zoom: the cabinet's widest part fills the area width, but at least ~58% of the table stays in view
+    const zPlay = portrait ? 1 : Math.max(1, Math.min(1.72, (aw * 0.985) / Math.max(1, sx1 - sx0)));
+    this.fit = { left, top, s, ax, ay, aw, ah, sx0, sx1, sy0, sy1, zPlay, inv };
+    // the WebGL canvas covers only what can show the cabinet: the cabinet's box at the title, the whole area once zoomed
+    // (pan and punch-ins move it); everything else is the painted studio, never cleared, shaded or composited per frame
+    const M = 18; let cx0: number, cx1: number, cy0: number, cy1: number;
+    if (zPlay > 1.01) { cx0 = ax; cx1 = ax + aw; cy0 = ay; cy1 = ay + ah; }
+    else { cx0 = Math.max(ax, Math.floor(sx0 - M)); cx1 = Math.min(ax + aw, Math.ceil(sx1 + M)); cy0 = Math.max(ay, Math.floor(sy0 - M)); cy1 = Math.min(h, Math.ceil(sy1 + M)); }
+    const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; this.cx0 = cx0; this.cy0 = cy0; (window as any).__crop = [cx0, cy0, cw, ch];
     const cv = this.renderer.domElement;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     // padding keeps the whole window as the canvas's hit area (touch flippers) while the bitmap fills only the content box
     cv.style.padding = cy0 + 'px ' + Math.max(0, w - cx0 - cw) + 'px ' + Math.max(0, h - cy0 - ch) + 'px ' + cx0 + 'px';
     this.renderer.setPixelRatio(this.pr); this.renderer.setSize(cw, ch, false);
     if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(cw, ch); }
-    cam.projectionMatrix.makePerspective((left + cx0 * s) * n, (left + (cx0 + cw) * s) * n, (top - cy0 * s) * n, (top - (cy0 + ch) * s) * n, n, cam.far);
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    this.baseP8 = cam.projectionMatrix.elements[8]; this.baseP9 = cam.projectionMatrix.elements[9];
     if (this.bloom) this.bloom.resolution.set(cw * this.pr / 2, ch * this.pr / 2);
-    // paint the studio in this camera's perspective
+    this.viewSnap = true; this.applyView(0, 0);
+    // paint the studio in this camera's perspective (at the play zoom's resolution: the room layer is scaled with the view)
     if (this.studioEl) {
       const toScreen = (qx: number, qy: number, qz: number): [number, number] => [(qx / -qz - left) / s, (top - qy / -qz) / s];
       const toCam = (qx: number, qy: number, qz: number): [number, number, number] => { const v = new THREE.Vector3(qx, qy, qz).applyMatrix4(inv); return [v.x, v.y, v.z]; };
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
-      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(2, window.devicePixelRatio || 1), toScreen(tc.x, tc.y, tc.z));
+      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
       if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
     }
   }
-  /** screen-space shake: the image (table and painted studio together) moves by whole css pixels */
-  private applyShake(dx: number, dy: number) {
-    const e = this.camera.projectionMatrix.elements; e[8] = this.baseP8 - 2 * dx / this.cw; e[9] = this.baseP9 + 2 * dy / this.ch;
-    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
-    const room = this.studioEl?.parentElement;
-    if (room && (Math.abs(dx - this.shakePx.x) > 0.2 || Math.abs(dy - this.shakePx.y) > 0.2)) { this.shakePx.x = dx; this.shakePx.y = dy; room.style.transform = dx || dy ? 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)' : ''; }
+  /** fit-frame css px of a table point (x, y, height z) */
+  private fitPx(x: number, y: number, z: number, out: { x: number; y: number }) {
+    const f = this.fit!; const v = this.tmpV.set(x, z, -y); this.group.localToWorld(v); v.applyMatrix4(f.inv);
+    out.x = (v.x / -v.z - f.left) / f.s; out.y = (f.top - v.y / -v.z) / f.s; return out;
   }
+  /** the follow camera: zoom toward the play zoom, keep the lowest ball near mid-screen, never past the cabinet's ends */
+  private updateView(v: ViewState, dt: number) {
+    const f = this.fit; if (!f) return;
+    const zT = v.attract ? 1 : f.zPlay; const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * 2.2);
+    this.view.z += (zT - this.view.z) * k; const Z = this.view.z;
+    let by = 0.12; let any = false; for (const b of v.balls) if (b && (!any || b.y < by)) { by = b.y; any = true; }
+    const py = this.fitPx(0.02, Math.max(0.16, by), 0, this.tmpP).y; // never chase a ball below the flippers (drain, plunger lane)
+    const apB = Math.min(f.sy1, this.fitPx(0, -0.062, 0, this.tmpV2).y); // lowest edge worth showing: the apron, not the cabinet front
+    let oyT: number;
+    if (Z * (f.sy1 - f.sy0) <= f.ah) oyT = f.ay + f.ah / 2 - Z * (f.sy0 + f.sy1) / 2;
+    else { const lo = f.ay + f.ah - Z * (apB + 4), hi = f.ay - Z * (f.sy0 - 4); oyT = Math.min(hi, Math.max(lo, f.ay + f.ah * 0.56 - Z * py)); }
+    const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
+    this.view.oy += (oyT - this.view.oy) * ko; this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
+    this.viewSnap = false;
+  }
+  /** apply zoom + pan + punch-in + shake: one 2D transform for the table's frustum and the studio layer */
+  private applyView(dx: number, dy: number) {
+    const f = this.fit; if (!f) return;
+    // a comes-true arrival punches the lens in on the toy (zoom about its screen point), then eases back
+    const nt = this.nudge.t, env = nt >= 1.4 ? 0 : nt < 0.18 ? Math.sin(nt / 0.18 * Math.PI / 2) : 0.5 + 0.5 * Math.cos((nt - 0.18) / 1.22 * Math.PI);
+    const nz = 1 + (env > 0 && !REDUCED.matches ? 0.09 * env : 0);
+    const Z = this.view.z * nz, ox = nz * this.view.ox + (1 - nz) * this.nudge.x + dx, oy = nz * this.view.oy + (1 - nz) * this.nudge.y + dy;
+    this.vz = Z; this.vox = ox; this.voy = oy;
+    const cam = this.camera, n = cam.near, s = f.s;
+    cam.projectionMatrix.makePerspective((f.left + s * (this.cx0 - ox) / Z) * n, (f.left + s * (this.cx0 + this.cw - ox) / Z) * n, (f.top - s * (this.cy0 - oy) / Z) * n, (f.top - s * (this.cy0 + this.ch - oy) / Z) * n, n, cam.far);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    const room = this.studioEl?.parentElement;
+    if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
+  }
+  /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
+  private placeCallout(v: ViewState) {
+    if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) return;
+    if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
+    const T = this.table; const t = T.targets.find(q => q.id === this.coId); const b = T.circles.find(q => q.id === this.coId);
+    let x: number, y: number; if (t) { x = t.x + t.nx * 0.07; y = t.y + t.ny * 0.07; } else if (b) { x = b.x; y = b.y + 0.03; } else return;
+    const p = this.screenOf(x, y, 0.05); const f = this.fit!;
+    const px = Math.max(f.ax + 70, Math.min(f.ax + f.aw - 70, p.x)), py = Math.max(f.ay + 40, Math.min(f.ay + f.ah - 10, p.y));
+    const key = px.toFixed(0) + ',' + py.toFixed(0); if (key === this.coKey) return; this.coKey = key;
+    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,-100%)';
+  }
+  /** window css px of a table point under the current view */
+  screenOf(x: number, y: number, z: number) { const p = this.fitPx(x, y, z, { x: 0, y: 0 }); return { x: this.vz * p.x + this.vox, y: this.vz * p.y + this.voy }; }
 
   /** draw one frame */
   render(v: ViewState, dt: number) {
@@ -437,9 +502,9 @@ export class TableView {
     }
     const lc = this.labelColors.array as Float32Array; const dimL = v.lightsOut > 0.5 ? 0.25 : 0.62;
     for (const [id, t] of this.targets) {
-      const f = v.flash.get(id) ?? 0; const cued = v.cueId === id;
-      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : 0) + f * 1.1;
-      for (let q = 0; q < 4; q++) { const o = (t.i * 4 + q) * 3; lc[o] = k * 1.05; lc[o + 1] = k; lc[o + 2] = k * (cued ? 0.75 : 0.92); }
+      const f = v.flash.get(id) ?? 0; const cued = v.cueId === id; const arm = !cued && this.armed.has(id);
+      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : arm ? 0.45 + 0.35 * Math.sin(now * 5 + Math.PI) : 0) + f * 1.1;
+      for (let q = 0; q < 4; q++) { const o = (t.i * 4 + q) * 3; lc[o] = k * (arm ? 1.25 : 1.05); lc[o + 1] = k * (arm ? 0.42 : 1); lc[o + 2] = k * (cued ? 0.75 : arm ? 0.32 : 0.92); }
     }
     this.labelColors.needsUpdate = true;
     for (const [id, m] of this.slings) { const f = v.flash.get(id) ?? 0; m.scale.set(1, 1, 1 + f * 0.6); }
@@ -461,11 +526,11 @@ export class TableView {
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array;
     this.insertKeys.forEach((k, i) => {
-      let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId;
-      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9);
+      let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
+      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.0 + 0.7 * Math.sin(now * 5 + Math.PI);
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
-      const base = this.insertBase[i]; const dim = 0.16;
+      const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
       const k2 = dim + lv * 1.6;
       for (let q = 0; q < 4; q++) { c[(i * 4 + q) * 3] = base[0] * k2; c[(i * 4 + q) * 3 + 1] = base[1] * k2; c[(i * 4 + q) * 3 + 2] = base[2] * k2; const hk = Math.max(0, lv) * 0.55; hc[(i * 4 + q) * 3] = base[0] * hk; hc[(i * 4 + q) * 3 + 1] = base[1] * hk; hc[(i * 4 + q) * 3 + 2] = base[2] * hk; }
     });
@@ -483,6 +548,14 @@ export class TableView {
       am.opacity = 0.8 + 0.2 * Math.sin(now * 9); this.cueArrow.visible = this.cueHalo.visible = true;
       this.cueHalo.position.copy(P(tx + nx * 0.01, ty + ny * 0.01, 0.02)); hm.opacity = 0.55 + 0.4 * Math.sin(now * 9);
     } else { am.opacity = 0; hm.opacity = 0; this.cueArrow.visible = this.cueHalo.visible = false; }
+    let ai = 0;
+    for (const id of this.armed) {
+      if (ai >= this.armedHalos.length || id === v.cueId) continue;
+      const t = T.targets.find(q => q.id === id); const bmp = T.circles.find(q => q.id === id); const p = t ?? bmp; if (!p) continue;
+      const s = this.armedHalos[ai++]; s.visible = true; const nx = t ? t.nx : 0, ny = t ? t.ny : 0;
+      s.position.copy(P(p.x + nx * 0.01, p.y + ny * 0.01, 0.02)); (s.material as THREE.SpriteMaterial).opacity = 0.45 + 0.35 * Math.sin(now * 5 + Math.PI);
+    }
+    for (; ai < this.armedHalos.length; ai++) this.armedHalos[ai].visible = false;
     // gate
     this.gate.rotation.y = (this.gate.userData.base as number) + v.gateOpen * 1.3;
     // toys
@@ -491,15 +564,16 @@ export class TableView {
     this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = v.lightning; this.rain.visible = v.storm > 0.01;
     if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
     this.key.intensity = 2.4 * (1 - v.storm * 0.35) + v.lightning * 4.5; this.key.color.setRGB(1, 0.85 + v.lightning * 0.1, 0.66 + v.lightning * 0.4, THREE.SRGBColorSpace);
-    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + v.lightning * 1.5;
-    this.scene.environmentIntensity = 0.38 + v.lightning * 0.8;
+    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + v.lightning * 0.8;
+    this.scene.environmentIntensity = 0.38 + v.lightning * 0.4;
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
-    this.applyShake((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
+    this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
+    this.placeCallout(v);
     // baked tiers: lightning and the storm scale the unlit colours
-    if (this.litMats.length) { const L = v.lightning, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 1.1; const kr = k * (1 - L * 0.12), kb = k * (1 + L * 0.22); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    if (this.litMats.length) { const L = v.lightning, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.8; const kr = k * (1 - L * 0.12), kb = k * (1 + L * 0.22); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
-    if (this.roomFx) { const key = v.lightning.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = v.lightning; this.roomFx.style.background = fl > 0.02 ? 'rgba(200,220,255,' + (fl * 0.55).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
+    if (this.roomFx) { const key = v.lightning.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = v.lightning; this.roomFx.style.background = fl > 0.02 ? 'rgba(170,200,255,' + (fl * 0.32).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
     if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
@@ -519,7 +593,7 @@ export class TableView {
    *  the key spinning hard as it unwinds; then they move like wind-up toys */
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xffd27a, t.size * 1.6, 0.9); }
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; } }
     this.toyWas[name] = s.on; if (!s.on) return;
     const a = this.toyT[name] += dt;
     let hgt = 0, sq = 0;
@@ -541,6 +615,8 @@ export class TableView {
 let _blob: THREE.Texture | null = null;
 function blobTex() { if (_blob) return _blob; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); _blob = new THREE.CanvasTexture(c); return _blob; }
 let _halo: THREE.Texture | null = null;
+const ARMED_RGB = [1.0, 0.2, 0.1];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 function haloTexture() { if (_halo) return _halo; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); _halo = new THREE.CanvasTexture(c); return _halo; }
 
 function burstCanvas() {

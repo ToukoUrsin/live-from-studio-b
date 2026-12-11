@@ -10,13 +10,14 @@ const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const WHO: Record<string, string> = { DIRECTOR: 'THE DIRECTOR', ANNOUNCER: 'ANNOUNCER' };
 export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm'];
 
-export const KEYS_HTML = '<b>Z</b> <b>/</b> &middot; <b>Shift</b> &middot; <b>&larr; &rarr;</b> &middot; <b>mouse</b> flippers &nbsp; <b>Space</b> hold &amp; release plunger &nbsp; <b>X C</b> nudge &nbsp; <b>P</b> pause &nbsp; <b>N</b> mute';
+export const KEYS_HTML = '<span class="kr"><kbd>Z</kbd><kbd>/</kbd> or <kbd class="w">Shift</kbd> or <kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd class="w">mouse</kbd> <i>flippers</i></span> <span class="kr"><kbd class="sp">Space</kbd> <i>hold, release: plunger</i></span> <span class="kr"><kbd>X</kbd><kbd>C</kbd> <i>nudge</i> <kbd>P</kbd> <i>pause</i> <kbd>N</kbd> <i>mute</i></span>';
 
 export function buildDom(root: HTMLElement) {
   root.innerHTML = `
 <div id="room" aria-hidden="true"><canvas id="studio"></canvas><div id="roomfx"></div><div id="lamp"><span>ON AIR</span></div></div>
 <canvas id="table" aria-label="Pinball table"></canvas>
 <div id="flashfx" aria-hidden="true"></div>
+<div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
 <aside id="bg">
   <header class="marq"><div class="logo">BUMPER <span>'36</span></div><div class="onair" id="onair">ON AIR</div></header>
@@ -46,7 +47,7 @@ export function buildDom(root: HTMLElement) {
     <div class="t-links"><button id="tEnd">ENDINGS FOUND <span id="tEndN"></span></button><button id="tCred">CREDITS</button></div>
   </div>
 </div>
-<div id="pause" class="ov hidden"><div class="pcard"><h2>STAND BY</h2><p>Paused. <b>P</b> or <b>Esc</b> to go back on the air.</p><p class="small"><b>N</b> mutes &middot; <button id="pQuit">SIGN OFF</button></p></div></div>
+<div id="pause" class="ov hidden"><div class="pcard"><h2>STAND BY</h2><p>Paused. <b>P</b> or <b>Esc</b> to go back on the air.</p><p class="small"><b>N</b> mutes &middot; <button id="pQuit">SIGN OFF</button></p><div class="t-keys">${KEYS_HTML}</div></div></div>
 <div id="paper" class="ov hidden"><div class="paper" id="paperCard"></div></div>
 <div id="credits" class="ov hidden"><div class="pcard cred">
   <h2>CREDITS</h2>
@@ -83,7 +84,7 @@ export class UI implements UIHooks {
     if (!this.enabled) return;
     const el = $('#cue');
     if (!c && this.okT > 0) return; if (c) { this.okT = 0; this.lastProp = c.prop; }
-    this.cueIcon(c ? c.prop : '');
+    this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.rehearsal ? 'REHEARSAL' : c.hurry ? 'HURRY-UP' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
     if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
@@ -104,12 +105,21 @@ export class UI implements UIHooks {
     g.fillStyle = '#f6ead0'; g.beginPath(); g.arc(56, 56, 52, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#d9b25a'; g.lineWidth = 5; g.stroke();
     drawIcon(g, prop, 56, 56, 74, '#3a1d0e');
   }
+  /** the cue callout over the called target on the playfield (the view positions it every frame) */
+  private callout(prop: string, text: string, sub: string, cls: string) {
+    const co = $('#callout'); if (!prop || prop === 'all') { co.className = 'hidden'; return; }
+    co.className = cls; $('#coText').textContent = text; $('#coSub').textContent = sub;
+    const cv = $('#coIcon') as HTMLCanvasElement; const g = cv.getContext('2d')!; g.clearRect(0, 0, 96, 96);
+    g.fillStyle = cls === 'ok' ? '#e9ffef' : '#f6ead0'; g.beginPath(); g.arc(48, 48, 44, 0, Math.PI * 2); g.fill(); g.strokeStyle = cls === 'ok' ? '#8ff0a8' : '#d9b25a'; g.lineWidth = 5; g.stroke();
+    drawIcon(g, prop, 48, 48, 62, '#3a1d0e');
+  }
   /** the hit frame of a good cue: the card stamps ON THE AIR, the table flashes gold; chaos flashes the table red */
   private flash(kind: string) { const f = $('#flashfx'); f.className = ''; void f.offsetWidth; f.className = 'on ' + kind; }
   event(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') {
     if (!this.enabled) return;
     if (kind === 'good' && title.startsWith('ON CUE')) {
       const el = $('#cue'); el.className = 'cue ok'; this.cueIcon(this.lastProp); $('#cueProp').textContent = title.replace('ON CUE: ', ''); $('#cueLabel').textContent = 'ON THE AIR'; $('#cueSecs').textContent = ''; $('#cueHint').textContent = 'The real effect goes out to the nation';
+      this.callout(this.lastProp, title.replace('ON CUE: ', ''), 'ON THE AIR', 'ok');
       ($('#cueBar') as HTMLElement).style.transform = 'scaleX(1)'; this.lastBar = ''; this.lastSecs = ''; this.lastLow = false; this.okT = 1.5; this.flash('good');
     } else if (kind === 'chaos') this.flash('chaos');
     const e = $('#event'); e.className = 'event ' + kind; void e.offsetWidth; e.classList.add('pop');
