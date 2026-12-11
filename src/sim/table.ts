@@ -40,7 +40,9 @@ function mkSeg(ax: number, ay: number, bx: number, by: number, o: Partial<Seg> =
   return { ax, ay, bx, by, r: o.r ?? 0.003, e: o.e ?? 0.35, kind: o.kind ?? 'wall', id: o.id ?? '', oneWay: o.oneWay ?? false, on: o.on ?? true, layer: o.layer ?? 1, tx, ty, nx: -ty, ny: tx, len };
 }
 
-export function buildTable(): Table {
+/** layout knobs (tuning tools change these; the game uses the defaults) */
+export const TABLE_OPTS = { flipLen: 0.076, flipPx: 0.088, restDeg: 30, upDeg: 26, sepX: 0.198, sepTop: 0.36, sepPostR: 0.005, bumperKick: 1.15, bumperE: 0.75, slingE: 0.6, outGuard: 0 };
+export function buildTable(o = TABLE_OPTS): Table {
   const segs: Seg[] = [], circles: Circle[] = [], sensors: Sensor[] = [], targets: TargetDef[] = [];
   const S = (ax: number, ay: number, bx: number, by: number, o: Partial<Seg> = {}) => { const s = mkSeg(ax, ay, bx, by, o); segs.push(s); return s; };
   const post = (x: number, y: number, r = 0.006, e = 0.55, id = '') => { circles.push({ x, y, r, e, kind: 'post', id, kick: 0, on: true, vx: 0, vy: 0, layer: 1 }); };
@@ -87,7 +89,7 @@ export function buildTable(): Table {
   ['A', 'I', 'R'].forEach((id, i) => { const x = (lx[i] + lx[i + 1]) / 2; topLanes.push({ id: 'lane' + id, x, y: 0.93 }); sensor(lx[i], 0.93, lx[i + 1], 0.93, 'lane' + id); });
 
   // pop bumpers (the three pencil props of the show)
-  const bumper = (id: string, x: number, y: number) => circles.push({ x, y, r: 0.026, e: 0.75, kind: 'bumper', id, kick: 1.15, on: true, vx: 0, vy: 0, layer: 1 });
+  const bumper = (id: string, x: number, y: number) => circles.push({ x, y, r: 0.026, e: o.bumperE, kind: 'bumper', id, kick: o.bumperKick, on: true, vx: 0, vy: 0, layer: 1 });
   bumper('bumperL', -0.06, 0.80); bumper('bumperR', 0.075, 0.80); bumper('bumperB', 0.008, 0.71);
 
   // lower playfield: one side, mirrored
@@ -96,14 +98,15 @@ export function buildTable(): Table {
     const m = (x: number) => sd * x;
     const xw = sd < 0 ? XL : XR;
     // outlane / inlane separator: post on top, straight down, then a guide to the flipper
-    const sepX = m(0.193);   // outlane and inlane both >= 1.2 ball diameters wide (0.197 wedged the ball)
-    const sep = [[sepX, 0.36], [sepX, 0.25], [m(0.100), 0.176]];
+    const sepX = m(o.sepX);   // tuned with tools/sweep.mjs: 0.198 doubles ball life; 0.201 and up wedge a ball on the post (stuck-scan)
+    const sep = [[sepX, o.sepTop], [sepX, 0.25], [m(0.100), 0.176]];
     poly(sep, { r: 0.004 });
-    post(sepX, 0.36, 0.005, 0.6);
+    post(sepX, o.sepTop, o.sepPostR, 0.6);
+    if (o.outGuard) post(m(0.235 - o.outGuard), 0.40, 0.006, 0.6);
     // slingshot triangle: kicker face looks at the centre
     const A = [m(0.150), 0.37], B = [m(0.150), 0.275], C = [m(0.108), 0.245];
-    if (sd < 0) { S(A[0], A[1], C[0], C[1], { kind: 'sling', id: 'slingL', e: 0.6, r: 0.005 }); }
-    else { S(C[0], C[1], A[0], A[1], { kind: 'sling', id: 'slingR', e: 0.6, r: 0.005 }); }
+    if (sd < 0) { S(A[0], A[1], C[0], C[1], { kind: 'sling', id: 'slingL', e: o.slingE, r: 0.005 }); }
+    else { S(C[0], C[1], A[0], A[1], { kind: 'sling', id: 'slingR', e: o.slingE, r: 0.005 }); }
     S(A[0], A[1], B[0], B[1], { r: 0.005, kind: 'rubber', e: 0.5 });
     S(B[0], B[1], C[0], C[1], { r: 0.005, kind: 'rubber', e: 0.5 });
     post(A[0], A[1], 0.006, 0.55); post(B[0], B[1], 0.006, 0.5); post(C[0], C[1], 0.006, 0.5);
@@ -111,9 +114,11 @@ export function buildTable(): Table {
     S(xw, 0.06, m(0.13), -0.05, { r: 0.003 });
     sensor(xw, 0.20, sepX, 0.20, sd < 0 ? 'outL' : 'outR');
     sensor(sepX, 0.30, m(0.150), 0.30, sd < 0 ? 'inL' : 'inR');
-    flippers.push({ px: m(0.088), py: 0.15, len: 0.076, r0: 0.0125, r1: 0.0065, rest: sd < 0 ? -30 * D : Math.PI + 30 * D, up: sd < 0 ? 26 * D : Math.PI - 26 * D, side: sd < 0 ? 1 : -1 });
+    flippers.push({ px: m(o.flipPx), py: 0.15, len: o.flipLen, r0: 0.0125, r1: 0.0065, rest: sd < 0 ? -o.restDeg * D : Math.PI + o.restDeg * D, up: sd < 0 ? o.upDeg * D : Math.PI - o.upDeg * D, side: sd < 0 ? 1 : -1 });
   }
   // the bottom between the flippers drains; a short apron lip keeps the drain visible
+  // the up-post: a centre post between the flipper tips that rises for a while (new ball, clean cues); down, the centre drains
+  post(0, 0.106, 0.006, 0.5, 'upPost'); circles[circles.length - 1].on = false;
   // stand-up targets: id, centre, facing normal, width
   const T = (id: string, x: number, y: number, ang: number, w = 0.03) => {
     const nx = Math.cos(ang * D), ny = Math.sin(ang * D);

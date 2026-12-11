@@ -25,7 +25,10 @@ try {
   if (mode === 'quick') {
     const { page, loadMs } = await open(1280, 720, QS); rep.loadMs = loadMs;
     rep.boot = await page.evaluate(() => ({ ...window.__boot, scene: window.__sceneT })); rep.nav = await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return { domContentLoaded: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) }; });
-    await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01-title.png' }); rep.title = await G(page);
+    await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01-title.png' });
+    // the show select rebuilds the table on a fresh canvas: switch away and back, and check it still draws
+    rep.swap = [await page.evaluate(() => { window.__b36.switchShow(1); return window.__b36.show; })]; await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01b-title-other.png' });
+    rep.swap.push(await page.evaluate(() => { window.__b36.switchShow(1); return window.__b36.show; })); await sleep(800); rep.title = await G(page);
     rep.titleFps = await frameStats(page, 4);
     await page.keyboard.press('Space'); const tStart = Date.now();
     await page.waitForFunction(() => window.__b36.game.sim.ballOnPlunger(), null, { timeout: 5000 }).catch(() => {}); rep.plungerMs = Date.now() - tStart;
@@ -37,7 +40,9 @@ try {
     await page.keyboard.press('Escape'); await sleep(300); rep.unpausedEsc = !(await G(page)).paused;
     await page.keyboard.press('KeyN'); await sleep(100); rep.muted = await page.evaluate(() => window.__b36.game.audio.muted); await page.keyboard.press('KeyN');
     // story chaos on the table: cow, horse, storm, fire truck multiball
-    await page.evaluate(() => { const g = window.__b36.game; g.live = true; g.rehearsal = false; g.comeTrue('cow', 'COWBELL'); g.comeTrue('horse', 'HOOVES'); });
+    // go on the air the way a player does (S skips the rehearsal), then bring the toys in
+    await page.keyboard.press('KeyS'); await page.waitForFunction(() => window.__b36.game.live, null, { timeout: 15000 }).catch(() => {}); rep.skipToAir = await page.evaluate(() => window.__b36.game.live);
+    await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('cow', 'COWBELL'); g.comeTrue('horse', 'HOOVES'); });
     await sleep(3500); await page.screenshot({ path: OUT + '/' + TAG + '04-cow-horse.png' });
     await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('storm', 'THUNDER'); g.comeTrue('fire', 'SIREN'); });
     await sleep(4000); await page.screenshot({ path: OUT + '/' + TAG + '05-storm-multiball.png' }); rep.chaos = await G(page);
@@ -45,6 +50,8 @@ try {
     // a cue on the backglass
     await page.waitForFunction(() => document.querySelector('#cue.live'), null, { timeout: 60000 }).catch(() => {});
     await sleep(500); await page.screenshot({ path: OUT + '/' + TAG + '06-cue.png' }); rep.cue = await G(page);
+    rep.cueCard = await page.evaluate(() => ({ prop: document.querySelector('#cueProp').textContent, label: document.querySelector('#cueLabel').textContent, onair: document.querySelector('#onair').className }));
+    rep.rehearsalLeak = rep.cue.live && /REHEARSAL/.test(rep.cueCard.label);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(() => window.__b36.game.signOffEarly());
     await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }).catch(() => {}); await sleep(1500);
