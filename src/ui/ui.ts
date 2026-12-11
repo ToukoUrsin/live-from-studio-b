@@ -22,8 +22,8 @@ export function nextEnding(found: string[]): { n: number; text: string } | null 
   const k = ENDING_ORDER[i]; const t = k ? k.split('-') : [];
   const text = k === 'rough' ? 'a show that goes badly wrong'
     : !t.length ? 'play it clean: 7 cues in 10 on the mark, no stand-by ball, no red shot'
-    : t.length === 1 ? 'put the red ' + TOYL[t[0]] + ' on the air (two aimed shots in one cue), then play the rest clean'
-    : 'put the red ' + t.map(x => TOYL[x]).join(t.length === 2 ? ' and ' : ', ').replace(/, ([A-Z]+)$/, ' and $1') + ' on the air (two aimed shots each) and answer six cues';
+    : t.length === 1 ? 'put the red ' + TOYL[t[0]] + ' on the air (one aimed shot: catch the ball, then flip it straight at the red), then play the rest clean'
+    : 'put the red ' + t.map(x => TOYL[x]).join(t.length === 2 ? ' and ' : ', ').replace(/, ([A-Z]+)$/, ' and $1') + ' on the air (an aimed shot each) and answer six cues';
   return { n: i + 1, text };
 }
 
