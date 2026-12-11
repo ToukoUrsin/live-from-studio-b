@@ -171,16 +171,26 @@ function showTitle() {
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().length + '/8';
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
 }
+/** a fresh canvas and view: on a show switch, and when the view reports a blank frame or a context that stays lost */
+const recovers: { why: string; at: number }[] = [];
+function rebuildView(why: string) {
+  const nc = canvas.cloneNode(false) as HTMLCanvasElement; canvas.replaceWith(nc);
+  try { view?.dispose(); } catch { /* old context already gone */ }
+  canvas = nc; bindCanvas(nc);
+  view = new TableView(canvas, buildTable(), props, tier); view.setPixelRatio(pr); resize(); if (halfRate) view.setRenderEvery(2);
+  guardView(); if (why !== 'show') recovers.push({ why, at: Math.round(performance.now()) });
+}
+function guardView() {
+  // at most 3 rebuilds a minute: a GPU that keeps failing is not helped by a rebuild loop
+  view.onBroken = why => { const t = performance.now(); if (recovers.filter(r => t - r.at < 60000).length >= 3) return; setTimeout(() => rebuildView(why), 0); };
+}
 function switchShow(d: number) {
   if (state !== 'title') return;
   showId = SHOW_ORDER[(SHOW_ORDER.indexOf(showId) + d + SHOW_ORDER.length) % SHOW_ORDER.length];
   ep = SHOWS[showId].ep; props = SHOWS[showId].props; selectShow(ep.id);
   try { localStorage.setItem('bumper36.show', showId); } catch { /* private mode */ }
   // the labels are painted into the table, so the table is rebuilt on a fresh canvas
-  const nc = canvas.cloneNode(false) as HTMLCanvasElement; canvas.replaceWith(nc);
-  try { const r = (view as any).renderer; r?.dispose(); r?.forceContextLoss(); } catch { /* old context already gone */ }
-  canvas = nc; bindCanvas(nc);
-  view = new TableView(canvas, buildTable(), props, tier); view.setPixelRatio(pr); resize(); if (halfRate) view.setRenderEvery(2);
+  rebuildView('show');
   game?.dispose(); attract(); showTitle();
   audio.prefetch(showAssets(ep, props), true);
 }
@@ -237,7 +247,7 @@ async function boot() {
   bootT.start = performance.now();
   await loadFonts(); bootT.fonts = performance.now();
   view = new TableView(canvas, buildTable(), props, tier); bootT.view = performance.now(); if (halfRate) view.setRenderEvery(2);
-  view.setPixelRatio(pr);
+  view.setPixelRatio(pr); guardView();
   resize(); addEventListener('resize', resize);
   attract(); showTitle();
   requestAnimationFrame(t => { last = t; frame(t); });
@@ -245,5 +255,5 @@ async function boot() {
   requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, props)), 50));
 }
 // test hooks (headless checks drive the real game through these)
-(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, switchShow, start: startShow, setPaused, get tier() { return tier; } };
+(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers };
 void boot();
