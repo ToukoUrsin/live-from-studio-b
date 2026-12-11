@@ -64,7 +64,7 @@ function resumeShow() {
   if (s.show !== showId) switchShow(SHOW_ORDER.indexOf(s.show) - SHOW_ORDER.indexOf(showId));
   startShow(s);
 }
-let showsPlayed = 0;
+let showsPlayed = 0; const epPlayed = new Set<string>();
 function startShow(resume?: SavedShow) {
   if (state === 'play') return;
   audio.resume(); audio.tableOn(true);
@@ -75,8 +75,9 @@ function startShow(resume?: SavedShow) {
   game = new Game(audio, ui, ep, props, (Math.random() * 1e9) | 0);
   if (q.has('bot')) game.bot = true;
   game.everyLine = resume ? resume.everyLine : everyLine;
-  // the rehearsal plays only in a session's first show; that show also gets longer cue windows
-  game.firstShow = !resume && showsPlayed === 0; if (showsPlayed > 0) game.skipReh = true; showsPlayed++;
+  // the rehearsal plays only in a session's first show (AGAIN and the other episode go straight to air);
+  // each episode's first show of the session gets the newcomer's help (longer cue windows, longer saves, five drains), so the endings mean the same whichever episode is played first
+  game.firstShow = !resume && !epPlayed.has(showId); if (showsPlayed > 0) game.skipReh = true; showsPlayed++; epPlayed.add(showId);
   if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
   // say which cut is playing, so a player who picked EVERY LINE on the title sees it took
   if (game.everyLine) ui.event('EVERY LINE', 'The whole 1936 script tonight: about ' + (ep.id === 'ep1' ? 9 : 7) + ' minutes on the air', 'info');
