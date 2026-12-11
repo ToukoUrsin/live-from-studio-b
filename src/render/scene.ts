@@ -13,6 +13,8 @@ import type { PropInfo } from '../game/props.ts';
 import { ART, paintPlayfield, bakePlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, type InsertSpec } from './art.ts';
 import { paintStudio } from './studio.ts';
 import { makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
+// look test knobs (URL): ?aa=1 FXAA-lite on mid/low, ?lod=-0.5 playfield mip bias, ?aniso=8 playfield anisotropy
+const KNOB = (() => { const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''); return { lod: q.has('lod') ? Number(q.get('lod')) : NaN, aniso: Number(q.get('aniso')) || 0 }; })();
 
 export type Tier = 'high' | 'mid' | 'low';
 export interface ViewBall { id: number; x: number; y: number; vx: number; vy: number }
@@ -254,9 +256,10 @@ export class TableView {
       fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
         'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
-        ' float s = a.a * 0.85 + b.a * 0.45; vec3 c = vec3(0.80, 0.88, 1.0) * (s * (0.75 + fl * 1.6));\n' +
-        ' c = c * (1.0 - d.a) + d.rgb * d.a * (0.8 + fl * 2.2);\n' +
-        ' float al = clamp(s * 0.9 + d.a, 0.0, 1.0) * op; gl_FragColor = vec4(c / max(al / op, 0.001), al); }',
+        ' float s = smoothstep(0.5, 1.0, a.a) * 0.6 + smoothstep(0.7, 1.0, b.a) * 0.18;\n' +
+        ' vec3 c = vec3(0.80, 0.88, 1.0) * s * (0.3 + fl * 1.6) + d.rgb * d.a * (0.2 + fl * 2.0);\n' +
+        ' gl_FragColor = vec4(c * op, 1.0); }',
+      blending: THREE.AdditiveBlending,
     });
     this.rain = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), rainMat);
     this.rain.rotation.x = -Math.PI / 2; this.rain.position.set(0.018, 0.0585, -0.52); this.rain.renderOrder = 5; g.add(this.rain);
@@ -364,8 +367,11 @@ export class TableView {
       const kind = m.userData.kind as string | undefined;
       const base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side };
       if (kind === 'playfield') {
-        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = Math.min(4, this.pfTex.anisotropy); } // the steeper 46° lens needs less; saves texel fetches on iGPUs
+        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = Math.min(KNOB.aniso || 4, this.renderer.capabilities.getMaxAnisotropy()); } // the steeper 46° lens needs less; saves texel fetches on iGPUs
         n = lit(new THREE.MeshBasicMaterial({ ...base, map: this.pfBakedTex, color: new THREE.Color(1, 1, 1) }));
+        // a small negative LOD bias keeps the plaque lettering crisp at the low pixel ratios of software GL (measured free; FXAA blurred it and cost 5.5 ms)
+        const lod = Number.isFinite(KNOB.lod) ? KNOB.lod : this.tier === 'low' ? -0.6 : -0.3;
+        if (lod) { const lb = lod.toFixed(2); n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, ' + lb + ' );'); }; n.customProgramCacheKey = () => 'lod' + lb; }
       } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
       else if (m.metalness > 0.5) {
@@ -579,7 +585,7 @@ export class TableView {
     const lc = this.labelColors.array as Float32Array; const dimL = v.lightsOut > 0.5 ? 0.25 : 0.62;
     for (const [id, t] of this.targets) {
       const f = v.flash.get(id) ?? 0; const cued = v.cueId === id; const arm = !cued && this.armed.has(id);
-      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : arm ? 0.45 + 0.35 * Math.sin(now * 5 + Math.PI) : 0) + f * 1.1;
+      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : arm ? 0.62 + 0.3 * Math.sin(now * 5 + Math.PI) : 0) + f * 1.1;
       for (let q = 0; q < 4; q++) { const o = (t.i * 4 + q) * 3; lc[o] = k * (arm ? 1.25 : 1.05); lc[o + 1] = k * (arm ? 0.42 : 1); lc[o + 2] = k * (cued ? 0.75 : arm ? 0.32 : 0.92); }
     }
     this.labelColors.needsUpdate = true;
@@ -603,7 +609,7 @@ export class TableView {
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {
       let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
-      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.0 + 0.7 * Math.sin(now * 5 + Math.PI);
+      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.25 + 0.55 * Math.sin(now * 5 + Math.PI);
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
       const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
@@ -631,7 +637,7 @@ export class TableView {
       if (ai >= this.armedHalos.length || id === v.cueId) continue;
       const t = T.targets.find(q => q.id === id); const bmp = T.circles.find(q => q.id === id); const p = t ?? bmp; if (!p) continue;
       const s = this.armedHalos[ai++]; s.visible = true; const nx = t ? t.nx : 0, ny = t ? t.ny : 0;
-      s.position.copy(P(p.x + nx * 0.01, p.y + ny * 0.01, 0.02)); (s.material as THREE.SpriteMaterial).opacity = 0.45 + 0.35 * Math.sin(now * 5 + Math.PI);
+      s.position.copy(P(p.x + nx * 0.01, p.y + ny * 0.01, 0.02)); (s.material as THREE.SpriteMaterial).opacity = 0.62 + 0.3 * Math.sin(now * 5 + Math.PI);
     }
     for (; ai < this.armedHalos.length; ai++) this.armedHalos[ai].visible = false;
     // gate
@@ -645,15 +651,15 @@ export class TableView {
     const Lf = v.lightning * v.lightning;
     this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = Lf * 0.6; this.rain.visible = v.storm > 0.01;
     if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
-    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
-    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + Lf * 0.3;
+    this.key.intensity = 2.4 * (1 - v.storm * 0.12) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
+    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.1) + Lf * 0.3;
     this.scene.environmentIntensity = 0.38 + Lf * 0.2;
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
     this.placeCallout(v);
     // baked tiers: lightning and the storm scale the unlit colours
-    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
     if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
       if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
@@ -661,7 +667,7 @@ export class TableView {
     // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
     if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;
     this.draws++;
-    if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
+    if (this.composer && this.tier === 'high') this.composer.render(); else { this.renderer.render(this.scene, this.camera); }
   }
   private renderEvery = 1; private frameN = 0; draws = 0;
   setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
@@ -695,8 +701,12 @@ export class TableView {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(c.r - 0.002, 0.0028, 6, 16), rubber); ring.rotation.x = Math.PI / 2; ring.position.y = 0.009;
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12), metal); cap.position.y = 0.031;
       g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
+      // an amber pool on the playfield under the post so it reads as 'the drain is shut' from the play camera
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
+      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.002)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
     }
     const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
+    const glow = g.userData.glow as THREE.Mesh; glow.visible = g.visible; (glow.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
   }
 
   /** a light burst on the hit frame at a playfield point */

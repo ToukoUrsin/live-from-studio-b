@@ -215,6 +215,18 @@ html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
 .hist p.director b { color: rgba(111,211,193,.6); } .hist p.adlib b { color: rgba(255,159,122,.6); }
 .hist p.prog { color: rgba(246,234,208,.45); } .hist p.prog b { color: rgba(226,189,107,.75); }
 .portrait .hist { display: none; }
+/* landscape strip: the sentence on the air plus one line before it (the previous sentence, else the previous line) */
+html:not(.portrait) .line .text .sent { display: none; }
+html:not(.portrait) .line .text .sent.cur { display: inline; }
+html:not(.portrait) .line .text .sent.prev { display: block; font-size: .62em; line-height: 1.28; color: rgba(246,234,208,.5); margin-bottom: .35em; }
+html:not(.portrait) .line .text .sent.prev span { color: inherit; }
+html:not(.portrait) .hist p:not(:last-child) { display: none; }
+html:not(.portrait) .line.mid .hist { display: none; }
+html:not(.portrait) .hist p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html:not(.portrait) .hist p:not(:last-child) { display: none; }
+/* the morning paper sits over the table, never over the strip */
+html:not(.portrait) #paper { right: var(--bgw); }
+html:not(.portrait) .paper { width: min(740px, calc(100vw - var(--bgw) - 24px)); }
 /* the title's two winning routes: a gold card and a red card, readable at a glance */
 #tRoutes { margin: 12px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; text-align: left; }
 #tRoutes .rl { grid-column: 1 / -1; text-align: center; font-family: 'Limelight', serif; font-size: 13px; letter-spacing: .22em; color: #cdbd98; }

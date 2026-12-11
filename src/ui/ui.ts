@@ -8,6 +8,9 @@ import { drawIcon } from '../render/art.ts';
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+// the strip keeps one previous line: a long one is cut to its last sentences (about two lines)
+const ENDS = (w: string) => /[.!?\u2014]["'\u201d\u2019)]*$/.test(w) && !/^(Mrs?|Ms|Dr|St|Mt|Jr|Sr)\.$/.test(w);
+const tailSent = (s: string) => { const ws = s.trim().split(/\s+/); const p: string[] = []; let cur: string[] = []; for (const w of ws) { cur.push(w); if (ENDS(w)) { p.push(cur.join(' ')); cur = []; } } if (cur.length) p.push(cur.join(' ')); let out = ''; for (let i = p.length - 1; i >= 0; i--) { const nx = out ? p[i] + ' ' + out : p[i]; if (out && nx.length > 96) break; out = nx; } return out.length < s.trim().length ? '\u2026 ' + out : out; };
 const WHO: Record<string, string> = { DIRECTOR: 'THE DIRECTOR', ANNOUNCER: 'ANNOUNCER' };
 export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm'];
 
@@ -65,7 +68,7 @@ export function buildDom(root: HTMLElement) {
 export class UI implements UIHooks {
   bg = $('#bg'); bannerEl = $('#banner'); bannerT = 0;
   private lastBar = ''; private lastSecs = ''; private lastLow = false; private lastStat = '';
-  private words: { el: HTMLElement; t: number }[] = []; private wordFile = '';
+  private words: { el: HTMLElement; t: number; si: number }[] = []; private wordFile = '';
   private deltaT = 0; private lastScore = -1;
   enabled = true;
   // the last lines on the air stay above the current one, like a script page (the strip has the room for them)
@@ -79,11 +82,29 @@ export class UI implements UIHooks {
     const al = (ALIGN as any)[file]; const parts = text.split(/(\s+)/); const words = parts.filter(p => p.trim());
     const tEl = $('#text'); tEl.innerHTML = ''; this.words = []; this.wordFile = file;
     const ws: number[] = al && al.w && al.w.length === words.length ? al.w.map((w: number[]) => w[0]) : words.map((_, i) => (al ? al.t0 + (al.t1 - al.t0) * i / words.length : i * 0.3));
-    let wi = 0;
-    for (const p of parts) { if (!p.trim()) { tEl.append(p); continue; } const s = document.createElement('span'); s.textContent = p; tEl.append(s); this.words.push({ el: s, t: ws[wi++] ?? 0 }); }
+    // sentence by sentence: the strip shows the sentence being spoken (and the one before it), never a wall of grey text
+    let wi = 0, n = 0; this.sents = []; let sent = document.createElement('span'); sent.className = 'sent'; tEl.append(sent); this.sents.push(sent);
+    for (const p of parts) {
+      if (!p.trim()) { sent.append(p); continue; }
+      const s = document.createElement('span'); s.textContent = p; sent.append(s); this.words.push({ el: s, t: ws[wi++] ?? 0, si: this.sents.length - 1 }); n += p.length + 1;
+      // a long sentence is also broken at a comma (or, failing that, anywhere past ~84 letters) so no group runs past a few strip lines
+      const left = words.length - wi;
+      if (left > 0 && (ENDS(p) || (left >= 3 && ((n >= 36 && /[,;:]["'\u201d\u2019)]*$/.test(p)) || n >= 84)))) { n = 0; sent = document.createElement('span'); sent.className = 'sent'; tEl.append(sent); this.sents.push(sent); }
+    }
+    this.curSent = -1; this.showSent(0);
   }
-  lineWords(file: string, t: number) { if (file !== this.wordFile) return; for (const w of this.words) w.el.classList.toggle('said', w.t <= t); }
-  lineEnd() { $('#line').classList.remove('on'); for (const w of this.words) w.el.classList.add('said'); }
+  private sents: HTMLElement[] = []; private curSent = -1;
+  private showSent(i: number) {
+    if (i === this.curSent) return; this.curSent = i;
+    this.sents.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('prev', k === i - 1); });
+    $('#line').classList.toggle('mid', i > 0);
+  }
+  lineWords(file: string, t: number) {
+    if (file !== this.wordFile) return; let first = -1;
+    for (const w of this.words) { const said = w.t <= t; w.el.classList.toggle('said', said); if (!said && first < 0) first = w.si; }
+    this.showSent(first < 0 ? this.sents.length - 1 : first);
+  }
+  lineEnd() { $('#line').classList.remove('on'); for (const w of this.words) w.el.classList.add('said'); this.showSent(this.sents.length - 1); }
   cue(c: CueView | null) {
     this.lastBar = ''; this.lastSecs = ''; this.lastLow = false;
     if (!this.enabled) return;
@@ -146,7 +167,7 @@ export class UI implements UIHooks {
   scene(title: string) { if (this.enabled) { $('#scene').textContent = title; this.renderHist(); } }
   /** the script page above the current line: the last lines on the air, or before the first one the evening's billing */
   private renderHist() {
-    $('#hist').innerHTML = this.hist.length ? this.hist.map(h => '<p class="' + h.kind + '"><b>' + esc(h.who) + '</b> ' + esc(h.text) + '</p>').join('')
+    $('#hist').innerHTML = this.hist.length ? this.hist.map(h => '<p class="' + h.kind + '"><b>' + esc(h.who) + '</b> ' + esc(tailSent(h.text)) + '</p>').join('')
       : '<p class="prog"><b>TONIGHT</b> ' + esc($('#scene').textContent || '') + '. Shoot the sound the director calls; the wrong one comes true.</p>';
   }
   endedCb: (r: Result) => void = () => {};
