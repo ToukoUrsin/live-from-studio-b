@@ -4,8 +4,8 @@
 // every time it changes, and contact sheets (3x3) in test-out/newcomer/. Report: test-out/newcomer/<ep>.json
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
-const SECS = +(process.argv[2] || 90); const EPS = (process.argv[3] || '2,1').split(',');
-const SITE = path.resolve('site'); const OUT = path.resolve('test-out/newcomer'); fs.mkdirSync(OUT, { recursive: true });
+const SECS = +(process.argv[2] || 90); const EPS = (process.argv[3] || '2,1').split(','); const SIZE = process.argv[4] || '1280x720'; const [VW, VH] = SIZE.split('x').map(Number);
+const SITE = path.resolve('site'); const OUT = path.resolve('test-out/newcomer' + (SIZE === '1280x720' ? '' : '-' + SIZE)); fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer((req, res) => { const u = decodeURIComponent(req.url.split('?')[0]); const f = path.join(SITE, u === '/' ? 'index.html' : u); if (!f.startsWith(SITE) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
 await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
@@ -13,7 +13,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 for (const ep of EPS) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH } });
   const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 300)));
   await page.goto('http://localhost:' + port + '/' + (ep === '1' ? '?show=ep1' : ''));
   await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
@@ -22,7 +22,7 @@ for (const ep of EPS) {
   await page.evaluate(() => {
     window.__txt = []; const t0 = performance.now(); const last = {};
     const ids = ['banner', 'event', 'cue', 'callout', 'who', 'text', 'stat', 'onair', 'scene', 'delta'];
-    setInterval(() => { for (const id of ids) { const el = document.getElementById(id); if (!el) continue; const vis = el.offsetParent !== null && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden'; const s = vis ? (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) + (id === 'cue' || id === 'onair' || id === 'banner' || id === 'event' || id === 'callout' ? ' [' + el.className + ']' : '') : ''; if (s !== last[id]) { last[id] = s; window.__txt.push([+((performance.now() - t0) / 1000).toFixed(2), id, s]); } } }, 100);
+    setInterval(() => { for (const id of ids) { const el = document.getElementById(id); if (!el) continue; const vis = (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') && el.getClientRects().length > 0 && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden'; const s = vis ? (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) + (id === 'cue' || id === 'onair' || id === 'banner' || id === 'event' || id === 'callout' ? ' [' + el.className + ']' : '') : ''; if (s !== last[id]) { last[id] = s; window.__txt.push([+((performance.now() - t0) / 1000).toFixed(2), id, s]); } } }, 100);
   });
   const state = () => page.evaluate(() => { const g = window.__b36.game; const b = g.sim.balls; return { st: window.__b36.state, gt: +g.gt.toFixed(1), step: g.stepId, live: g.live, reh: g.rehearsal, plunger: !!g.sim.ballOnPlunger(), balls: b.map(q => [+q.x.toFixed(3), +q.y.toFixed(3), +q.vx.toFixed(2), +q.vy.toFixed(2), q.inLane ? 1 : 0]), ball: g.ball, lis: g.listeners, clean: g.clean, wrong: g.wrongs, missed: g.missed, flags: [...g.flags], active: g.active ? { obj: g.active.objId, armed: g.active.armed } : null, paused: g.paused, demoAt: g.demoAt, post: +g.postT.toFixed(1) }; });
   const t0 = Date.now(); const frames = []; const log = []; let nextShot = 0; let onPlungerSince = -1; const keyDown = { KeyZ: 0, Slash: 0 }; const pend = { KeyZ: -1, Slash: -1 };

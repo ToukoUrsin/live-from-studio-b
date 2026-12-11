@@ -241,6 +241,19 @@ function adapt(dt: number) {
 
 // ---------------- loop ----------------
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
+/** the banner never prints over the apron's own lettering: while the apron is on screen the banner becomes a plate laid over the
+ *  whole apron (opaque, the apron's width), else it sits in its usual slot at the bottom of the playfield */
+let bannerEl: HTMLElement | null = null; let bannerOn = '';
+function placeBanner() {
+  const el = bannerEl ||= document.getElementById('banner'); if (!el || !view) return;
+  const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
+  const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
+  const onApron = el.classList.contains('show') && top > innerHeight * 0.45 && h > 26;
+  const key = onApron ? [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',') : '';
+  if (key === bannerOn) return; bannerOn = key; const s = el.style;
+  if (!onApron) { for (const p of ['left', 'right', 'top', 'bottom', 'width', 'height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom']) s.removeProperty(p); return; }
+  Object.assign(s, { left: tl.x + 'px', right: 'auto', width: (br.x - tl.x) + 'px', maxWidth: 'none', top: top + 'px', bottom: 'auto', height: h + 'px', margin: '0', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,10,5,.95)', borderTop: '2px solid #c9a24a', borderBottom: '2px solid #c9a24a', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' });
+}
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const a = performance.now();
@@ -248,6 +261,7 @@ function frame(now: number) {
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
   view.render(v, paused ? 0 : dt);
+  placeBanner();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
   if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
