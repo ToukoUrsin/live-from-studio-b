@@ -223,20 +223,23 @@ let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() + 0.06 : Math.mi
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 // software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
 const prFloor = () => soft ? Math.max(softFloor(), Math.min(PR_MIN[tier], 0.75)) : PR_MIN[tier];
-let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
+let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0, halfTrial = 0, fullDraws = 0, halfDone = false;
 function adapt(dt: number) {
   if (noAdapt) return;
   if (adaptAfter > 0) { adaptAfter -= dt; return; }
   ftAcc += dt; ftN++;
   if (ftAcc < 0.5) return;
   const avg = ftAcc / ftN; ftAcc = 0; ftN = 0;
+  // half rate is a trial: kept only if it draws at least as many frames a second as full rate did (when the GL draw is
+  // the smaller part of a frame, skipping it every other frame lowers the drawn rate)
+  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; if (1 / (2 * avg) < fullDraws * 0.97) { halfRate = false; view.setRenderEvery(1); } }
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
     else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
     else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
-    else if (soft && !halfRate && avg > 0.034) { halfRate = true; view.setRenderEvery(2); } // only below 30 draws a second: halving never costs drawn frames
+    else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2; } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
   (window as any).__perf = { avg, pr, tier, half: halfRate };
 }

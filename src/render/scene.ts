@@ -352,16 +352,23 @@ export class TableView {
       bm.blendSrc = THREE.SrcAlphaFactor; bm.blendDst = THREE.OneFactor; bm.blendSrcAlpha = THREE.ZeroFactor; bm.blendDstAlpha = THREE.OneFactor;
     }
     if (tier !== 'high') { this.bakedMaterials(); this.renderer.shadowMap.enabled = false; }
+    if (tier === 'low') this.cheapMips();
     this.sheen.visible = tier !== 'low';
     const rm = this.rain.material as THREE.ShaderMaterial; const low = tier === 'low'; if (!!rm.defines?.LOW !== low) { rm.defines = low ? { LOW: 1 } : {}; rm.needsUpdate = true; }
     this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW, this.bgH);
     this.compileAll();
   }
+  /** low tier: textures drawn without anisotropy (wood grain, matcaps, halos) read one mip level instead of blending two:
+   *  half the texel fetches and no visible seam. The sharp ones (playfield, apron, labels, tin) keep trilinear. */
+  private cheapMips() {
+    this.scene.traverse(o => { const m = (o as THREE.Mesh).material as any; if (!m || Array.isArray(m)) return;
+      for (const k of ['map', 'matcap', 'alphaMap']) { const t = m[k] as THREE.Texture | null; if (t && t.anisotropy <= 1 && t.minFilter === THREE.LinearMipmapLinearFilter) { t.minFilter = THREE.LinearMipmapNearestFilter; t.needsUpdate = true; } } });
+  }
   /** compile every program now, hidden things included (toys, bursts, rain, halos), so no shader compiles mid-play:
    *  on software GL one compile is a 50-150 ms hitch, on a real GPU a visible stutter on the first comes-true arrival */
   private compileAll() {
+    const sv = this.sheen.visible; const r = this.renderer; // read before the traverse un-hides it (the low tier keeps the glass sheen off)
     const hidden: THREE.Object3D[] = []; this.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    const sv = this.sheen.visible; const r = this.renderer;
     try {
       r.compile(this.scene, this.camera);
       // ANGLE compiles lazily: the first draw with each program blocks on its link status. Draw everything once now into a
