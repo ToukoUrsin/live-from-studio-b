@@ -61,17 +61,22 @@ export class TableView {
     this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.02, 20);
     this.scene.background = new THREE.Color(0x0b0705);
     this.scene.fog = new THREE.Fog(0x0b0705, 2.2, 6);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.38;
-    pmrem.dispose();
+    const T0 = performance.now(); const marks: Record<string, number> = {}; (window as any).__sceneT = marks;
+    // the environment map only feeds the PBR tiers; the low tier (Phong) never samples it, and PMREM costs seconds on software GL
+    if (tier !== 'low') {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    this.scene.environmentIntensity = 0.38; marks.pmrem = performance.now() - T0;
     this.group.rotation.x = INCLINE_DEG * Math.PI / 180;
     this.scene.add(this.group);
     this.lights();
-    this.build();
+    this.build(); marks.build = performance.now() - T0;
     this.cow = makeCow(); this.horse = makeHorse(); this.truck = makeTruck();
     for (const t of [this.cow, this.horse, this.truck]) { t.root.visible = false; this.group.add(t.root); t.root.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = tier === 'high'; } }); }
-    this.setTier(tier);
+    this.setTier(tier); marks.tier = performance.now() - T0;
+    this.renderer.compile(this.scene, this.camera); marks.compile = performance.now() - T0;
   }
 
   private lights() {
@@ -231,6 +236,7 @@ export class TableView {
     specs.push({ key: 'xball', shape: 'oval', text: 'EXTRA BALL', color: amber }); places.push({ key: 'xball', x: 0, y: 0.19, ang: Math.PI / 2, w: 0.036, h: 0.022 });
     specs.push({ key: 'orbit', shape: 'arrow', text: '', color: jade }); places.push({ key: 'orbit', x: -0.17, y: 0.585, ang: Math.atan2(0.05, -0.04), w: 0.022, h: 0.03 });
     specs.push({ key: 'gallop', shape: 'arrow', text: '', color: amber }); places.push({ key: 'gallop', x: 0.168, y: 0.535, ang: Math.atan2(0.06, 0.04), w: 0.022, h: 0.03 });
+    for (const sd of [-1, 1]) { const k = 'kick:' + (sd < 0 ? 'L' : 'R'); specs.push({ key: k, shape: 'oval', text: 'SAVE', color: jade }); places.push({ key: k, x: sd * 0.212, y: 0.235, ang: Math.PI / 2, w: 0.026, h: 0.016 }); }
     specs.push({ key: 'onair', shape: 'oval', text: 'ON AIR', color: red }); places.push({ key: 'onair', x: 0, y: 0.455, ang: Math.PI / 2, w: 0.04, h: 0.024 });
     const atlas = new THREE.CanvasTexture(paintInsertAtlas(specs)); atlas.colorSpace = THREE.SRGBColorSpace;
     const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];

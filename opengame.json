@@ -1,43 +1,19 @@
 {
  "$schema": "https://opengame.io/schema/opengame.json",
- "title": "Live from Studio B",
+ "title": "Bumper '36",
  "tagline": "auto",
- "description": "Chicago, 1936. Two real US Forest Service radio plays from NBC's Farm and Home Hour go out live, and you are the sound man. Hit each cue on the mark and keep the siren wailing under the scene; miss one, or grab the cow bell instead of the door, and the cast ad-libs on air to cover for you. 136 ad-libs written and voiced across the two episodes, some of which change the story.",
+ "description": "A 3D art-deco pinball table that is a live 1936 radio western. The director calls a sound; shoot the lit target and the real effect goes out on the air. Hit the wrong one and it comes true on the table: a wind-up tin cow roams the playfield, a storm makes the table slick, a tin horse opens the gallop lane, a fire truck brings multiball. The cast ad-libs around every mistake. Listeners are your score. The script is a real NBC broadcast of June 5, 1936.",
  "genre": "auto",
  "kind": "game",
  "controls": "auto",
  "players": "auto",
  "leaderboards": [
   {
-   "key": "show",
-   "label": "Show score, Episode 1",
+   "key": "listeners",
+   "label": "Listeners at sign-off",
    "order": "desc",
    "min": 0,
-   "max": 12000,
-   "format": "integer"
-  },
-  {
-   "key": "adlibs",
-   "label": "Ad-libs found, Episode 1",
-   "order": "desc",
-   "min": 0,
-   "max": 86,
-   "format": "integer"
-  },
-  {
-   "key": "show2",
-   "label": "Show score, Episode 2",
-   "order": "desc",
-   "min": 0,
-   "max": 8000,
-   "format": "integer"
-  },
-  {
-   "key": "adlibs2",
-   "label": "Ad-libs found, Episode 2",
-   "order": "desc",
-   "min": 0,
-   "max": 71,
+   "max": 2000000,
    "format": "integer"
   }
  ],

@@ -6,6 +6,7 @@ import { AudioEngine } from './audio.ts';
 import { TOY_TEXT, type PropInfo } from './props.ts';
 import GENERIC from '../data/generic.json';
 import ALIGN from '../data/align.json';
+import AIM from '../data/aim.json';
 
 export interface Step { k: string; id: string; who?: string; text?: string; prop?: string; label?: string; pre?: boolean; pencil?: boolean; cut?: boolean; flag?: string; track?: string; under?: number; stopBeds?: boolean; title?: string;
   miss?: { who: string; text: string; skip?: number }; wrong?: Record<string, { who: string; text: string; flag?: string; skip?: number }>; alt?: Record<string, string>;
@@ -148,7 +149,7 @@ export class Game {
     if (this.extraBalls > 0) { this.extraBalls--; this.ui.banner('SHOOT AGAIN', 'good'); this.drainHold = 1.4; this.status(); return; }
     this.ball++;
     if (this.ball > this.ballsTotal) { this.ball = this.ballsTotal; this.signOffEarly(); return; }
-    this.ui.banner('BALL ' + this.ball, 'info'); this.drainHold = 1.4; this.status();
+    this.ui.banner('BALL ' + this.ball, 'info'); this.drainHold = 1.4; this.kick.L = this.kick.R = true; this.status();
   }
   private endMultiball() { this.multiball = false; this.ui.event('FIRE OUT', 'Multiball over. The truck rolls home.', 'info'); this.truckLeave = true; }
   truckLeave = false;
@@ -177,9 +178,8 @@ export class Game {
     this.gt += dt;
     if (this.plungerHeld) this.plungerPull = Math.min(1, this.plungerPull + dt * 1.1);
     this.sim.plungerPull = this.plungerPull;
-    if (this.bot) this.botTick(dt);
     this.acc += dt; let n = 0;
-    while (this.acc >= DT && n < 96) { this.sim.step(DT); this.acc -= DT; n++; }
+    while (this.acc >= DT && n < 96) { if (this.bot && (n & 3) === 0) this.botTick(DT * 4); this.sim.step(DT); this.acc -= DT; n++; }
     if (n >= 96) this.acc = 0;
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     // timers
@@ -227,7 +227,7 @@ export class Game {
     if (e.type === 'drain') { this.onDrain(); return; }
     if (e.type === 'launch') return;
     if (e.type === 'flip') return;
-    if (e.type === 'sensor') { this.onSensor(e.id, e.dir); return; }
+    if (e.type === 'sensor') { this.onSensor(e.id, e.dir, e.ball); return; }
     if (e.type !== 'hit') return;
     const id = e.id; this.hitCount[e.kind] = (this.hitCount[e.kind] || 0) + 1;
     if (this.tilted) { if (e.kind === 'bumper') this.audio.post(1); return; }
@@ -239,7 +239,7 @@ export class Game {
     if (e.kind === 'gate') { this.audio.post(e.speed); return; }
     if (e.kind === 'wall' && e.speed > 0.6) this.audio.wall(e.speed);
   }
-  private onSensor(id: string, dir: number) {
+  private onSensor(id: string, dir: number, ballId = -1) {
     if (this.tilted) return;
     if (id.startsWith('lane') && id.length === 5) {
       const l = id[4]; this.audio.rollover();
@@ -248,7 +248,7 @@ export class Game {
         this.skillLane = ''; this.skillUntil = 0;
       }
       this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(100, '');
-      if (this.lanes.size === 3) { this.lanes.clear(); this.addListeners(2500 * this.combo, 'A-I-R: ON AIR BONUS'); this.ui.banner('ON AIR BONUS', 'good'); this.audio.jackpot(); }
+      if (this.lanes.size === 3) { this.lanes.clear(); this.addListeners(2500 * this.combo, 'A-I-R: ON AIR BONUS'); this.ui.banner('ON AIR BONUS', 'good'); this.audio.jackpot(); if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ui.event('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); } }
       return;
     }
     if (id === 'orbitL' && dir > 0) {
@@ -261,7 +261,16 @@ export class Game {
       this.onObject('t_coconuts', 'gallop'); return;
     }
     if (id === 'inL' || id === 'inR') { this.addListeners(100, ''); this.audio.rollover(); return; }
-    if (id === 'outL' || id === 'outR') { this.audio.chime(196, 0.14); return; }
+    if (id === 'outL' || id === 'outR') {
+      const b = this.sim.balls.find(q => q.id === ballId); const side = id === 'outL' ? 'L' : 'R';
+      if (b && b.vy < 0 && this.kick[side]) {
+        // outlane save: the kicker fires the ball back up the outlane
+        this.kick[side] = false; b.vx = (side === 'L' ? 0.12 : -0.12); b.vy = 1.05; b.y = Math.max(b.y, 0.2);
+        this.audio.knocker(); this.audio.sling(); this.shake = Math.max(this.shake, 0.6); this.flash.set('kick:' + side, 1.5);
+        this.ui.banner('OUTLANE SAVE', 'good'); this.addListeners(250, 'OUTLANE SAVE');
+      } else this.audio.chime(196, 0.14);
+      return;
+    }
   }
 
   // ---------------- show: objects meet the script ----------------
@@ -347,6 +356,7 @@ export class Game {
     if (t < this.saveUntil) L.set('shoot', Math.sin(t * 8) > 0 ? 1 : 0.2);
     if (this.extraLit) { L.set('xball', 1); L.set('orbit', Math.sin(t * 9) > 0 ? 1.3 : 0.2); }
     if (this.extraBalls > 0) L.set('shoot', 1);
+    if (this.kick.L) L.set('kick:L', 0.9); if (this.kick.R) L.set('kick:R', 0.9);
     if (this.gateOpen > 0.5) L.set('gallop', 0.6 + 0.6 * Math.sin(t * 6));
     if (this.live) L.set('onair', 0.9 + (this.flash.has('onair') ? 1 : 0));
     // during a cue, the toy props glow faintly red: the chaos option
@@ -406,7 +416,12 @@ export class Game {
       if (this.rehearsal && !st.pre) { await this.goOnAir(); if (tok !== this.runToken) return; }
       if (this.ride && st.id === this.ride.until) this.stopRide();
       if (this.pendingDrop) { const d = this.pendingDrop; this.pendingDrop = null; await this.say(d.file, d.who, d.text, 'adlib'); }
-      if (st.k === 'scene') { if (!st.pre) this.ui.scene(st.title || ''); continue; }
+      if (st.k === 'scene') {
+        if (!st.pre) this.ui.scene(st.title || '');
+        // a new scene is a sponsor break: the orbit lights an extra ball (twice a show at most)
+        if (!st.pre && this.live && st.id !== 'K1' && this.sceneXball < 2 && !this.extraLit) { this.sceneXball++; this.extraLit = true; this.ui.event('SPONSOR BREAK', 'Extra ball is lit at the sponsor orbit', 'good'); }
+        continue;
+      }
       if (st.k === 'music') {
         if (st.id === 'KM4' || st.track === 'theme_close') { await this.closingLine(st); continue; }
         await this.music(st); continue;
@@ -445,7 +460,7 @@ export class Game {
         if (HURRY.has(st.id)) { pts += this.lastHurry; this.ui.banner('HURRY-UP ' + this.lastHurry.toLocaleString('en-US'), 'good'); }
         this.addListeners(pts, 'ON CUE: ' + (info?.label || st.prop) + (this.combo > 1 ? ' (' + this.combo + '\u00d7)' : ''));
         this.combo = Math.min(5, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
-        if (this.combo >= 4 && !this.extraLit && !this.xballGiven) { this.extraLit = true; this.xballGiven = true; this.ui.event('EXTRA BALL IS LIT', 'Shoot the sponsor orbit', 'good'); }
+        if (this.combo >= 3 && !this.extraLit && !this.xballGiven) { this.extraLit = true; this.xballGiven = true; this.ui.event('EXTRA BALL IS LIT', 'Shoot the sponsor orbit', 'good'); }
         this.flash.set('onair', 1);
       }
       this.ui.event('ON CUE: ' + (info?.label || st.prop!.toUpperCase()), st.pre ? 'That is how it is done. Again on the air.' : 'The real effect goes out on the air', 'good');
@@ -469,7 +484,7 @@ export class Game {
     }
     this.status();
   }
-  xballGiven = false; lastHurry = 0; stillT = new Map<number, number>(); hitCount: Record<string, number> = {};
+  kick = { L: true, R: true }; xballGiven = false; sceneXball = 0; lastHurry = 0; stillT = new Map<number, number>(); hitCount: Record<string, number> = {};
   /** balls ran out before the script did: the station cuts to the closing */
   signOffEarly() {
     if (this.closing || this.over) return;
@@ -509,8 +524,44 @@ export class Game {
 
   // ---------------- autoplay (tests and the attract film) ----------------
   private botHold = [0, 0]; private botCool = [0, 0]; private botLane = 0;
+  /** smart autoplay: cradle the ball, then aim at the called target with the cradle-aim table (chaos > 0 sometimes aims at a toy instead) */
+  botChaos = 0.25; private bs: { mode: 'free' | 'cradle' | 'aim'; side: number; t: number; still: number; d: number } = { mode: 'free', side: 0, t: 0, still: 0, d: 0 };
+  private botAimTarget(): string | null {
+    const c = this.active; if (!c || c.done || !c.objId) return this.wizard ? 't_coconuts' : null;
+    if (!c.st.pre && this.sim.rng() < this.botChaos) { const toys = this.props.filter(p => p.toy && (AIM as any)[p.id]); if (toys.length) return toys[Math.floor(this.sim.rng() * toys.length)].id; }
+    return c.objId;
+  }
   botTick(dt: number) {
-    const fl = this.sim.flippers;
+    const fl = this.sim.flippers; const bs = this.bs;
+    if (this.sim.balls.length === 1 && !this.attractMode) {
+      const b = this.sim.balls[0];
+      if (bs.mode === 'free' && (this.active || this.wizard) && !b.inLane) {
+        // raise early, so the ball lands on the raised flipper and rolls into the cradle instead of being batted
+        for (let i = 0; i < 2; i++) { const f = fl[i]; const along = (b.x - f.px) * (i === 0 ? 1 : -1); const above = b.y - (f.py + 0.44 * along); if (along > 0.012 && along < f.len && above > 0.016 && above < 0.09 && b.vy < 0 && b.vy > -2.2) { bs.mode = 'cradle'; bs.side = i; bs.t = 0; bs.still = 0; this.flipper(i, true); this.flipper(1 - i, false); return; } }
+      }
+      if (bs.mode === 'cradle') {
+        bs.t += dt; if (Math.hypot(b.vx, b.vy) < 0.03) bs.still += dt; else bs.still = 0;
+        if (bs.t > 4 || !b.live || b.y > fl[bs.side].py + 0.12) { bs.mode = 'free'; this.flipper(bs.side, false); }
+        if (bs.mode !== 'cradle') return;
+        if (bs.still > 0.5) {
+          const tgt = this.botAimTarget(); const opts = tgt ? ((AIM as any)[tgt] as [number, number][] | undefined)?.filter(o => o[0] === bs.side) : null;
+          this.flipper(bs.side, false);
+          let pick = opts && opts.length ? opts : null;
+          if (!pick) { // the called target is not reachable from this side: shoot something safe (not a toy) instead of giving the ball away
+            pick = Object.entries(AIM as unknown as Record<string, [number, number][]>).filter(([id]) => !this.propOf(id)?.toy).flatMap(([, o]) => o.filter(x => x[0] === bs.side));
+          }
+          bs.d = pick.length ? pick[Math.floor(this.sim.rng() * pick.length)][1] / 1000 : 0.33;
+          bs.mode = 'aim'; bs.t = 0;
+        }
+        return;
+      }
+      if (bs.mode === 'aim') {
+        bs.t += dt;
+        if (bs.t >= bs.d && bs.t < bs.d + 0.4) { if (!fl[bs.side].pressed) this.flipper(bs.side, true); }
+        else if (bs.t >= bs.d + 0.4) { this.flipper(bs.side, false); bs.mode = 'free'; this.botCool = [0.5, 0.5]; }
+        return;
+      }
+    } else if (bs.mode !== 'free') { bs.mode = 'free'; }
     for (let i = 0; i < 2; i++) {
       this.botHold[i] -= dt; this.botCool[i] -= dt;
       const f = fl[i]; let near = false;

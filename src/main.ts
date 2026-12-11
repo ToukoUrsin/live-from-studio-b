@@ -164,13 +164,15 @@ function frame(now: number) {
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
   if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
-  if (++frames === 2) { platform.ready(); (window as any).__ready = true; }
+  if (++frames === 2) { platform.ready(); (window as any).__ready = true; bootT.frame2 = performance.now(); (window as any).__boot = bootT; }
   requestAnimationFrame(frame);
 }
 
+const bootT: Record<string, number> = {};
 async function boot() {
-  await loadFonts();
-  view = new TableView(canvas, buildTable(), EP2_PROPS, tier);
+  bootT.start = performance.now();
+  await loadFonts(); bootT.fonts = performance.now();
+  view = new TableView(canvas, buildTable(), EP2_PROPS, tier); bootT.view = performance.now();
   view.setPixelRatio(pr);
   resize(); addEventListener('resize', resize);
   attract();
