@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat { display: flex; flex-wrap: wrap; gap: .35em .8em; font-size: calc(14px * var(--ts)); font-weight: 700; letter-spacing: .06em; color: #cdbd98; border-top: 1px solid rgba(226,189,107,.25); padding-top: calc(7px * var(--ts)); }
 .stat b { color: #fff; } .stat .mode { color: var(--gold); width: 100%; letter-spacing: .2em; }
 .stat .flag { color: #4c473c; border: 1px solid #3a372f; border-radius: 3px; padding: 0 .35em; } .stat .flag.on { color: #1a1206; background: #ffd45e; border-color: #ffd45e; }
-.stat .save { color: #9fe8b0; } .stat .tilt { color: #ff6b55; } .stat .plg { color: var(--teal); animation: cuepulse 1s infinite; will-change: opacity; display: inline-block; }
+.stat .mhint { color: var(--gold); white-space: nowrap; } .stat .save { color: #9fe8b0; } .stat .tilt { color: #ff6b55; } .stat .plg { color: var(--teal); animation: cuepulse 1s infinite; will-change: opacity; display: inline-block; }
 .keys { font-size: calc(12px * var(--ts)); color: #8b8270; line-height: 1.5; } .keys b { color: #cdbd98; }
 
 /* ---------- banner over the table ---------- */

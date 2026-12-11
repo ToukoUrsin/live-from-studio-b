@@ -172,7 +172,8 @@ export class UI implements UIHooks {
   status(s: { ball: number; balls: number; combo: number; story: number; flags: string[]; mode: string; tiltWarn: number; save: boolean; plunger: boolean }) {
     if (!this.enabled) return;
     const f = (k: string, n: string) => '<span class="flag' + (s.flags.includes(k) ? ' on' : '') + '">' + n + '</span>';
-    const html = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
+    const [mode, ...hints] = s.mode.split(' \u00b7 ');   // the mode on its own line; a hint after a dot is its own unbroken item
+    const html = '<span class="mode">' + esc(mode) + '</span>' + hints.map(h => '<span class="mhint">' + esc(h) + '</span>').join('') + '<span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
     if (html !== this.lastStat) { this.lastStat = html; $('#stat').innerHTML = html; }
   }
   onAir(on: boolean) { $('#onair').classList.toggle('lit', on); $('#lamp').classList.toggle('lit', on); }
