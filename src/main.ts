@@ -78,6 +78,8 @@ function startShow(resume?: SavedShow) {
   // the rehearsal plays only in a session's first show; that show also gets longer cue windows
   game.firstShow = !resume && showsPlayed === 0; if (showsPlayed > 0) game.skipReh = true; showsPlayed++;
   if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
+  // say which cut is playing, so a player who picked EVERY LINE on the title sees it took
+  if (game.everyLine) ui.event('EVERY LINE', 'The whole 1936 script tonight: about ' + (ep.id === 'ep1' ? 9 : 7) + ' minutes on the air', 'info');
   platform.track('show_start', { tier, show: showId, cut: game.everyLine ? 'every' : 'director', resume: resume ? 1 : 0 });
 }
 ui.endedCb = (r: Result) => {

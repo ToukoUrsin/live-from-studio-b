@@ -30,6 +30,8 @@ export interface ViewState {
   shake: number; attract: boolean; t: number;
   backglassW: number;                    // px the backglass covers on the right
   guide?: { x: number; y: number; tx: number; ty: number; on: number } | null;
+  /** the cast's cover line while it plays after a wrong sound (t: seconds since it started); for a big caption on the playfield */
+  reaction?: { who: string; text: string; t: number } | null;
   upPost?: number;                       // 0..1 how far the centre up-post has risen
   // the cue, for drawing it on the playfield: called object id, the armed temptations (object id + what comes true), clock 1..0 and seconds left
   // the finale (THE CLOSING LINE): seconds in and length, phase (bow: the stories come back; run: gold targets one after another; out: clear),

@@ -20,7 +20,7 @@ export function paperText(r) {
 
 /** what the log says happened on the air */
 export function fromLog(log, cueLog, labelOf) {
-  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1 };
+  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0 };
   let air = false, run = 0;
   for (const e of log) {
     if (e.k === 'onair') { air = e.on; continue; }
@@ -46,9 +46,10 @@ export function fromLog(log, cueLog, labelOf) {
     // the gold run's steps the player was actually called to (its cards)
     if (e.k === 'cue') { const m = /^THE GOLD RUN (\d+) OF/.exec(e.label || ''); if (m) L.goldSteps = Math.max(L.goldSteps, +m[1]); }
   }
-  for (const [, , out] of cueLog) {
+  // a ricochet ('r': the ball touched a bumper, sling or toy after the last flip) comes true but keeps the clean run; only aimed ones ('d') count as wrong shots
+  for (const [, , out, via] of cueLog) {
     if (out === 'hit') { L.clean++; run++; L.bestCombo = Math.max(L.bestCombo, Math.min(5, run + 1)); }
-    else if (out === 'wrong') { L.wrong++; run = 0; } else if (out === 'miss') { L.missed++; run = 0; }
+    else if (out === 'wrong') { L.wrong++; if (via === 'd') L.wrongShots++; if (via !== 'r') run = 0; } else if (out === 'miss') { L.missed++; run = 0; }
   }
   return L;
 }
@@ -73,7 +74,7 @@ export const CLAIMS = [
   [/ran out of balls (\d+) times?/i, 'that many stand-by balls', (L, r, g, m) => L.standby === +m[1]],
   [/ran out of balls\./i, 'a stand-by ball', (L) => L.standby > 0],
   [/only (\d+) cues? answered/i, 'that many cues answered', (L, r, g, m) => L.clean + L.wrong === +m[1]],
-  [/(\d+) wrong sounds? went out/i, 'that many wrong sounds', (L, r, g, m) => L.wrong === +m[1]],
+  [/(\d+) wrong sounds? shot straight onto the air/i, 'that many aimed wrong sounds', (L, r, g, m) => L.wrongShots === +m[1]],
   [/never three clean cues in a row/i, 'no run of three clean cues', (L) => L.bestCombo < 4],
   [/only (\d+) cues? on the mark/i, 'that many cues on the mark', (L, r, g, m) => L.clean === +m[1]],
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
@@ -83,7 +84,7 @@ const WHY = [
   [/keep the dead air to (\d+)/, (L, r, g, m) => L.drains > +m[1]],
   [/at most one stand-by ball/, (L) => L.standby > 1],
   [/a wild show answers six cues/, (L) => L.clean + L.wrong < 6],
-  [/a wild show takes four red ones|keep wrong sounds to three/, (L) => L.wrong > 3],
+  [/a wild show takes four red ones|keep wrong shots to three/, (L) => L.wrongShots > 3],
   [/no stand-by ball/, (L) => L.standby > 0],
   [/three clean cues in a row/, (L) => L.bestCombo < 4],
   [/five cues on the mark/, (L) => L.clean < 5],
