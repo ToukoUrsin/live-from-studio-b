@@ -10,9 +10,11 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
-import { ART, paintPlayfield, bakePlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, type InsertSpec } from './art.ts';
+import { ART, paintPlayfield, bakePlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
 import { paintStudio } from './studio.ts';
 import { makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
+// look test knobs (URL): ?aa=1 FXAA-lite on mid/low, ?lod=-0.5 playfield mip bias, ?aniso=8 playfield anisotropy
+const KNOB = (() => { const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''); return { lod: q.has('lod') ? Number(q.get('lod')) : NaN, aniso: Number(q.get('aniso')) || 0 }; })();
 
 export type Tier = 'high' | 'mid' | 'low';
 export interface ViewBall { id: number; x: number; y: number; vx: number; vy: number }
@@ -134,7 +136,7 @@ export class TableView {
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
     // ---------- playfield ----------
-    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048);
+    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-' }));
     const pft = this.pfTex = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
       : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
@@ -257,9 +259,10 @@ export class TableView {
       fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
         'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
-        ' float s = a.a * 0.85 + b.a * 0.45; vec3 c = vec3(0.80, 0.88, 1.0) * (s * (0.75 + fl * 1.6));\n' +
-        ' c = c * (1.0 - d.a) + d.rgb * d.a * (0.8 + fl * 2.2);\n' +
-        ' float al = clamp(s * 0.9 + d.a, 0.0, 1.0) * op; gl_FragColor = vec4(c / max(al / op, 0.001), al); }',
+        ' float s = smoothstep(0.5, 1.0, a.a) * 0.6 + smoothstep(0.7, 1.0, b.a) * 0.18;\n' +
+        ' vec3 c = vec3(0.80, 0.88, 1.0) * s * (0.3 + fl * 1.6) + d.rgb * d.a * (0.2 + fl * 2.0);\n' +
+        ' gl_FragColor = vec4(c * op, 1.0); }',
+      blending: THREE.AdditiveBlending,
     });
     this.rain = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), rainMat);
     this.rain.rotation.x = -Math.PI / 2; this.rain.position.set(0.018, 0.0585, -0.52); this.rain.renderOrder = 5; g.add(this.rain);
@@ -367,8 +370,11 @@ export class TableView {
       const kind = m.userData.kind as string | undefined;
       const base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side };
       if (kind === 'playfield') {
-        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = Math.min(4, this.pfTex.anisotropy); } // the steeper 46° lens needs less; saves texel fetches on iGPUs
+        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = Math.min(KNOB.aniso || 4, this.renderer.capabilities.getMaxAnisotropy()); } // the steeper 46° lens needs less; saves texel fetches on iGPUs
         n = lit(new THREE.MeshBasicMaterial({ ...base, map: this.pfBakedTex, color: new THREE.Color(1, 1, 1) }));
+        // a small negative LOD bias keeps the plaque lettering crisp at the low pixel ratios of software GL (measured free; FXAA blurred it and cost 5.5 ms)
+        const lod = Number.isFinite(KNOB.lod) ? KNOB.lod : this.tier === 'low' ? -0.6 : -0.3;
+        if (lod) { const lb = lod.toFixed(2); n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, ' + lb + ' );'); }; n.customProgramCacheKey = () => 'lod' + lb; }
       } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
       else if (m.metalness > 0.5) {
@@ -492,6 +498,16 @@ export class TableView {
       const p = this.fitPx(b.x, Math.min(1.13, b.y + Math.max(0, b.vy) * 0.16), 0.03, this.tmpV2); top = Math.min(top, p.y); l = Math.min(l, p.x); r = Math.max(r, p.x);
     }
     if (low > 8) low = 0.12;
+    // a cue is open: the called target and every armed temptation belong in frame. While a ball is in the upper half the
+    // frame eases out to take in the whole top row; with the ball low the camera follows it and edge markers point at
+    // whatever the follow cuts off (placeMarkers)
+    let hiY = -9; for (const b of v.balls) if (b) hiY = Math.max(hiY, b.y);
+    const cueOpen = !!v.cueId && !v.attract; const want = cueOpen ? Math.min(1, Math.max(0, (hiY - 0.42) / 0.2)) : 0;
+    this.cueK += (want - this.cueK) * (this.viewSnap ? 1 : 1 - Math.exp(-dt * (want > this.cueK ? 2.6 : 1.4)));
+    if (cueOpen && this.cueK > 0.002) {
+      let tt = top; for (const id of this.mustSee(v)) { const q = this.objXY(id, 0.07); if (q) tt = Math.min(tt, this.fitPx(q.x, q.y, 0.03, this.tmpV2).y); }
+      top += (tt - top) * this.cueK;
+    }
     const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb - top));
     const zT = v.attract ? 1 : Math.min(f.zPlay, zNeed);
     const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (zT < this.view.z ? 7 : 1.6));
@@ -512,7 +528,83 @@ export class TableView {
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     this.viewSnap = false;
   }
-  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false;
+  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0;
+  /** ids the player must be able to see while a cue is open: the called object and the armed temptations */
+  private mustSee(v: ViewState): string[] { const out: string[] = []; if (v.cueId) out.push(v.cueId); for (const a of v.cue?.armed ?? []) if (a.id !== v.cueId && !out.includes(a.id)) out.push(a.id); return out; }
+  /** table point of an object (target face pushed out along its normal by d, or a bumper's centre) */
+  private objXY(id: string, d: number): { x: number; y: number } | null {
+    const t = this.table.targets.find(q => q.id === id); if (t) return { x: t.x + t.nx * d, y: t.y + t.ny * d };
+    const b = this.table.circles.find(q => q.id === id); return b ? { x: b.x, y: b.y + (d > 0 ? b.r : 0) } : null;
+  }
+  /** plaque names in screen space at device resolution, so they stay crisp whatever pixel ratio the 3D view runs at
+   *  (the playfield texture keeps the plates and icons). The called one turns gold, armed ones red; a pulsing ring sits
+   *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
+  private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string })[] = []; private plqBox: HTMLElement | null = null;
+  private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
+  private placePlaques(v: ViewState) {
+    const f = this.fit; if (!f || !this.plq.length) return;
+    if (!this.plqBox) {
+      const box = this.plqBox = document.createElement('div'); box.id = 'plq'; box.setAttribute('aria-hidden', 'true');
+      for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); }
+      const r = document.createElement('div'); r.id = 'cring'; r.innerHTML = '<i></i><i></i>'; box.append(r); this.ring = { el: r, key: '', on: false };
+      document.body.append(box);
+    }
+    this.plqBox.classList.toggle('dim', v.lightsOut > 0.5);
+    const armed = v.cue?.armed; const live = !!v.cueId && !v.attract;
+    for (const L of this.plq) {
+      const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001);
+      const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
+      const cls = live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
+      const fs = Math.max(6, Math.round(ppu * L.size * 2) / 2);
+      if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
+      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : ''); }
+      const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
+    }
+    // the ring on the called target: an ellipse lying on the playfield, two rings pulsing out in turn
+    const R = this.ring!; const q = live ? this.objXY(v.cueId!, 0.012) : null;
+    let show = false;
+    if (q) {
+      const p = this.screenOf(q.x, q.y, 0.004), px = this.screenOf(q.x + 0.02, q.y, 0.004), py = this.screenOf(q.x, q.y + 0.02, 0.004);
+      const w = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * (this.table.circles.some(c => c.id === v.cueId) ? 0.085 : 0.06), h = w * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
+      show = p.y > f.ay && p.y < f.ay + f.ah;
+      const key = show ? p.x.toFixed(0) + ',' + p.y.toFixed(0) + ',' + (w / 2).toFixed(0) + ',' + (h / 2).toFixed(0) : 'off';
+      if (key !== R.key) { R.key = key; if (show) { R.el.style.width = (Math.round(w / 2) * 2) + 'px'; R.el.style.height = (Math.round(h / 2) * 2) + 'px'; R.el.style.transform = 'translate(' + p.x.toFixed(0) + 'px,' + p.y.toFixed(0) + 'px)'; } }
+    }
+    if (show !== R.on) { R.on = show; R.el.style.display = show ? 'block' : 'none'; }
+  }
+  /** edge markers: an armed temptation the follow camera has cut off gets a red chevron with its sound's icon on the
+   *  screen edge, pointing at it; the called target's callout flips into the same kind of marker (placeCallout) */
+  private mk: { el: HTMLElement; id: string; key: string }[] = []; private mkBox: HTMLElement | null = null; private coUpX = NaN;
+  private placeMarkers(v: ViewState) {
+    const f = this.fit; if (!f) return;
+    if (!this.mkBox) { this.mkBox = document.createElement('div'); this.mkBox.id = 'edgemk'; this.mkBox.setAttribute('aria-hidden', 'true'); document.body.append(this.mkBox); }
+    const want: { id: string; x: number; y: number; ang: number }[] = [];
+    if (v.cueId && !v.attract) for (const a of v.cue?.armed ?? []) {
+      if (a.id === v.cueId) continue; const q = this.objXY(a.id, 0.01); if (!q) continue;
+      const p = this.screenOf(q.x, q.y, 0.02); const m = 34;
+      const inside = p.x > f.ax + 6 && p.x < f.ax + f.aw - 6 && p.y > f.ay + 6 && p.y < f.ay + f.ah - 6; if (inside) continue;
+      const x = Math.max(f.ax + m, Math.min(f.ax + f.aw - m, p.x)), y = Math.max(f.ay + m + 6, Math.min(f.ay + f.ah - m, p.y));
+      want.push({ id: a.id, x, y, ang: Math.atan2(p.y - y, p.x - x) });
+    }
+    // keep markers apart, and clear of the called target's flipped callout on the top edge
+    want.sort((a, b) => a.x - b.x);
+    for (let i = 1; i < want.length; i++) if (want[i].y === want[i - 1].y && want[i].x - want[i - 1].x < 60) want[i].x = want[i - 1].x + 60;
+    if (Number.isFinite(this.coUpX)) { const half = this.coW / 2 + 40; for (const w of want) if (Math.abs(w.x - this.coUpX) < half && w.y < f.ay + 80) w.x = w.x < this.coUpX ? this.coUpX - half : this.coUpX + half; }
+    while (this.mk.length < want.length) {
+      const el = document.createElement('div'); el.className = 'emk'; el.innerHTML = '<i></i><canvas width="64" height="64"></canvas>'; this.mkBox.append(el); this.mk.push({ el, id: '', key: '' });
+    }
+    this.mk.forEach((m, i) => {
+      const w = want[i]; if (!w) { if (m.key !== 'off') { m.key = 'off'; m.el.style.display = 'none'; } return; }
+      if (m.id !== w.id) {
+        m.id = w.id; const info = this.props.find(p => p.id === w.id); const g = (m.el.querySelector('canvas') as HTMLCanvasElement).getContext('2d')!;
+        g.clearRect(0, 0, 64, 64); g.fillStyle = '#f6e2d6'; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#d2412a'; g.lineWidth = 4; g.stroke();
+        if (info) drawIcon(g, info.prop, 32, 32, 40, '#a3241a');
+      }
+      const key = w.x.toFixed(0) + ',' + w.y.toFixed(0) + ',' + w.ang.toFixed(2); if (key === m.key) return; m.key = key;
+      m.el.style.display = ''; m.el.style.transform = 'translate(' + w.x.toFixed(0) + 'px,' + w.y.toFixed(0) + 'px)';
+      (m.el.firstChild as HTMLElement).style.transform = 'rotate(' + (w.ang + Math.PI / 2).toFixed(3) + 'rad)';
+    });
+  }
   /** apply zoom + pan + punch-in + shake: one 2D transform for the table's frustum and the studio layer */
   private applyView(dx: number, dy: number) {
     const f = this.fit; if (!f) return;
@@ -537,7 +629,7 @@ export class TableView {
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
   private coH = 0; private coW = 0; private coMid = '';
   private placeCallout(v: ViewState) {
-    if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) return;
+    if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) { this.coUpX = NaN; return; }
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
     const T = this.table; const t = T.targets.find(q => q.id === this.coId); const b = T.circles.find(q => q.id === this.coId);
     let x: number, y: number; if (t) { x = t.x + t.nx * 0.07; y = t.y + t.ny * 0.07; } else if (b) { x = b.x; y = b.y + 0.03; } else return;
@@ -545,9 +637,13 @@ export class TableView {
     // clamp by the pill's real size: a target near the top edge (the camera is down with the ball) keeps its whole callout on screen
     if (this.coMid !== this.coId || !this.coH) { this.coMid = this.coId; this.coH = el.offsetHeight || 48; this.coW = el.offsetWidth || 140; }
     const hw = Math.max(70, this.coW / 2 + 6);
-    const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = Math.max(f.ay + this.coH + 12, Math.min(f.ay + f.ah - 10, p.y));
-    const key = px.toFixed(0) + ',' + py.toFixed(0); if (key === this.coKey) return; this.coKey = key;
-    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,-100%)';
+    // the target itself above the frame: the pill pins to the top edge with its pointer turned up at it
+    const q = this.objXY(this.coId, 0.01)!; const up = this.screenOf(q.x, q.y, 0.02).y < f.ay + 6;   // same test as the edge markers
+    const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = up ? f.ay + 16 : Math.max(f.ay + this.coH + 12, Math.min(f.ay + f.ah - 10, p.y));
+    this.coUpX = up ? px : NaN;
+    const key = px.toFixed(0) + ',' + py.toFixed(0) + (up ? 'u' : ''); if (key === this.coKey) return; this.coKey = key;
+    el.classList.toggle('up', up);
+    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,' + (up ? '0' : '-100%') + ')';
   }
   /** window css px of a table point under the current view */
   screenOf(x: number, y: number, z: number) { const p = this.fitPx(x, y, z, { x: 0, y: 0 }); return { x: this.vz * p.x + this.vox, y: this.vz * p.y + this.voy }; }
@@ -582,7 +678,7 @@ export class TableView {
     const lc = this.labelColors.array as Float32Array; const dimL = v.lightsOut > 0.5 ? 0.25 : 0.62;
     for (const [id, t] of this.targets) {
       const f = v.flash.get(id) ?? 0; const cued = v.cueId === id; const arm = !cued && this.armed.has(id);
-      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : arm ? 0.45 + 0.35 * Math.sin(now * 5 + Math.PI) : 0) + f * 1.1;
+      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : arm ? 0.62 + 0.3 * Math.sin(now * 5 + Math.PI) : 0) + f * 1.1;
       for (let q = 0; q < 4; q++) { const o = (t.i * 4 + q) * 3; lc[o] = k * (arm ? 1.25 : 1.05); lc[o + 1] = k * (arm ? 0.42 : 1); lc[o + 2] = k * (cued ? 0.75 : arm ? 0.32 : 0.92); }
     }
     this.labelColors.needsUpdate = true;
@@ -606,7 +702,7 @@ export class TableView {
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {
       let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
-      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.0 + 0.7 * Math.sin(now * 5 + Math.PI);
+      if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.25 + 0.55 * Math.sin(now * 5 + Math.PI);
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
       const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
@@ -634,7 +730,7 @@ export class TableView {
       if (ai >= this.armedHalos.length || id === v.cueId) continue;
       const t = T.targets.find(q => q.id === id); const bmp = T.circles.find(q => q.id === id); const p = t ?? bmp; if (!p) continue;
       const s = this.armedHalos[ai++]; s.visible = true; const nx = t ? t.nx : 0, ny = t ? t.ny : 0;
-      s.position.copy(P(p.x + nx * 0.01, p.y + ny * 0.01, 0.02)); (s.material as THREE.SpriteMaterial).opacity = 0.45 + 0.35 * Math.sin(now * 5 + Math.PI);
+      s.position.copy(P(p.x + nx * 0.01, p.y + ny * 0.01, 0.02)); (s.material as THREE.SpriteMaterial).opacity = 0.62 + 0.3 * Math.sin(now * 5 + Math.PI);
     }
     for (; ai < this.armedHalos.length; ai++) this.armedHalos[ai].visible = false;
     // gate
@@ -648,15 +744,15 @@ export class TableView {
     const Lf = v.lightning * v.lightning;
     this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = Lf * 0.6; this.rain.visible = v.storm > 0.01;
     if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
-    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
-    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + Lf * 0.3;
+    this.key.intensity = 2.4 * (1 - v.storm * 0.12) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
+    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.1) + Lf * 0.3;
     this.scene.environmentIntensity = 0.38 + Lf * 0.2;
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
-    this.placeCallout(v);
+    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v);
     // baked tiers: lightning and the storm scale the unlit colours
-    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
     // the finale's house lights: a warm wash over the room while the closing theme swells (hook: v.finale.swell)
     const hl = v.finale?.swell ?? 0;
@@ -666,7 +762,7 @@ export class TableView {
     // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
     if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;
     this.draws++;
-    if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
+    if (this.composer && this.tier === 'high') this.composer.render(); else { this.renderer.render(this.scene, this.camera); }
   }
   private renderEvery = 1; private frameN = 0; draws = 0;
   setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
@@ -700,8 +796,12 @@ export class TableView {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(c.r - 0.002, 0.0028, 6, 16), rubber); ring.rotation.x = Math.PI / 2; ring.position.y = 0.009;
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12), metal); cap.position.y = 0.031;
       g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
+      // an amber pool on the playfield under the post so it reads as 'the drain is shut' from the play camera
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
+      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.002)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
     }
     const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
+    const glow = g.userData.glow as THREE.Mesh; glow.visible = g.visible; (glow.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
   }
 
   /** a light burst on the hit frame at a playfield point */
