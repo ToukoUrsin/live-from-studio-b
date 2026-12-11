@@ -22,8 +22,8 @@ export function nextEnding(found: string[]): { n: number; text: string } | null 
   const k = ENDING_ORDER[i]; const t = k ? k.split('-') : [];
   const text = k === 'rough' ? 'a show that goes badly wrong'
     : !t.length ? 'play it clean: 7 cues in 10 on the mark, no stand-by ball, no red shot'
-    : t.length === 1 ? 'let the red ' + TOYL[t[0]] + ' ring once, then play the rest clean'
-    : 'shoot the red ' + t.map(x => TOYL[x]).join(t.length === 2 ? ' and ' : ', ').replace(/, ([A-Z]+)$/, ' and $1') + ' and answer six cues';
+    : t.length === 1 ? 'put the red ' + TOYL[t[0]] + ' on the air (two aimed shots in one cue), then play the rest clean'
+    : 'put the red ' + t.map(x => TOYL[x]).join(t.length === 2 ? ' and ' : ', ').replace(/, ([A-Z]+)$/, ' and $1') + ' on the air (two aimed shots each) and answer six cues';
   return { n: i + 1, text };
 }
 
@@ -263,10 +263,10 @@ export class UI implements UIHooks {
     <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
     <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed &middot; <b>${r.drains ?? 0}</b> ${pl(r.drains ?? 0, 'drain')}${r.standby ? ' &middot; <b>' + r.standby + '</b> stand-by' : ''}</div>
     <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true</div>
-    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}${r.combos ? ' &middot; <b>' + r.combos + '</b> ' + pl(r.combos, 'combo') : ''}${r.skill ? ' &middot; <b>' + r.skill + '</b> skill ' + pl(r.skill, 'shot') : ''}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}
+    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}${r.combos ? ' &middot; <b>' + r.combos + '</b> ' + pl(r.combos, 'combo') : ''}${r.skill ? ' &middot; <b>' + r.skill + '</b> skill ' + pl(r.skill, 'shot') : ''}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}${r.dare ? '<div>director\'s dare <b>' + (r.dare.made ? 'MADE' : 'missed') + '</b> &middot; ' + esc(r.dare.short || r.dare.text) + '</div>' : ''}${r.twist ? '<div>twist <b>' + esc(r.twist.name) + '</b> &middot; ' + (r.twist.pts ? '+' + fmt(r.twist.pts) : 'not paid') + '</div>' : ''}
   </div>
 </div>
-<div class="ending">${r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="ending">${r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer three cues in five' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
 ${(() => { const nx = nextEnding(r.endingsFound); return nx ? '<div class="next">NEXT: <b>ENDING ' + nx.n + '</b> &middot; ' + esc(nx.text) + '</div>' : ''; })()}
 <div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? 'rough' : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>

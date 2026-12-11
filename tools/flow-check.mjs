@@ -74,13 +74,32 @@ try {
   const dared = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.dare; }, 20000);
   const dr = await page.evaluate(() => ({ dare: window.__b36.v.replay && window.__b36.v.replay.dare, n: localStorage.getItem('bumper36.dare.' + window.__b36.game.ep.id) }));
   ok('dareSet', !!dared && dr.dare && dr.dare.short && dr.dare.goal > 0 && dr.n, dr);
+  // 5c) round 12: a lit red comes true only on purpose: a stray hit rattles it, the first aimed shot rings it once (armed, its arrow blinks), the second puts it on the air
+  await waitFor(page, () => { const g = window.__b36.game; return g.live && g.active && !g.active.done && g.active.armed.length && !g.active.st.demo && !g.active.st.pre; }, 90000);
+  const red = await page.evaluate(async () => {
+    const g = window.__b36.game; const c = g.active; const p = c.armed[0]; const o = g.objOfProp(p); const out = { prop: p, id: o.id };
+    g.shotClean = false; g.onObject(o.id); out.afterStray = { done: c.done, rattles: g.rattles, rung: g.rung.has(p) };
+    g.shotClean = true; g.onObject(o.id); out.afterFirst = { done: c.done, rung: g.rung.has(p), banner: g.lastBn && g.lastBn.text };
+    await new Promise(r => setTimeout(r, 400)); out.afterFirst.card = (window.__b36.v.cue?.armed || []).find(a => a.id === o.id); out.afterFirst.red = window.__b36.v.board?.call?.red;
+    return out;
+  });
+  await page.screenshot({ path: OUT + '/red-rung.png' });
+  const red2 = await page.evaluate(() => { const g = window.__b36.game; const c = g.active; g.shotClean = true; g.onObject(red_id()); return { done: c.done }; function red_id() { return g.objOfProp(g.active.armed[0]).id; } });
+  ok('redTakesTwoAimedShots', red.afterStray.done === false && red.afterStray.rattles > 0 && !red.afterStray.rung && red.afterFirst.done === false && red.afterFirst.rung && red.afterFirst.card && red.afterFirst.card.rung === true && red2.done === true, { ...red, second: red2 });
   // 6) the paper: input is ignored for 2 s, Space never starts AGAIN, Enter does after the lock
   await page.evaluate(() => window.__b36.game.signOffEarly());
   await waitFor(page, () => window.__b36.state === 'paper', 120000);
   await page.keyboard.press('Enter'); await page.mouse.click(640, 360); await sleep(300); const locked = await G(page);
-  await sleep(2000); await page.keyboard.press('Space'); await sleep(400); const sp = await G(page);
+  await sleep(2000); await page.screenshot({ path: OUT + '/paper.png' }); const paperTxt = await page.evaluate(() => document.getElementById('paperCard')?.innerText || '');
+  ok('paperDareLine', /director's dare (MADE|missed)/i.test(paperTxt), { dare: (paperTxt.match(/director's dare.*/i) || [''])[0], twist: (paperTxt.match(/twist .*/i) || [''])[0] });
+  await page.keyboard.press('Space'); await sleep(400); const sp = await G(page);
   await page.keyboard.press('Enter'); await sleep(1200); const ag = await G(page);
   ok('paperLock', locked.state === 'paper' && sp.state === 'paper' && ag.state === 'play', { locked: locked.state, space: sp.state, enter: ag.state });
+  // 7) round 12: AGAIN goes straight to the air (no rehearsal, no REHEARSAL goal line while the first ball waits in the plunger lane)
+  await sleep(1500);
+  const again = await page.evaluate(() => { const g = window.__b36.game; const v = window.__b36.v; return { live: g.live, rehearsal: g.rehearsal, skipReh: g.skipReh, goal: g.nextGoal(), boardReh: v.board && v.board.rehearsal, onAir: v.board && v.board.onAir }; });
+  await page.screenshot({ path: OUT + '/again.png' });
+  ok('againOnAir', again.live && !again.rehearsal && !/REHEARSAL/i.test(again.goal || '') && !again.boardReh, again);
 } catch (e) { rep.errors.push('flow: ' + String(e).slice(0, 400)); }
 fs.writeFileSync(OUT + '/flow.json', JSON.stringify(rep, null, 1));
 console.log(JSON.stringify(rep));
