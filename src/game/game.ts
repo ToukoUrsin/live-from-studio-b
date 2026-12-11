@@ -702,7 +702,7 @@ export class Game {
   }
 
   view(v: ViewState) {
-    v.guide = this.guide; v.upPost = this.upPostK; v.reaction = this.reaction ? { who: this.reaction.who, text: this.reaction.text, t: this.gt - this.reaction.t0 } : null;
+    v.guide = this.guide; v.upPost = this.upPostK; v.cast = this.reaction ? { who: this.reaction.who, text: this.reaction.text, age: this.gt - this.reaction.t0, len: this.reaction.len } : null;
     const c = this.active; v.cue = c && !c.done && c.objId ? { id: c.objId, armed: c.armed.map(p => { const o = this.objOfProp(p)!; return { id: o.id, what: this.flags.has(o.toy!) ? 'adlib' : o.toy || 'adlib' }; }), frac: Math.max(0, 1 - c.t / c.T), secs: Math.max(0, c.T - c.t), rehearsal: !!c.st.pre } : null;
     v.balls = this.sim.balls.map(b => ({ id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy }));
     v.flip = this.sim.flippers.map(f => f.a); v.plunger = this.plungerPull;
@@ -868,7 +868,8 @@ export class Game {
   }
   /** the cast's cover for a wrong sound: its words go up on the playfield (view().reaction) and the table ducks under it */
   private async cover(file: string, who: string, text: string) {
-    this.reaction = { who, text, t0: this.gt, on: 1 }; this.audio.coverDuck(true);
+    const al = (ALIGN as any)[file]; const len = al ? al.t1 - al.t0 + 0.8 : 1 + text.split(/\s+/).length * 0.33;
+    this.reaction = { who, text, t0: this.gt, len }; this.audio.coverDuck(true);
     try { await this.say(file, who, text, 'adlib'); } finally { this.audio.coverDuck(false); if (this.reaction?.text === text) this.reaction = null; }
   }
   private async resolveCue(st: Step, r: { outcome: string; prop?: string; via?: string }) {
@@ -897,7 +898,7 @@ export class Game {
       // the rehearsal demo: the cowbell goes out, the cow walks on, a cast member covers (no score; the cow is led off before air)
       await this.audio.play('audio/sfx/' + st.prop + '.mp3', 'onair').then(p => p && this.wait(Math.min(p.dur, 0.55)));
       const winfo = this.objOfProp(st.prop!); if (winfo?.toy && winfo.toy !== 'fire') this.comeTrue(winfo.toy, winfo.label); this.demoAt = this.gt;
-      await this.say(st.demo.file, st.demo.who, st.demo.text, 'adlib');
+      await this.cover(st.demo.file, st.demo.who, st.demo.text);
     } else if (r.outcome === 'wrong') {
       // a ricochet still comes true and the cast still covers, but it does not break the clean run; only an aimed shot (a held or slow ball
       // flipped straight at the red, tools: the 'direct' rule) counts against the clean broadcast
@@ -940,7 +941,7 @@ export class Game {
     if (this.active) this.endCue('abort');
     return true;
   }
-  standby = 0; drains = 0; wrongShots = 0; adlibT = -1; stackMb = false; saveAt = -1; reaction: { who: string; text: string; t0: number; on: number } | null = null; demoAt = -1; aimedStories = 0; wizCap = 0; wizGain = 0; saveBannerT = -9; cowLeave = false;
+  standby = 0; drains = 0; wrongShots = 0; adlibT = -1; stackMb = false; saveAt = -1; reaction: { who: string; text: string; t0: number; len: number } | null = null; demoAt = -1; aimedStories = 0; wizCap = 0; wizGain = 0; saveBannerT = -9; cowLeave = false;
   kick = { L: true, R: true }; xballGiven = false; sceneXball = 0; lastHurry = 0; stillT = new Map<number, number>(); hitCount: Record<string, number> = {};
   /** balls ran out before the script did: the station cuts to the closing */
   signOffEarly() {
