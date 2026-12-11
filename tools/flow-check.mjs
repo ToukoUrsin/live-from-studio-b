@@ -58,7 +58,7 @@ try {
   ok('everyLineByGo', s.every && /EVERY/.test(lab2) && s.state === 'play', { lab2, ...s });
   // 4) the backglass view: board fields populate during the rehearsal (plunge the rehearsal ball as a player would: it waits in the lane for the player)
   await waitFor(page, () => window.__b36.game.sim.ballOnPlunger(), 15000);
-  await page.evaluate(() => { const g = window.__b36.game; if (g.sim.ballOnPlunger()) g.release(0.66); });
+  await page.evaluate(() => { window.__fcPlunge = setInterval(() => { const g = window.__b36.game; if (window.__b36.state === 'play' && g.sim.ballOnPlunger() && !g.plungerHeld) g.release(0.66); }, 1000); });
   await waitFor(page, () => { const b = window.__b36.v.board; return b && b.line && b.call; }, 30000);
   const bd = await page.evaluate(() => { const b = window.__b36.v.board; return b && { keys: Object.keys(b), line: b.line && { who: b.line.who, words: b.line.words.length, said: b.line.said }, call: b.call && { prop: b.call.prop, label: b.call.label, rehearsal: b.call.rehearsal, demo: b.call.demo }, rehearsal: b.rehearsal, onAir: b.onAir }; });
   ok('boardFields', bd && bd.line && bd.call && bd.call.prop === 'cowbell' && bd.rehearsal, bd);
@@ -88,6 +88,7 @@ try {
   const red2 = await page.evaluate(() => { const g = window.__b36.game; const c = g.active; g.shotClean = true; g.onObject(red_id()); return { done: c.done }; function red_id() { return g.objOfProp(g.active.armed[0]).id; } });
   ok('redOnAimedShot', red.afterStray.done === false && red.afterStray.rattles > 0 && red.afterStray.rung && red.card && red.card.rung === true && red2.done === true, { ...red, aimed: red2 });
   // 6) the paper: input is ignored for 2 s, Space never starts AGAIN, Enter does after the lock
+  await page.evaluate(() => clearInterval(window.__fcPlunge));
   await page.evaluate(() => window.__b36.game.signOffEarly());
   await waitFor(page, () => window.__b36.state === 'paper', 120000);
   await page.keyboard.press('Enter'); await page.mouse.click(640, 360); await sleep(300); const locked = await G(page);
