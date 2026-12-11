@@ -101,7 +101,8 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
     if (!L && !side) for (const [dr, lat] of cands) { const c = layout(t, '', dr, lat); const ic: Pl = { ...c, by1: c.by0 + s(2 * PR + 0.008) }; if (!placed.some(q => hit(ic, q)) && !props3d.some(q => q.id !== t.id && hit(ic, q))) { L = ic; bare = true; break; } }
     if (!L) { L = best!; FS = bestFS; g.font = Math.round(s(FS)) + 'px Limelight'; } placed.push(L); placeHits.push(L === best ? Math.round(bestN / (s(0.01) * s(0.01)) * 100) / 100 : 0);
     const { bx0, bx1, by0, by1, txX, txY, align, cx, cy } = L;
-    g.fillStyle = 'rgba(8,5,3,0.78)'; g.strokeStyle = 'rgba(216,178,90,0.8)'; g.lineWidth = s(0.0016); g.beginPath(); g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, s(0.008)); g.fill(); g.stroke();
+    // (with the names in screen space the view draws the plate there too, crisp at any pixel ratio: u7 'soft plates')
+    if (!noText) { g.fillStyle = 'rgba(8,5,3,0.78)'; g.strokeStyle = 'rgba(216,178,90,0.8)'; g.lineWidth = s(0.0016); g.beginPath(); g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, s(0.008)); g.fill(); g.stroke(); }
     const dg = g.createRadialGradient(tx(cx) - s(PR * 0.3), ty(cy) - s(PR * 0.3), 0, tx(cx), ty(cy), s(PR)); dg.addColorStop(0, '#fff8e6'); dg.addColorStop(1, p.toy ? '#e8b4a0' : '#e6d3a6');
     g.fillStyle = dg; g.beginPath(); g.arc(tx(cx), ty(cy), s(PR), 0, Math.PI * 2); g.fill(); g.strokeStyle = p.toy ? '#b8321f' : '#8a6a2a'; g.lineWidth = s(0.002); g.stroke();
     drawIcon(g, p.prop, tx(cx), ty(cy), s(PR * 1.45), p.toy ? '#a3241a' : '#3a1d0e');

@@ -693,7 +693,7 @@ export class TableView {
   /** plaque names in screen space at device resolution, so they stay crisp whatever pixel ratio the 3D view runs at
    *  (the playfield texture keeps the plates and icons). The called one turns gold, armed ones red; a pulsing ring sits
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
-  private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
+  private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   private plqIc: (PlaqueIcon & { el: HTMLCanvasElement; m?: HTMLCanvasElement; n?: number; key: string; cls: string; hid: boolean })[] = [];
   private cards: { el: HTMLCanvasElement; m: HTMLCanvasElement; n: number; tl: number[]; tr: number[]; bl: number[]; key: string; cls: string }[] = [];
@@ -703,6 +703,8 @@ export class TableView {
       const box = this.plqBox = document.createElement('div'); box.id = 'plq'; box.setAttribute('aria-hidden', 'true');
       // widths from the font's own metrics (per em), so the ball test never reads layout
       const mg = document.createElement('canvas').getContext('2d')!; mg.font = '100px Limelight';
+      // the plates under the names (disc and name on one dark pill with a gold rule), drawn here rather than in the soft texture
+      for (const L of this.plq) { const pp = L.pp = document.createElement('i'); pp.className = 'pp'; box.append(pp); }
       for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); L.w = mg.measureText(L.label).width / 100 + 0.01 * L.label.length; }
       // the pictogram discs too: painted once at 2x, laid flat on the playfield by the view's foreshortening, so they stay sharp at
       // any pixel ratio (the playfield texture under them is soft on the low tier)
@@ -734,13 +736,24 @@ export class TableView {
       const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001);
       const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
       const cls = hi === L.id ? 'arm' : live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
-      const fs = Math.max(6, Math.round(ppu * L.size * 2) / 2);
+      // in play a name never prints under 10.5 px (1280x720 printed them at 8-9 px); its plate grows round it
+      const fs = Math.max(v.attract ? 6 : 10.5, Math.round(ppu * L.size * 2) / 2);
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
       if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : '') + (L.hid ? ' hid' : ''); }
       let hid = false;
       if (bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
         for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
       if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
+      if (L.pp) {
+        const w = L.w * fs, tx0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w;
+        let x0 = tx0, x1 = tx0 + w, y0 = p.y - fs * 0.52, y1 = p.y + fs * 0.52;
+        const I = this.plqIc.find(q => q.id === L.id);
+        if (I) { const q = this.screenOf(I.x, I.y, 0.001), qx = this.screenOf(I.x + I.r, I.y, 0.001), r = Math.hypot(qx.x - q.x, qx.y - q.y); x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r * 0.78); y1 = Math.max(y1, q.y + r * 0.78); }
+        const pad = Math.max(2, fs * 0.3); x0 -= pad; x1 += pad; y0 -= pad * 0.55; y1 += pad * 0.55;
+        const pk = x0.toFixed(0) + ',' + y0.toFixed(0) + ',' + (x1 - x0).toFixed(0) + ',' + (y1 - y0).toFixed(0);
+        if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; s.width = (x1 - x0).toFixed(0) + 'px'; s.height = (y1 - y0).toFixed(0) + 'px'; s.borderRadius = ((y1 - y0) * 0.3).toFixed(1) + 'px'; s.transform = 'translate(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px)'; }
+        const pc = 'pp' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (pc !== L.pc) { L.pc = pc; L.pp.className = pc; }
+      }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
     }
     for (const I of this.plqIc) {

@@ -560,3 +560,8 @@ html #castcap.big .said { font-size: var(--bfs, 40px); line-height: 1.1; }
 
 /* round 13, one rule on the first show (play's request): the clean counter and the routes / ending-ladder band wait for the second show */
 body.first-show #stat .cln, body.first-show #evS { display: none; }
+/* the plaque plates (u7: soft plates at 1280): disc and name on one dark pill with a gold rule, in screen space */
+#plq .pp { position: absolute; left: 0; top: 0; box-sizing: border-box; background: linear-gradient(rgba(30,20,10,.88), rgba(8,5,3,.88)); border: 1px solid rgba(216,178,90,.85); box-shadow: 0 1px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,150,.12); transition: opacity .12s linear, border-color .15s; }
+#plq .pp.hid { opacity: 0; } #plq.dim .pp:not(.cue) { opacity: .35; }
+#plq .pp.cue { border-color: #ffd86e; box-shadow: 0 0 9px 1px rgba(255,190,70,.85); } #plq .pp.arm { border-color: #ff8a6a; box-shadow: 0 0 7px 1px rgba(255,60,30,.8); }
+#plq .pl { text-shadow: 0 1px 0 rgba(0,0,0,.9); letter-spacing: .03em; }
