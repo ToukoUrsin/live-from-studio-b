@@ -402,9 +402,36 @@ export function paintBackboxArt(w: number, h: number): HTMLCanvasElement {
 /** the backglass painting behind the HUD: a backlit 1936 desert night. A deco sun cut by bands sits behind the glass with
  *  rays fanning out of it, mesas and saguaros in silhouette, a radio mast sending rings into the sky, and bulbs behind
  *  the glass leaving warm hot spots. The lower third fades dark so the script reads over it. Painted once per size. */
+/** the glass's deco frame, its corner fans and the sheen across it, painted over the backglass art (CSS px, scaled by k).
+ *  They were ::before/::after layers over the HUD: in the text's layer every lit word re-rastered them, in their own layers
+ *  they were two more full-height composites per frame */
+export function paintGlassFrame(c: HTMLCanvasElement, k: number, ts: number, band = false) {
+  const g = c.getContext('2d')!; const W = c.width / k, H = c.height / k; g.save(); g.setTransform(k, 0, 0, k, 0, 0);
+  const gold = (a: number) => 'rgba(226,189,107,' + a + ')';
+  // the sheen: two soft diagonal bands (CSS linear-gradient at 112deg)
+  const a = 112 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(W * dx) + Math.abs(H * dy), cx = W / 2, cy = H / 2;
+  const sh = g.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2); const t = 'rgba(255,250,235,0)';
+  for (const [o, col] of [[0, t], [0.34, t], [0.4, 'rgba(255,250,235,.07)'], [0.47, 'rgba(255,250,235,.025)'], [0.53, t], [0.7, t], [0.74, 'rgba(255,250,235,.04)'], [0.78, t], [1, t]] as [number, string][]) sh.addColorStop(o, col);
+  if (!band) { g.fillStyle = sh; g.fillRect(0, 0, W, H); }
+  // the frame: a gold line inset from the edge, a dark band and a thin gold rule inside it, warm glow both sides
+  const rr = (x: number, r: number) => { g.beginPath(); g.roundRect(x, x, W - 2 * x, H - 2 * x, Math.max(0, r)); };
+  const e = 5 * ts;
+  g.save(); rr(e + 1, 6); g.shadowColor = 'rgba(255,196,110,.3)'; g.shadowBlur = 18 * k; g.strokeStyle = 'rgba(255,196,110,.12)'; g.lineWidth = 2; g.stroke(); g.restore();
+  rr(e + 2 + 4.5 * ts + 0.5, 4 - 4.5 * ts); g.strokeStyle = gold(0.4); g.lineWidth = ts + 1; g.stroke();
+  rr(e + 2 + 2 * ts, 4 - 2 * ts); g.strokeStyle = 'rgba(6,8,7,.55)'; g.lineWidth = 4 * ts; g.stroke();
+  rr(e + 1, 6); g.strokeStyle = gold(0.8); g.lineWidth = 2; g.stroke();
+  // the corner fans: two quarter rings round each corner, in a 60 px square (the portrait band has neither fans nor sheen)
+  if (!band) for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+    g.save(); g.beginPath(); g.rect(x ? W - 60 : 0, y ? H - 60 : 0, 60, 60); g.clip();
+    g.beginPath(); g.arc(x, y, 27 * ts, 0, Math.PI * 2); g.strokeStyle = gold(0.75); g.lineWidth = 2 * ts; g.stroke();
+    g.beginPath(); g.arc(x, y, 36.5 * ts, 0, Math.PI * 2); g.strokeStyle = gold(0.4); g.lineWidth = ts; g.stroke(); g.restore();
+  }
+  g.restore();
+}
 export function paintBackglass(c: HTMLCanvasElement, w: number, h: number) {
   c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h)); w = c.width; h = c.height;
   const g = c.getContext('2d')!; const r = rng(36); const portrait = w > h * 1.3;
+  if (w > h * 3.2) { paintWideGlass(g, w, h, r); return; }
   const hz = portrait ? h * 0.78 : h * 0.6, cx = portrait ? w * 0.72 : w * 0.5, R = portrait ? Math.min(w * 0.12, h * 0.42) : Math.min(w * 0.3, h * 0.15);
   // night sky: jade at the top warming to amber at the horizon (the bulbs sit low behind the glass)
   const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#0b1a17'); sky.addColorStop(0.45, '#123a33'); sky.addColorStop(0.8, '#5a3a1c'); sky.addColorStop(1, '#a8571f');
@@ -484,4 +511,60 @@ export function paintWet(w = 256, h = 512): HTMLCanvasElement {
     }
   }
   return c;
+}
+
+/** the landscape band (a backglass across the top of the screen, w/h > 3.2): a wide deco night over the desert. The sun
+ *  sets in the middle behind the script plate (a dark glass panel with a gold rule where the call and the line read), its
+ *  rays fan out over both wings; mesas, saguaros and the radio mast run along the bottom; bulbs and chasing lamps light the
+ *  edges as on a real backglass. Plate geometry matches the band's grid (24.5% | 51% | 24.5%). */
+function paintWideGlass(g: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
+  const hz = h * 0.9, cx = w / 2, R = h * 0.62;
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#08120f'); sky.addColorStop(0.5, '#10302a'); sky.addColorStop(0.8, '#4a2c16'); sky.addColorStop(1, '#93471b');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * hz * 0.75, s = 0.6 + r() * 1.4 * (h / 160); g.fillStyle = 'rgba(255,240,200,' + (0.2 + r() * 0.5).toFixed(2) + ')'; g.fillRect(x, y, s, s); }
+  // rays from the sun, long and flat across both wings
+  g.save(); g.translate(cx, hz); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 34; i++) { const a = -Math.PI + (i + 0.5) * Math.PI / 34, L = w * 0.62, sp = 0.024;
+    const rg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); rg.addColorStop(0, 'rgba(255,196,110,' + (i % 2 ? 0.24 : 0.1) + ')'); rg.addColorStop(0.85, 'rgba(255,180,90,0)');
+    g.fillStyle = rg; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - sp) * L, Math.sin(a - sp) * L); g.lineTo(Math.cos(a + sp) * L, Math.sin(a + sp) * L); g.closePath(); g.fill(); }
+  const gl = g.createRadialGradient(0, 0, R * 0.4, 0, 0, R * 2.6); gl.addColorStop(0, 'rgba(255,190,100,0.6)'); gl.addColorStop(0.4, 'rgba(255,140,60,0.2)'); gl.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = gl; g.fillRect(-R * 3, -R * 3, R * 6, R * 3); g.restore();
+  // the banded deco sun
+  g.save(); g.beginPath(); g.rect(0, 0, w, hz); g.clip();
+  const sg = g.createLinearGradient(0, hz - R, 0, hz); sg.addColorStop(0, '#ffe7a0'); sg.addColorStop(0.55, '#ffb257'); sg.addColorStop(1, '#ff7a3a');
+  g.fillStyle = sg; g.shadowColor = 'rgba(255,170,80,0.9)'; g.shadowBlur = R * 0.4; g.beginPath(); g.arc(cx, hz, R, Math.PI, 0); g.fill(); g.shadowBlur = 0;
+  g.beginPath(); g.arc(cx, hz, R + 1, Math.PI, 0); g.clip(); g.fillStyle = '#7a3a18';
+  for (let i = 0; i < 6; i++) { const y = hz - R * (0.08 + i * 0.13), t = R * (0.06 - i * 0.008); if (t > 0.5) g.fillRect(cx - R, y - t / 2, R * 2, t); }
+  g.restore();
+  // mesas along the bottom: far (dusky rose), near (dark)
+  const mesa = (pts: number[][], col: string) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (const [x, y] of pts) g.lineTo(x * w, hz - y * h); g.lineTo(w, h); g.closePath(); g.fill(); };
+  mesa([[0, 0.16], [0.05, 0.16], [0.07, 0.3], [0.15, 0.3], [0.17, 0.1], [0.3, 0.1], [0.32, 0.2], [0.4, 0.2], [0.42, 0.05], [0.6, 0.05], [0.62, 0.22], [0.7, 0.22], [0.72, 0.08], [0.84, 0.08], [0.86, 0.26], [0.95, 0.26], [0.97, 0.12], [1, 0.12]], '#5b2a1e');
+  mesa([[0, 0.02], [0.1, 0.02], [0.12, 0.12], [0.2, 0.12], [0.22, -0.02], [0.78, -0.02], [0.8, 0.1], [0.9, 0.1], [0.92, 0.0], [1, 0.0]], '#241009');
+  g.strokeStyle = 'rgba(255,200,110,0.5)'; g.lineWidth = Math.max(1, h * 0.006); g.beginPath();
+  for (const [a, b, y] of [[0.07, 0.15, 0.3], [0.32, 0.4, 0.2], [0.62, 0.7, 0.22], [0.86, 0.95, 0.26]]) { g.moveTo(a * w, hz - y * h); g.lineTo(b * w, hz - y * h); } g.stroke();
+  const cactus = (x: number, s: number) => { const b = hz + h * 0.05; g.fillStyle = '#140805'; const W = s * 0.16; g.fillRect(x - W / 2, b - s, W, s); g.beginPath(); g.arc(x, b - s, W / 2, Math.PI, 0); g.fill();
+    g.fillRect(x - s * 0.36, b - s * 0.62, W, s * 0.3); g.fillRect(x - s * 0.36, b - s * 0.42, s * 0.36, W); g.fillRect(x + s * 0.2, b - s * 0.8, W, s * 0.36); g.fillRect(x, b - s * 0.5, s * 0.36, W); };
+  cactus(w * 0.03, h * 0.3); cactus(w * 0.205, h * 0.22); cactus(w * 0.81, h * 0.26); cactus(w * 0.975, h * 0.2);
+  // the radio mast on the right wing's mesa, its rings going out over the listeners meter
+  const mx = w * 0.905, mb = hz - 0.26 * h, mh = h * 0.5; g.strokeStyle = '#1a0b07'; g.lineWidth = Math.max(1.5, h * 0.012);
+  g.beginPath(); g.moveTo(mx - mh * 0.12, mb); g.lineTo(mx, mb - mh); g.lineTo(mx + mh * 0.12, mb); g.stroke();
+  g.lineWidth = Math.max(1, h * 0.006); g.beginPath(); for (let i = 1; i < 6; i++) { const y = mb - mh * i / 6, hw = mh * 0.12 * (1 - i / 6); g.moveTo(mx - hw, y); g.lineTo(mx + hw, y - mh / 6); g.moveTo(mx + hw, y); g.lineTo(mx - hw, y - mh / 6); } g.stroke();
+  g.fillStyle = '#ff5a3c'; g.shadowColor = '#ff5a3c'; g.shadowBlur = h * 0.06; g.beginPath(); g.arc(mx, mb - mh, Math.max(2, h * 0.018), 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+  for (let i = 1; i <= 3; i++) { g.strokeStyle = 'rgba(255,214,140,' + (0.45 - i * 0.1).toFixed(2) + ')'; g.lineWidth = Math.max(1, h * 0.008); g.beginPath(); g.arc(mx, mb - mh, mh * 0.16 * i, -Math.PI * 0.9, -Math.PI * 0.1); g.stroke(); }
+  // the wings darken toward the text (marquee left, meter right) so the lettering reads over the paint
+  for (const [x0, x1] of [[0, 0.245], [0.755, 1]]) { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, 'rgba(6,10,9,0.55)'); d.addColorStop(0.7, 'rgba(6,10,9,0.25)'); d.addColorStop(1, 'rgba(6,10,9,0.1)'); g.fillStyle = d; g.fillRect(x0 * w, 0, (x1 - x0) * w, h); }
+  // the script plate: dark glass with a gold double rule, the sun's glow showing through at its foot
+  const px = w * 0.245 + h * 0.07, pw = w * 0.51 - h * 0.14, py = h * 0.06, ph = h * 0.88, rad = h * 0.06;
+  const pg = g.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, 'rgba(7,9,8,0.9)'); pg.addColorStop(0.75, 'rgba(9,9,8,0.86)'); pg.addColorStop(1, 'rgba(30,14,6,0.8)');
+  g.fillStyle = pg; g.beginPath(); g.roundRect(px, py, pw, ph, rad); g.fill();
+  g.strokeStyle = 'rgba(226,189,107,0.85)'; g.lineWidth = Math.max(1, h * 0.01); g.stroke();
+  g.strokeStyle = 'rgba(226,189,107,0.3)'; g.lineWidth = Math.max(1, h * 0.005); g.beginPath(); g.roundRect(px + h * 0.025, py + h * 0.025, pw - h * 0.05, ph - h * 0.05, rad * 0.7); g.stroke();
+  // deco fans at the plate's ends, and a row of bulbs along the bottom edge, every other one lit
+  for (const sx of [px, px + pw]) { g.save(); g.translate(sx, py + ph / 2); for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.32 + (sx === px ? Math.PI : 0);
+    g.strokeStyle = 'rgba(226,189,107,' + (0.55 - Math.abs(i - 2) * 0.12).toFixed(2) + ')'; g.lineWidth = Math.max(1, h * 0.008); g.beginPath(); g.moveTo(Math.cos(a) * h * 0.05, Math.sin(a) * h * 0.05); g.lineTo(Math.cos(a) * h * 0.16, Math.sin(a) * h * 0.16); g.stroke(); } g.restore(); }
+  const n = Math.round(w / (h * 0.09)), br = h * 0.016;
+  for (let i = 0; i < n; i++) { const x = (i + 0.5) * w / n, y = h - h * 0.035; if (x > px && x < px + pw) continue; const lit = i % 2 === 0;
+    const b = g.createRadialGradient(x, y, 0, x, y, br * (lit ? 3.2 : 1.6)); b.addColorStop(0, lit ? 'rgba(255,236,180,0.95)' : 'rgba(120,80,40,0.7)'); b.addColorStop(0.35, lit ? 'rgba(255,190,100,0.5)' : 'rgba(80,50,25,0.3)'); b.addColorStop(1, 'rgba(255,170,80,0)');
+    g.fillStyle = b; g.fillRect(x - br * 3.2, y - br * 3.2, br * 6.4, br * 6.4); }
+  const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,0.25)'); v.addColorStop(0.15, 'rgba(0,0,0,0)'); v.addColorStop(0.9, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.3)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
 }

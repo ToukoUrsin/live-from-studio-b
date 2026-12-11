@@ -10,6 +10,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
+import type { BoardView } from '../game/game.ts';
+/** the ring a story sends over the table when it comes true: cream for the cow, gold for the horse, siren red for the truck (HDR, additive) */
+const TOY_RING = { cow: 0xfff4dc, horse: 0xffc860, truck: 0xff4a30 } as const;
 import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
 import { paintStudio } from './studio.ts';
 import { makeCar, makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
@@ -37,6 +40,8 @@ export interface ViewState {
   finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
   // a wrong sound that came true: the cast's ad-lib, shown big on the backglass (portrait: atop the table) (who says it, the words, seconds since it started, its length)
   cast?: { who: string; text: string; age: number; len: number } | null;
+  // the backglass's content (game.view(), round 8); the band itself is drawn by ui.ts from the same game hooks
+  board?: BoardView | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
@@ -422,11 +427,13 @@ export class TableView {
    *  follows the lowest ball up and down the table. The zoom and pan are 2D (the same transform moves the painted studio). */
   resize(w: number, h: number, backglassW: number, backglassH = 0) {
     this.w = w; this.h = h; this.bgW = backglassW; this.bgH = backglassH;
+    // landscape: the backglass is a band across the top (main.ts); portrait (phones) keeps its own band
+    const portrait = document.documentElement.classList.contains('portrait'); this.band = backglassH > 0 && !portrait;
     const ax = 0, ay = backglassH, aw = Math.max(160, w - backglassW), ah = Math.max(160, h - backglassH);
     const cam = this.camera;
     this.group.updateMatrixWorld();
     const C = P(0.025, 0.52, 0); this.group.localToWorld(C);
-    const el = 46 * Math.PI / 180, dist = 1.62;
+    const el = (this.band ? 38 : 46) * Math.PI / 180, dist = 1.62;   // under a band a little lower: the table is shorter on screen
     this.camBase.set(C.x, C.y + dist * Math.sin(el), C.z + dist * Math.cos(el)); this.lookBase.copy(C);
     cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
     const inv = cam.matrixWorldInverse.clone();
@@ -435,7 +442,7 @@ export class TableView {
       const v = P(x, y, hh); this.group.localToWorld(v); v.applyMatrix4(inv); const tx = v.x / -v.z, ty = v.y / -v.z;
       x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
     }
-    const portrait = backglassH > 0; const padX = portrait ? 0.01 : 0.03, padY = 0.012;
+    const padX = portrait ? 0.01 : 0.03, padY = 0.012;
     const s = Math.max((x1 - x0) / (aw * (1 - 2 * padX)), (y1 - y0) / (ah * (1 - 2 * padY)));   // tangent units per css px
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const left = cx - (ax + aw / 2) * s, top = cy + (ay + ah / 2) * s;
@@ -447,7 +454,7 @@ export class TableView {
       sx0 = Math.min(sx0, px); sx1 = Math.max(sx1, px); sy0 = Math.min(sy0, py); sy1 = Math.max(sy1, py);
     }
     // play zoom: the cabinet's widest part fills the area width, but at least ~58% of the table stays in view
-    const zPlay = portrait ? 1 : Math.max(1, Math.min(1.72, (aw * 0.985) / Math.max(1, sx1 - sx0)));
+    const zPlay = portrait ? 1 : Math.max(1, Math.min(this.band ? 2.1 : 1.72, (aw * 0.985) / Math.max(1, sx1 - sx0)));
     this.fit = { left, top, s, ax, ay, aw, ah, sx0, sx1, sy0, sy1, zPlay, inv };
     // the WebGL canvas covers only what can show the cabinet: the cabinet's box at the title, the whole area once zoomed
     // (pan and punch-ins move it); everything else is the painted studio, never cleared, shaded or composited per frame
@@ -476,10 +483,10 @@ export class TableView {
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
       // software GL: the studio is a backdrop, so its bitmap is capped (a 2200 px room is a long upload and composite on every title frame)
       const softGL = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
-      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
+      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z), (sx1 - sx0) / 2);
       if (!this.alphaCtx) this.syncGLRoom(w, h);
       this.lampLay = lay.lamps; this.lampDirty = true;
-      if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
+      if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; this.lampEl.parentElement?.classList.toggle('lamp', this.lampEl.style.display !== 'none'); }
     }
   }
   /** the painted studio as the WebGL background (opaque tiers): one screen quad drawn after the table's opaque parts, so
@@ -524,7 +531,9 @@ export class TableView {
     const fb = this.fitPx(0, 0.03, 0, this.tmpP).y;
     // the whole playfield (top arch to the flippers) is always in frame: play zooms only as far as that allows, so the
     // zoom crops the apron and the cabinet front, never the bumpers or the top row of targets
-    const tableTop = this.fitPx(0, 1.112, 0.03, this.tmpV2).y;
+    // under the top band the follow may crop the top lanes while the ball is low (y 0.82 keeps the bumpers and every bank);
+    // a ball heading up, or an open cue's target, brings the rest back (the ball look-ahead and mustSee below)
+    const tableTop = this.fitPx(0, this.band && !v.attract ? 0.82 : 1.112, 0.03, this.tmpV2).y;
     let top = tableTop, low = 9, l = 1e9, r = -1e9;
     for (const b of v.balls) {
       if (!b) continue; low = Math.min(low, b.y);
@@ -535,12 +544,14 @@ export class TableView {
     // frame eases out to take in the whole top row; with the ball low the camera follows it and edge markers point at
     // whatever the follow cuts off (placeMarkers)
     let hiY = -9; for (const b of v.balls) if (b) hiY = Math.max(hiY, b.y);
-    const cueOpen = !!v.cueId && !v.attract; const want = cueOpen ? Math.min(1, Math.max(0, (hiY - 0.42) / 0.2)) : 0;
+    const cueOpen = !!v.cueId && !v.attract; const want = cueOpen ? (this.band ? 1 : Math.min(1, Math.max(0, (hiY - 0.42) / 0.2))) : 0;
     this.cueK += (want - this.cueK) * (this.viewSnap ? 1 : 1 - Math.exp(-dt * (want > this.cueK ? 2.6 : 1.4)));
     if (cueOpen && this.cueK > 0.002) {
       let tt = top; for (const id of this.mustSee(v)) { const q = this.objXY(id, 0.07); if (q) tt = Math.min(tt, this.fitPx(q.x, q.y, 0.03, this.tmpV2).y); }
       top += (tt - top) * this.cueK;
     }
+    // a story coming true is seen: for its first seconds the toy's landing spot is held in frame (the stall sits under the band)
+    if (this.arrT < 2.8 && !v.attract) { this.arrT += dt; top = Math.min(top, this.fitPx(this.arrX, Math.min(1.13, this.arrY), 0.03, this.tmpV2).y); }
     const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb + 6 - top));   // fb + 6: the same bottom edge vis1 keeps below
     // the finale frames the whole table twice: for the curtain call (every story back at once) and for the sign-off
     const fin = v.finale, finWide = !!fin && ((fin.phase === 'bow' && fin.t < 2.4) || fin.phase === 'out' || (fin.phase === 'run' && !fin.lit && fin.step >= fin.steps - 1));
@@ -558,7 +569,9 @@ export class TableView {
     }
     const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
     this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy)); else if (vis1 < 1e8) this.view.oy = vis1;   // never lose the flippers
-    this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
+    // under the band the title card sits over the right of the table area: the attract table moves left of it
+    const cxT = this.band && v.attract ? Math.max(f.ax + f.aw * 0.3, (f.aw - Math.min(560, f.aw * 0.52) - f.aw * 0.03) / 2) : f.ax + f.aw / 2;
+    this.cxS = this.viewSnap || !this.cxS ? cxT : this.cxS + (cxT - this.cxS) * (1 - Math.exp(-dt * 3.2)); this.view.ox = this.cxS - Z * (f.sx0 + f.sx1) / 2;
     // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     this.viewSnap = false;
@@ -576,7 +589,7 @@ export class TableView {
     const lvl = k < 0.01 ? '' : k.toFixed(2); if (lvl === this.lampLvl) return; this.lampLvl = lvl;
     room.classList.toggle('fin', !!lvl); room.style.setProperty('--lk', lvl || '0'); this.lampEl?.classList.toggle('blaze', k > 0.3); document.getElementById('onair')?.classList.toggle('blaze', k > 0.3);
   }
-  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0;
+  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0; private band = false; private cxS = 0;
   /** ids the player must be able to see while a cue is open: the called object and the armed temptations */
   private mustSee(v: ViewState): string[] { const out: string[] = []; if (v.cueId) out.push(v.cueId); for (const a of v.cue?.armed ?? []) if (a.id !== v.cueId && !out.includes(a.id)) out.push(a.id); return out; }
   /** table point of an object (target face pushed out along its normal by d, or a bumper's centre) */
@@ -684,32 +697,31 @@ export class TableView {
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
   /** the cast caption: a wrong sound came true and the cast plays along. Landscape: a lit plate in the backglass art, between
-   *  the sound cue and the script (covers no play). Portrait: across the top of the table under the backglass band; there it
-   *  fades back whenever a ball passes under it so it never hides play */
+   *  the sound cue and the script (covers no play). Portrait: over the backglass band under the cue (the script line's
+   *  place: the same words), so it never covers the table */
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
+  private castLine: HTMLElement | null = null;
   private placeCast(v: ViewState) {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
     const c = v.cast; const on = !!c && !v.attract && c.age < c.len;
+    // under the band the plate stands in for the script line: the line's own speaker and words are hidden, never peeking out round it
+    const lineEl = this.castLine ||= document.getElementById('line'); const hide = on && this.band; if (lineEl && lineEl.classList.contains('castover') !== hide) lineEl.classList.toggle('castover', hide);
     if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
     const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
     if (fresh) { this.castKey = key; (el.firstElementChild as HTMLElement).textContent = c!.who; (el.lastElementChild as HTMLElement).textContent = c!.text; el.className = 'show'; this.castOp = 1; }
-    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox; let under = false;
-    if (!portrait) {
-      // re-measured twice a second (the HUD moves only on resize and when the script block grows)
-      if (fresh || now - B.t > 500) {
-        B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
-        if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
-          B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); }
-        el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
-      }
-    } else {
-      const a = this.screenOf(-0.26, 0.98, 0), b = this.screenOf(0.3, 0.98, 0), mid = this.screenOf(0.018, 0.95, 0);
-      const w = Math.max(240, Math.min(b.x - a.x, innerWidth - 16)); const top = Math.max(this.fit.ay + 6, a.y - 20);
-      const left = Math.max(8, Math.min(innerWidth - w - 8, mid.x - w / 2));
-      el.style.width = w.toFixed(0) + 'px'; el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
-      const h = el.offsetHeight || 90;
-      for (const bl of v.balls) if (bl) { const p = this.screenOf(bl.x, bl.y, 0.0135); if (p.x > left - 12 && p.x < left + w + 12 && p.y > top - 12 && p.y < top + h + 12) under = true; }
+    // re-measured twice a second (the HUD moves only on resize and when the script block grows). Landscape: in the backglass
+    // art between the sound cue and the script. Portrait: over the backglass band under the cue, where the script line (the
+    // same words) sits: it never covers the table
+    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox;
+    if (fresh || now - B.t > 500) {
+      B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
+      if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
+        if (this.band) { B.w = b.width + 12; B.x = b.left - 6; B.y = Math.max(r.top + 4, Math.min(b.top + (b.height - h) / 2, r.bottom - h - 6)); }   // the band: over the script line it speaks for
+        else if (portrait) { B.w = r.width - 16; B.x = r.left + 8; B.y = Math.max(r.top + 4, Math.min(a.bottom + 4, r.bottom - h - 4)); }
+        else { B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); } }
+      el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
     }
+    const under = false;
     const fadeOut = Math.min(1, (c!.len - c!.age) / 0.4);
     const want = (under ? 0.3 : 1) * fadeOut; this.castOp += (want - this.castOp) * 0.25; el.style.opacity = this.castOp.toFixed(3);
   }
@@ -810,9 +822,14 @@ export class TableView {
     }
     this.prevFlash.clear(); for (const [id, f] of v.flash) this.prevFlash.set(id, f);
     // the called sound went out on the air: a big gold burst over the target and a kick
-    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.7) { const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.burst(p.x, p.y, 0xffffff, 0.12, 1, 0.06); this.shakeKick = Math.max(this.shakeKick, 0.45); this.hitFlash = 1;
+    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.3) {   // (a hit flashes 1 and fades 4/s: a slow 10 fps frame already shows 0.6)
+       const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.burst(p.x, p.y, 0xffffff, 0.12, 1, 0.06); this.shakeKick = Math.max(this.shakeKick, 0.45); this.hitFlash = 1;
       // a small camera punch toward the target that went out on the air (not while the ball is down at the flippers)
-      if (this.fit && !this.ballLow && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = 0.045; } } }
+      // (applyView drops or slides the punch when the flippers and balls would leave the frame)
+      if (this.fit && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = this.ballLow ? 0.04 : 0.075; }
+      // the set piece: a gold ring runs out over the playfield from the target and a wave of light chases through every insert
+      this.markT = 0; this.markX = p.x; this.markY = p.y; this.markCol.setRGB(1.6, 1.25, 0.55); } }
+    this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
     // inserts
@@ -820,6 +837,7 @@ export class TableView {
     this.insertKeys.forEach((k, i) => {
       let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
       if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.25 + 0.55 * Math.sin(now * 5 + Math.PI);
+      if (this.markT < 0.6) { const ic = this.insertXY(i), d = Math.hypot(ic[0] - this.markX, ic[1] - this.markY), r = this.markT * 1.7; lv += 2.4 * Math.exp(-(((d - r) / 0.075) ** 2)) * (1 - this.markT / 0.6); }
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
       const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
@@ -855,7 +873,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
+    this.attractNow = !!v.attract; this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;
@@ -986,12 +1004,14 @@ export class TableView {
       const s = b.size * (0.55 + 0.9 * Math.sqrt(u)); b.sp.scale.set(s, s, 1); b.sp.material.rotation = u * 0.6; b.sp.material.opacity = b.k * (1 - u) * (1 - u);
     }
   }
-  private toyWas = { cow: false, horse: false, truck: false }; private toyT = { cow: 9, horse: 9, truck: 9 };
+  private arrT = 9; private arrX = 0; private arrY = 0; private toyWas = { cow: false, horse: false, truck: false }; private toyT = { cow: 9, horse: 9, truck: 9 };
   /** toys arrive with a moment: dropped onto the glass-less playfield from above, a squash on landing, two clockwork hops,
    *  the key spinning hard as it unwinds; then they move like wind-up toys */
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && (!this.ballLow || this.finBow)) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; this.nudgeAmp = this.finBow ? 0.16 : 0.08; } }
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && (!this.ballLow || this.finBow)) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; this.nudgeAmp = this.finBow ? 0.16 : 0.11; }
+      // the story came true: the table flashes and a ring in the toy's colour runs out from where it landed (not on the title's parade)
+      if (!this.attractNow) { this.arrT = 0; this.arrX = s.x; this.arrY = s.y + 0.08; this.markT = 0; this.markX = s.x; this.markY = s.y; this.markCol.setHex(TOY_RING[name]).multiplyScalar(1.5); this.burst(s.x, s.y, 0xffffff, t.size * 1.3, 1, 0.05); this.hitFlash = Math.max(this.hitFlash, 0.85); } }
     if (s.on && !this.toyWas[name] && name === 'truck') this.alarm = 2.6;
     this.toyWas[name] = s.on; if (!s.on) return;
     const a0 = this.toyT[name], a = this.toyT[name] += dt;
@@ -1006,16 +1026,41 @@ export class TableView {
     const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
     const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
+    // each arrival has its own flourish once it lands: the cow bucks, the horse rears on its board, the truck pops a wheelie
+    // (a pitch about the hind feet or rear axle, so nothing sinks into the playfield)
+    if (a > 0.38 && a < 1.5) {
+      const b = (a - 0.38) / 1.12, B = t.body;
+      const th = mode === 'walk' ? Math.sin(b * Math.PI * 3) * 0.32 * (1 - b) : mode === 'rock' ? Math.sin(Math.min(1, b * 1.25) * Math.PI) * 0.6 : Math.sin(Math.min(1, b * 2) * Math.PI) * 0.2;
+      const px = mode === 'walk' ? (th > 0 ? -0.016 : 0.016) : mode === 'rock' ? -0.018 : -0.024, py = mode === 'walk' ? 0.006 : mode === 'rock' ? 0.013 : 0.0085;
+      const c = Math.cos(th), sn = Math.sin(th); if (mode === 'truck') B.rotation.z = 0; B.rotation.z += th; B.position.x += px - (px * c - py * sn); B.position.y += py - (px * sn + py * c);
+    } else if (t.body.position.x !== 0) { t.body.position.x = 0; if (mode === 'truck') t.body.rotation.z = 0; }
   }
 
+  /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
+  private markT = 9; private markCol = new THREE.Color(1.6, 1.25, 0.55); private attractNow = false; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
+  private insertXY(i: number): [number, number] {
+    if (!this.insC) { const h = this.haloPos0, n = h.length / 12; this.insC = new Float32Array(n * 2); for (let k = 0; k < n; k++) { let x = 0, z = 0; for (let q = 0; q < 4; q++) { x += h[k * 12 + q * 3]; z += h[k * 12 + q * 3 + 2]; } this.insC[k * 2] = x / 4; this.insC[k * 2 + 1] = -z / 4; } }
+    return [this.insC[i * 2], this.insC[i * 2 + 1]];
+  }
+  private placeMark(dt: number) {
+    if (!this.markRing) { this.markRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); this.markRing.rotation.x = -Math.PI / 2; this.markRing.renderOrder = 3; this.group.add(this.markRing); (this.markRing.material as THREE.MeshBasicMaterial).opacity = 0;
+      // clipped to the playfield: past the rails it would float over the room's floor
+      this.renderer.localClippingEnabled = true; (this.markRing.material as THREE.MeshBasicMaterial).clippingPlanes = this.markClip; return; }   // drawn once invisible: its shader is compiled before the first hit
+    if (this.markT >= 9) { this.markRing.visible = false; return; } this.markT += dt;
+    const R = this.markRing, t = this.markT, on = t < 0.55; R.visible = on; if (!on) { if (t > 0.7) this.markT = 9; return; }
+    const b = this.table.bounds; this.group.updateMatrixWorld();
+    [[1, 0, 0, -b.x0], [-1, 0, 0, b.x1], [0, 0, -1, -b.y0], [0, 0, 1, b.y1]].forEach(([x, y, z, c], i) => this.markClip[i].set(this.tmpV.set(x, y, z), c).applyMatrix4(this.group.matrixWorld));
+    const r = 0.03 + t * 1.25; R.scale.setScalar(r); R.position.copy(P(this.markX, this.markY, 0.012)); (R.material as THREE.MeshBasicMaterial).opacity = (1 - t / 0.55) ** 1.4; (R.material as THREE.MeshBasicMaterial).color.copy(this.markCol);
+  }
   /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
    *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
    *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
   private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
   private truckSpot(v: ViewState): ViewToy {
     const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
-    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
-    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
+    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x + 0.008; o.y = withHorse ? 0.808 : v.horse.y - 0.01; o.heading = withHorse ? -Math.PI / 2 : Math.PI - 0.5;   // three-quarter to the lens: grille, cab and ladder all read
+    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = (1 - leave) * (withHorse ? 1.05 : 1.3);   // the stall is roomy: 1.3x so it reads at the far end of the table
+    o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
     return o;
   }
   /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */

@@ -63,6 +63,19 @@ const seam = (rx: number, ry: number, mat: THREE.Material, x = 0, y = 0, t = 0.0
   g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(x, y, 0); return m; };
 const taper = (r0: number, r1: number, h: number, mat: THREE.Material, seg = 12) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat);
 const rivet = (mat: THREE.Material, x: number, y: number, z: number, r = 0.0011) => ball(r, mat, x, y, z, 6);
+/** a tapered tube swept along a curve in the xy plane (necks, tails, horns): radii run from the first point to the last,
+ *  the ends closed with domes, zs squashes it across (a horse's neck is flat) */
+function sweep(pts: [number, number][], radii: number[], mat: THREE.Material, zs = 1, radial = 10) {
+  const out: THREE.Mesh[] = []; const path = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  const T = 16, geo = new THREE.TubeGeometry(path, T, 1, radial, false), q = geo.attributes.position as THREE.BufferAttribute;
+  const rAt = (u: number) => { const f = u * (radii.length - 1), i = Math.min(radii.length - 2, Math.floor(f)), k = f - i; return radii[i] * (1 - k) + radii[i + 1] * k; };
+  for (let i = 0; i <= T; i++) { const u = i / T, c = path.getPointAt(u), r = rAt(u); for (let j = 0; j <= radial; j++) { const n = i * (radial + 1) + j; q.setXYZ(n, c.x + (q.getX(n) - c.x) * r, c.y + (q.getY(n) - c.y) * r, (q.getZ(n) - c.z) * r); } }
+  geo.computeVertexNormals(); out.push(new THREE.Mesh(geo, mat));
+  for (const u of [0, 1]) { const c = path.getPointAt(u); out.push(ball(rAt(u), mat, c.x, c.y, 0, radial)); }
+  for (const m of out) m.scale.z = zs; return out;
+}
+/** a turned (lathed) part from a profile of [radius, height] pairs, standing on y */
+const lathe = (prof: [number, number][], mat: THREE.Material, seg = 16) => new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), seg), mat);
 /** a pressed-tin wheel: tyre, rolled rim, hub cap; built along y (the caller turns it onto its axle) */
 function tinWheel(r: number, w: number, tyre: THREE.Material, rim: THREE.Material, hub: THREE.Material, white = false): THREE.Group {
   const g = new THREE.Group(); g.add(taper(r, r, w, tyre, 20));
@@ -77,11 +90,11 @@ export function makeCow(): Toy {
   body.add(ell(0.0262, 0.0128, 0.0132, m, 0, 0.031, 0));                                  // pressed-tin barrel
   body.add(seam(0.0262, 0.0128, keyMat, 0, 0.031));                                        // crimped seam over the spine
   body.add(ell(0.007, 0.0105, 0.0105, m, 0.022, 0.037, 0));                                // shoulders into the neck
-  const head = ell(0.0098, 0.0082, 0.0078, mh, 0.032, 0.043, 0); head.rotation.z = -0.25; body.add(head);
+  const head = ell(0.0108, 0.009, 0.0084, mh, 0.0325, 0.0435, 0); head.rotation.z = -0.25; body.add(head);
   body.add(ell(0.0058, 0.0055, 0.0072, pinkTin, 0.041, 0.0375, 0));                       // muzzle
   for (const sd of [-1, 1]) {
     body.add(ball(0.0012, darkTin, 0.0465, 0.038, sd * 0.003, 6));                         // nostrils
-    const horn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.007, 3, 8), creamTin); horn.position.set(0.029, 0.053, sd * 0.0075); horn.rotation.x = sd * 0.95; horn.rotation.z = 0.25; body.add(horn);
+    for (const m of sweep([[0, 0], [0.0045, 0.0015], [0.0065, 0.0055], [0.0055, 0.0085]], [0.0019, 0.0016, 0.0012, 0.0007], creamTin, 1, 8)) { m.scale.z = 1; const p = new THREE.Group(); p.position.set(0.029, 0.051, sd * 0.0062); p.rotation.y = -sd * 1.35; p.add(m); p.updateMatrix(); m.applyMatrix4(p.matrix); body.add(m); }   // horns that curve out and up
     const ear = ell(0.0032, 0.0016, 0.0062, mh, 0.027, 0.048, sd * 0.0115); ear.rotation.x = sd * 0.45; body.add(ear);
     body.add(ball(0.0026, creamTin, 0.0375, 0.0465, sd * 0.0058, 8)); body.add(ball(0.0015, darkTin, 0.0393, 0.0468, sd * 0.0067, 6));   // painted eyes
     for (const x of [-0.016, 0, 0.016]) body.add(rivet(keyMat, x, 0.031, sd * 0.0128));   // rivets on the flank seam line
@@ -90,11 +103,11 @@ export function makeCow(): Toy {
   for (const [x, z] of [[-0.008, 0.0025], [-0.008, -0.0025], [-0.002, 0.0025], [-0.002, -0.0025]]) { const tt = taper(0.0009, 0.0007, 0.003, pinkTin, 6); tt.position.set(x, 0.0145, z); body.add(tt); }
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.0098, 0.0016, 6, 20), redTin); collar.rotation.y = Math.PI / 2; collar.rotation.x = 0.0; collar.position.set(0.024, 0.038, 0); collar.rotation.z = 0.35; body.add(collar);
   const bell = taper(0.0022, 0.0042, 0.0068, keyMat, 14); bell.position.set(0.027, 0.025, 0); body.add(bell); body.add(ball(0.0014, darkTin, 0.027, 0.0212, 0, 6));
-  const tail = taper(0.0011, 0.0009, 0.02, darkTin, 6); tail.position.set(-0.029, 0.03, 0); tail.rotation.z = -0.35; body.add(tail);
+  body.add(...sweep([[-0.025, 0.038], [-0.0305, 0.034], [-0.0325, 0.027], [-0.0325, 0.022]], [0.0011, 0.001, 0.0009, 0.0009], darkTin, 1, 6));
   body.add(ell(0.0028, 0.0042, 0.0028, darkTin, -0.0325, 0.0195, 0));                     // tail tuft
   rigid(body);
   const legs: THREE.Object3D[] = [];
-  for (const [x, z] of [[0.016, 0.0075], [0.016, -0.0075], [-0.016, 0.0075], [-0.016, -0.0075]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.024, z); const lg = taper(0.0036, 0.0029, 0.018, m, 10); lg.position.y = -0.009; pivot.add(lg); const hf = taper(0.0031, 0.0035, 0.0042, darkTin, 10); hf.position.y = -0.0195; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
+  for (const [x, z] of [[0.016, 0.0075], [0.016, -0.0075], [-0.016, 0.0075], [-0.016, -0.0075]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.024, z); const lg = taper(0.0043, 0.0034, 0.018, m, 10); lg.position.y = -0.009; pivot.add(lg); const hf = taper(0.0037, 0.0042, 0.0042, darkTin, 10); hf.position.y = -0.0195; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.3); key.rotation.y = Math.PI / 2; key.position.set(-0.004, 0.033, 0.012); body.add(key);
   root.scale.setScalar(1.55);
   return { root, legs, key, body, size: 0.087 };
@@ -110,7 +123,7 @@ export function makeHorse(): Toy {
   for (const x of [-0.024, 0.024]) for (const z of [-0.0135, 0.0135]) { const w = tinWheel(0.0056, 0.0028, darkTin, keyMat, keyMat); w.rotation.x = Math.PI / 2; w.position.set(x, 0.0056, z); root.add(w); wheels.push(w); }
   body.add(ell(0.0225, 0.0098, 0.0088, m, 0, 0.038, 0));                                   // barrel, the blanket printed round its middle
   body.add(seam(0.0225, 0.0098, keyMat, 0, 0.038));
-  const neck = taper(0.0052, 0.0068, 0.026, horseBrown, 14); neck.position.set(0.021, 0.052, 0); neck.rotation.z = -0.6; body.add(neck);
+  body.add(...sweep([[0.011, 0.041], [0.018, 0.053], [0.025, 0.063], [0.03, 0.068]], [0.0082, 0.0066, 0.0054, 0.0048], horseBrown, 0.78, 12));   // an arched neck, flat across like a real one
   const head = ell(0.0118, 0.0058, 0.0052, mh, 0.034, 0.064, 0); head.rotation.z = -0.45; body.add(head);
   body.add(ball(0.0046, horseBrown, 0.0425, 0.0592, 0, 10));                                       // muzzle
   const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0007, 5, 16), keyMat); bridle.rotation.y = Math.PI / 2; bridle.rotation.x = -0.45; bridle.position.set(0.039, 0.0618, 0); body.add(bridle);
@@ -123,7 +136,7 @@ export function makeHorse(): Toy {
   const saddle = ell(0.0085, 0.0034, 0.0098, redTin, -0.002, 0.0475, 0); body.add(saddle);
   body.add(seam(0.0086, 0.0035, keyMat, -0.002, 0.0478, 0.0006));
   for (const sd of [-1, 1]) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.0022, 0.0006, 4, 10), keyMat); st.position.set(-0.002, 0.031, sd * 0.0098); body.add(st); }
-  const tail = taper(0.0018, 0.0026, 0.02, darkTin, 8); tail.position.set(-0.026, 0.035, 0); tail.rotation.z = 0.5; body.add(tail);
+  body.add(...sweep([[-0.021, 0.042], [-0.028, 0.042], [-0.033, 0.034], [-0.034, 0.022], [-0.031, 0.016]], [0.0017, 0.0024, 0.0031, 0.0033, 0.0022], darkTin, 0.7, 8));   // the tail: a pressed-tin plume, flaring and curling under
   rigid(body);
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0055], [0.016, -0.0055], [-0.016, 0.0055], [-0.016, -0.0055]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.032, z); const lg = taper(0.0027, 0.0021, 0.021, horseBrown, 10); lg.position.y = -0.0105; pivot.add(lg); const hf = taper(0.0022, 0.0027, 0.0034, darkTin, 10); hf.position.y = -0.0215; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
@@ -150,8 +163,8 @@ export function makeTruck(): Toy {
   for (const z of [-0.0075, 0.0075]) body.add(box(0.064, 0.0022, 0.0022, creamTin, -0.008, 0.0285, z, 0.0008));   // ladder rails
   for (let x = -0.036; x <= 0.02; x += 0.0065) body.add(box(0.0016, 0.0016, 0.015, creamTin, x, 0.0285, 0));
   const reel = taper(0.0055, 0.0055, 0.018, keyMat, 16); reel.rotation.x = Math.PI / 2; reel.position.set(-0.036, 0.0265, 0); body.add(reel);   // hose reel at the tail
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), keyMat); bell.position.set(0.03, 0.0425, 0); body.add(bell);
-  for (const sd of [-1, 1]) { const hl = ball(0.0034, chromeTin, 0.0515, 0.0275, sd * 0.0095, 12); body.add(hl); body.add(ball(0.0024, creamTin, 0.0545, 0.0275, sd * 0.0095, 8)); }
+  const bell = lathe([[0, 0.0068], [0.0013, 0.0066], [0.0017, 0.0057], [0.0024, 0.0038], [0.0037, 0.0012], [0.0046, 0.0002], [0.0042, 0]], keyMat, 18); bell.position.set(0.03, 0.0425, 0); body.add(bell);   // a turned brass bell on the cab roof
+  for (const sd of [-1, 1]) { const hl = lathe([[0.0008, -0.001], [0.0022, -0.0006], [0.0034, 0.0016], [0.0037, 0.0032], [0.0033, 0.0034]], chromeTin, 16); hl.rotation.z = -Math.PI / 2; hl.position.set(0.0505, 0.0275, sd * 0.0095); body.add(hl); const lens = ball(0.0031, creamTin, 0.0535, 0.0275, sd * 0.0095, 12); lens.scale.x = 0.35; body.add(lens); }   // turned chrome lamp shells, cream lenses
   for (const x of [-0.03, -0.012, 0.006]) for (const sd of [-1, 1]) body.add(rivet(keyMat, x, 0.0235, sd * 0.0131, 0.0009));
   rigid(body);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 10, 8), lampMat); lamp.position.set(0.027, 0.0445, 0.008); body.add(lamp);

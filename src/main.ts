@@ -45,10 +45,12 @@ const muteUI = { enabled: false } as any;
 function bgWidth() { return Math.round(Math.min(420, Math.max(250, innerWidth * 0.22))); }
 function resize() {
   // portrait (phones): the backglass is a band across the top and the table fills the rest
-  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, bw = portrait ? 0 : bgWidth(), bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : 0;
-  const de = document.documentElement; de.classList.toggle('portrait', portrait);
+  // landscape: the backglass is a lit band across the top, over the table (the story where the eyes are); ?strip keeps the old side strip
+  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, band = !portrait && h >= 560 && !q.has('strip'), bw = portrait || band ? 0 : bgWidth();
+  const bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : band ? Math.round(Math.min(300, Math.max(132, h * 0.205))) : 0;
+  const de = document.documentElement; de.classList.toggle('portrait', portrait); de.classList.toggle('band', band);
   de.style.setProperty('--bgw', (portrait ? w : bw) + 'px'); de.style.setProperty('--bgh', bh + 'px');
-  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : Math.min(h / 900, bw / 330)).toFixed(3));
+  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : band ? Math.min(bh / 158, w / 1300) : Math.min(h / 900, bw / 330)).toFixed(3));
   v.backglassW = bw; view?.resize(w, h, bw, bh);
 }
 
@@ -229,12 +231,15 @@ const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_
 const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
 // software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
 // software GL's resolution floor: about 640 drawn pixels across the table's canvas, never under 0.5 (the old 0.42 floor read as pixels)
-const softFloor = () => Math.max(0.5, Math.min(0.6, 640 / Math.max(1, innerWidth - 300)));
+// past it, only when every effect is already off and frames still take over 34 ms, the ladder steps under it (deep, at most 3 x 0.05):
+// 30 drawn frames a second beat sharper pixels (u5 judges: 20-24 fps at 1366x768 on software GL)
+let deep = 0;
+const softFloor = () => Math.max(0.5, Math.min(0.6, 640 / Math.max(1, innerWidth - 300))) - deep * 0.05;
 let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() + 0.06 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 // software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
-const prFloor = () => soft ? Math.max(softFloor(), Math.min(PR_MIN[tier], 0.75)) : PR_MIN[tier];
-let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0, halfTrial = 0, fullDraws = 0, halfDone = false;
+const prFloor = () => soft ? Math.max(softFloor(), Math.min(PR_MIN[tier], 0.75) - deep * 0.05) : PR_MIN[tier];
+let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0, halfTrial = 0, fullDraws = 0, halfDone = false, halfD0 = 0, halfT0 = 0;
 function adapt(dt: number) {
   if (noAdapt) return;
   if (adaptAfter > 0) { adaptAfter -= dt; return; }
@@ -243,16 +248,18 @@ function adapt(dt: number) {
   const avg = ftAcc / ftN; ftAcc = 0; ftN = 0;
   // half rate is a trial: kept only if it draws at least as many frames a second as full rate did (when the GL draw is
   // the smaller part of a frame, skipping it every other frame lowers the drawn rate)
-  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; if (1 / (2 * avg) < fullDraws * 0.97) { halfRate = false; view.setRenderEvery(1); } }
+  // (measured over the whole trial in frames actually drawn: when the page's compositing, not the GL draw, sets the pace, half rate only halves the drawn frames)
+  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; const got = (view.draws - halfD0) / Math.max(0.5, (performance.now() - halfT0) / 1000); if (got < fullDraws * 1.08) { halfRate = false; view.setRenderEvery(1); } }
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
     else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
     else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
-    else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2; } // only below 30 draws a second: halving never costs drawn frames
+    else if (soft && deep < 3 && avg > 0.034) { deep++; pr = prFloor(); view.setPixelRatio(pr); }
+    else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2.5; halfD0 = view.draws; halfT0 = performance.now(); } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
-  (window as any).__perf = { avg, pr, tier, half: halfRate };
+  (window as any).__perf = { avg, pr, tier, half: halfRate, deep };
 }
 
 // ---------------- loop ----------------
@@ -260,8 +267,8 @@ const titleEl = document.getElementById('title')!;
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
 /** banners never print over play: beside a side strip they sit in the strip, in the gap under the sound-cue card; with no strip
  *  (portrait) they become a plate over the apron while the apron is on screen, else they keep their slot at the bottom of the playfield */
-let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null; let castCap: HTMLElement | null = null;
-const BANNER_PROPS = ['left', 'right', 'top', 'bottom', 'width', 'height', 'min-height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom', 'z-index', 'padding'];
+let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null; let castCap: HTMLElement | null = null; let bandMarq: HTMLElement | null = null; let bgEl: HTMLElement | null = null;
+const BANNER_PROPS = ['left', 'right', 'top', 'bottom', 'width', 'height', 'min-height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom', 'z-index', 'padding', 'border-radius', 'border'];
 function placeBanner() {
   const el = bannerEl ||= document.getElementById('banner'); if (!el || !view) return;
   const shown = el.classList.contains('show'); const bw = v.backglassW;
@@ -276,17 +283,45 @@ function placeBanner() {
     if (cr && cr.height > 0 && cr.right > left && cr.left < left + w && cr.bottom > top - 4 && cr.top < top + fs * 2.6) top = cr.bottom + 8;
     key = 's' + [left, top, w].map(Math.round).join(',');
     sty = { ...plate, left: left + 'px', width: w + 'px', top: top + 'px', height: 'auto', minHeight: (fs * 2.4) + 'px', padding: '.25em .5em', fontSize: fs + 'px' };
+  } else if (shown && document.documentElement.classList.contains('band')) {
+    // top backglass: the banner lights up in the band's left panel, under the marquee (where the event text sits), so it is
+    // read in the same glance as the line; never over the call, the line or the cast's cover plate in the middle
+    const mq = (bandMarq ||= document.querySelector('#bg .marq') as HTMLElement | null)?.getBoundingClientRect(), bg = (bgEl ||= document.getElementById('bg'))?.getBoundingClientRect();
+    if (mq && bg && mq.width > 120) {
+      const cc = (castCap ||= document.getElementById('castcap')); const cr = cc && cc.classList.contains('show') ? cc.getBoundingClientRect() : null;
+      let left = mq.left + 6, w = mq.width - 12; if (cr && cr.height > 0 && cr.left < left + w) w = Math.max(120, cr.left - 8 - left);
+      const top = mq.bottom + 4, h = bg.bottom - 8 - top, n = (el.textContent || '').length + 1;
+      const fs = Math.max(12, Math.min(34, h * 0.4, w / (n * 0.62 + 0.8)));
+      key = 'b' + [left, top, w, h, n].map(Math.round).join(',');
+      sty = { ...plate, left: left + 'px', width: w + 'px', top: top + 'px', height: h + 'px', padding: '0 .4em', fontSize: fs + 'px', borderRadius: '6px', border: '2px solid #c9a24a' };
+    }
   } else if (shown) {
     const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
     const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
     if (top > innerHeight * 0.45 && h > 26) {
-      key = 'a' + [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',');
-      sty = { ...plate, left: tl.x + 'px', width: (br.x - tl.x) + 'px', top: top + 'px', height: h + 'px', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' };
+      // the font also fits the text to the plate's width (THE COW IS IN THE SHOW ran past a 390 px phone's apron)
+      const n = (el.textContent || '').length + 1, wd = br.x - tl.x;
+      key = 'a' + [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h), n].join(',');
+      sty = { ...plate, left: tl.x + 'px', width: wd + 'px', top: top + 'px', height: h + 'px', padding: '0 .4em', fontSize: Math.max(11, Math.min(32, h * 0.42, wd / (n * 0.74 + 0.8))) + 'px' };
     }
   }
   if (key === bannerOn) return; bannerOn = key; const s = el.style;
   for (const p of BANNER_PROPS) s.removeProperty(p);
   if (sty) Object.assign(s, sty);
+}
+/** round 10 on the top backglass: the skill-shot strength meter takes the idle call row while a ball waits in the plunger lane,
+ *  and a named combo (QUICK DRAW, BACK TO BACK, ...) lights over the status line under the listeners for its 2.5 s */
+let bSkill: HTMLElement | null = null; let bCombo: HTMLElement | null = null; let bSkillKey = '-'; let bComboKey = '-';
+function placeBandExtras() {
+  const band = document.documentElement.classList.contains('band'), b = v.board, cue = cueCard ||= document.getElementById('cue'); if (!cue) return;
+  if (!bSkill) { bSkill = document.createElement('div'); bSkill.id = 'bskill'; bSkill.setAttribute('aria-hidden', 'true'); bSkill.innerHTML = '<span class="l">SKILL<br>SHOT</span><span class="m"><u></u>' + ['A', 'I', 'R'].map(k => '<em data-k="' + k + '" style="left:' + (SKILL_BANDS[k][0] * 100).toFixed(1) + '%;width:' + ((SKILL_BANDS[k][1] - SKILL_BANDS[k][0]) * 100).toFixed(1) + '%">' + k + '</em>').join('') + '</span><span class="h">LET GO ON<br>THE GOLD LETTER</span>'; cue.appendChild(bSkill); }
+  const sk = band && b && b.skill && cue.classList.contains('idle') ? b.skill : null;
+  const key = sk ? sk.lane + (sk.held && sk.pull >= sk.bands[sk.lane][0] && sk.pull <= sk.bands[sk.lane][1] ? '+' : '') : '';
+  if (key !== bSkillKey) { bSkillKey = key; bSkill.classList.toggle('show', !!sk); bSkill.querySelectorAll('em').forEach(e => { const on = !!sk && (e as HTMLElement).dataset.k === sk.lane; e.classList.toggle('on', on); e.classList.toggle('in', on && key.endsWith('+')); }); }
+  if (sk) (bSkill.querySelector('u') as HTMLElement).style.transform = 'scaleX(' + (sk.held ? Math.max(0.02, sk.pull) : 0).toFixed(3) + ')';
+  if (!bCombo) { const sc = document.querySelector('#bg .score'); if (sc) { bCombo = document.createElement('div'); bCombo.id = 'bcombo'; bCombo.setAttribute('aria-hidden', 'true'); sc.appendChild(bCombo); } }
+  const c2 = band && b && b.combo2 ? b.combo2 : null, ck = c2 ? c2.name + c2.pts : '';
+  if (bCombo && ck !== bComboKey) { bComboKey = ck; bCombo.className = c2 ? 'show' : ''; if (c2) { bCombo.innerHTML = '<b></b> +' + c2.pts.toLocaleString('en-US'); (bCombo.firstChild as HTMLElement).textContent = c2.name; void bCombo.offsetWidth; bCombo.classList.add('pop'); } }
 }
 /** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
  *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
@@ -328,7 +363,7 @@ function frame(now: number) {
   // software GL: the attract table behind the title card draws every other frame (the card and its buttons stay at full rate)
   if (soft) view.setRenderEvery(halfRate || !titleEl.classList.contains('hidden') ? 2 : 1);
   view.render(v, paused ? 0 : dt);
-  placeBanner(); placeLaunch();
+  placeBanner(); placeLaunch(); placeBandExtras();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
   if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);

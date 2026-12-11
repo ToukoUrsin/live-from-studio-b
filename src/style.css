@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .line { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: calc(4px * var(--ts)) 2px; }
 .line .who { font-family: 'Limelight', serif; font-size: calc(19px * var(--ts)); color: var(--gold); letter-spacing: .1em; }
 .line .text { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: calc(23px * var(--ts)); line-height: 1.32; color: rgba(246,234,208,.42); }
-.line .text span { transition: color .12s; }
+.line .text span { transition: none; }   /* a colour transition repaints the script on every frame it runs */
 .line .text span.said { color: var(--cream); }
 .line.adlib .who { color: #ff9f7a; } .line.director .who { color: var(--teal); }
 .line:not(.on) .text { color: rgba(246,234,208,.7); }
@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat { display: flex; flex-wrap: wrap; gap: .35em .8em; font-size: calc(14px * var(--ts)); font-weight: 700; letter-spacing: .06em; color: #cdbd98; border-top: 1px solid rgba(226,189,107,.25); padding-top: calc(7px * var(--ts)); }
 .stat b { color: #fff; } .stat .mode { color: var(--gold); width: 100%; letter-spacing: .2em; }
 .stat .flag { color: #4c473c; border: 1px solid #3a372f; border-radius: 3px; padding: 0 .35em; } .stat .flag.on { color: #1a1206; background: #ffd45e; border-color: #ffd45e; }
-.stat .save { color: #9fe8b0; } .stat .tilt { color: #ff6b55; } .stat .plg { color: var(--teal); animation: cuepulse 1s infinite; will-change: opacity; display: inline-block; }
+.stat .mhint { color: var(--gold); white-space: nowrap; } .stat .save { color: #9fe8b0; } .stat .tilt { color: #ff6b55; } .stat .plg { color: var(--teal); animation: cuepulse 1s infinite; will-change: opacity; display: inline-block; }
 .keys { font-size: calc(12px * var(--ts)); color: #8b8270; line-height: 1.5; } .keys b { color: #cdbd98; }
 
 /* ---------- banner over the table ---------- */
@@ -121,19 +121,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- the backglass as a lit 1936 glass: deco frame, corner fans, light from behind ---------- */
 #bg { box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 80px rgba(255,180,90,.10), inset 8px 0 0 -4px rgba(226,189,107,.35), -14px 0 34px rgba(0,0,0,.6);
   background: #0a110f; }
-#bg::before { content: ''; position: absolute; inset: calc(5px * var(--ts)); border: 2px solid rgba(226,189,107,.8); border-radius: 6px; pointer-events: none;
-  box-shadow: inset 0 0 0 calc(4px * var(--ts)) rgba(6,8,7,.55), inset 0 0 0 calc(5px * var(--ts) + 1px) rgba(226,189,107,.4), 0 0 16px rgba(255,196,110,.22), inset 0 0 22px rgba(255,196,110,.16); }
-#bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(112deg, transparent 0 34%, rgba(255,250,235,.07) 40%, rgba(255,250,235,.025) 47%, transparent 53%, transparent 70%, rgba(255,250,235,.04) 74%, transparent 78%),
-    radial-gradient(circle at 0 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top left / 60px 60px no-repeat,
-    radial-gradient(circle at 100% 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top right / 60px 60px no-repeat,
-    radial-gradient(circle at 0 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom left / 60px 60px no-repeat,
-    radial-gradient(circle at 100% 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom right / 60px 60px no-repeat; }
 #bg > * { position: relative; z-index: 1; }
-/* the painted glass under the HUD, with the frame and its fans in front of it */
+/* the painted glass under the HUD, its frame, fans and sheen painted on it */
 #bg > #bgArt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
-#bg::before, #bg::after { z-index: 2; }
+/* the frame, the corner fans and the glass sheen are painted into #bgArt (paintGlassFrame): as ::before/::after over the
+   text, every karaoke word re-rastered them; as layers of their own they were two more full-height composites a frame */
 /* the head of the cabinet: a walnut stile with a chrome bead where it meets the glass; the glass is bevelled into it */
 html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; border-image: linear-gradient(90deg, #1c0f07 0%, #4f2f18 18%, #6a4122 34%, #3d2313 55%, #2a170b 70%, #6d6d70 74%, #f4f4f2 79%, #a8a8ac 84%, #3c3c40 90%, #121212 100%) 1;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), inset 6px 0 10px rgba(0,0,0,.55), inset 0 0 60px rgba(255,180,90,.12), -16px 0 36px rgba(0,0,0,.65); }
@@ -142,7 +134,8 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 .logo { text-shadow: 0 0 14px rgba(255,200,110,.65), 0 0 34px rgba(255,170,70,.35), 0 2px 0 #3a2a10; }
 .score .num { text-shadow: 0 0 18px rgba(255,200,120,.55), 0 0 42px rgba(255,170,80,.25); }
 .cue-prop { display: flex; align-items: center; gap: .22em; }
-#cueIcon { width: .95em; height: .95em; flex: none; filter: drop-shadow(0 0 6px rgba(255,200,110,.5)); }
+/* the glow is a box-shadow, not a filter: a filter on a canvas is a blur pass the compositor runs on every frame */
+#cueIcon { width: .95em; height: .95em; flex: none; border-radius: 50%; box-shadow: 0 0 6px 1px rgba(255,200,110,.45); }
 .cue.idle #cueIcon { display: none; }
 .cue.ok { border-color: #8ff0a8; background: linear-gradient(180deg, rgba(120,255,160,.2), rgba(0,0,0,.4)); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 34px rgba(120,255,160,.45); animation: cueok .5s cubic-bezier(.2,1.6,.4,1); }
 .cue.ok .cue-prop { color: #f2fff4; text-shadow: 0 0 22px rgba(140,255,170,.8); }
@@ -151,6 +144,7 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 @keyframes cueok { from { transform: scale(1.1); } }
 /* the table flashes on the hit frame of a good cue (gold) and when a wrong sound comes true (red) */
 #flashfx { position: fixed; left: 0; top: var(--bgh, 0px); right: var(--bgw); bottom: 0; pointer-events: none; opacity: 0; }
+#flashfx:not(.on) { display: none; }   /* no idle full-screen layer */
 #flashfx.on.good { background: radial-gradient(70% 60% at 50% 55%, rgba(255,220,130,0) 40%, rgba(255,210,110,.45)); animation: flashok .7s ease-out forwards; }
 #flashfx.on.chaos { background: radial-gradient(70% 60% at 50% 55%, rgba(255,90,50,0) 40%, rgba(255,80,40,.42)); animation: flashok .8s ease-out forwards; }
 @keyframes flashok { 0% { opacity: 1; } 100% { opacity: 0; } }
@@ -172,7 +166,6 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 .portrait .scene, .portrait .keys, .portrait .event { display: none; }
 .portrait .stat { grid-column: 1 / -1; grid-row: 4; font-size: calc(11px * var(--ts)); padding-top: 3px; gap: .2em .6em; } .portrait .stat .mode { width: auto; }
 .portrait #banner { right: 0; top: auto; bottom: 3%; font-size: 22px; }
-.portrait #bg::after { display: none; }
 
 /* per-frame changes live on their own compositor layers so they never repaint the backglass */
 #cueBar { will-change: transform; }
@@ -299,6 +292,9 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 #room .plamp.glass { background: radial-gradient(closest-side, rgba(255,226,170,.7), rgba(255,180,90,.28) 45%, rgba(255,150,70,0)); }
 #room.fin .plamp { opacity: calc(var(--lk, 0) * .95); }
 #room.full .plamp.glass { display: none; }
+/* drawn into the GL canvas, the studio leaves the DOM room only its ON AIR sign and the finale's lamps: with neither on
+   screen the room (a layer scaled with the play zoom, ~80 Mpx at 1080p) is not composited at all */
+#room.full:not(.fin):not(.lamp) { display: none; }
 #room .plamp.pool { background: radial-gradient(closest-side, rgba(255,200,130,.42), rgba(255,170,90,.16) 55%, rgba(255,150,70,0)); }
 #room.fin #studio { filter: brightness(calc(1 + var(--lk, 0) * .14)) saturate(calc(1 + var(--lk, 0) * .08)); }
 .onair.blaze { color: #fffaf0; background: radial-gradient(circle, #ff8a5c, #c41a0c); border-color: #ffd77a; box-shadow: 0 0 18px 4px rgba(255,90,50,.85), 0 0 50px 12px rgba(255,70,40,.4); text-shadow: 0 0 8px rgba(255,230,200,.9); }
@@ -343,7 +339,7 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 #castcap.show { display: block; animation: castin .5s cubic-bezier(.2,1.5,.4,1); }
 #castcap .who { font-family: 'Limelight', serif; color: var(--gold); letter-spacing: .14em; font-size: calc(17px * var(--ts)); text-shadow: 0 0 14px rgba(226,189,107,.5); }
 #castcap .said { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff3d6; font-size: calc(27px * var(--ts)); line-height: 1.18; margin-top: .12em; text-wrap: balance; text-shadow: 0 2px 0 rgba(0,0,0,.7), 0 0 18px rgba(255,200,120,.35); }
-.portrait #castcap .said { font-size: clamp(18px, 5.2vw, 26px); } .portrait #castcap .who { font-size: 13px; }
+.portrait #castcap { padding: 5px 10px 6px; background: radial-gradient(120% 140% at 50% 0%, #2a1b0a, #0e0904 70%); }   /* opaque: on the band it sits over the script text */ .portrait #castcap .said { font-size: clamp(15px, 4.4vw, 22px); line-height: 1.15; } .portrait #castcap .who { font-size: 12px; }
 @keyframes castin { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { #castcap.show { animation: none; } }
 
@@ -352,3 +348,81 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
   #tShowRow { flex-wrap: wrap; gap: 6px; }
   #tShowRow button { flex: 1 1 auto; white-space: nowrap; font-size: 14px; letter-spacing: .06em; padding: .5em .7em; min-height: 40px; }
 }
+
+/* ---------- landscape: the backglass is a lit band across the top, over the table (round 8 / u5) ----------
+   three columns over a painted wide glass (paintBackglass, wide branch): the show's marquee | the director's call and the
+   line on the air, big, on a dark script plate | the listeners meter and the status. Column widths match the painted plate. */
+html.band #bg { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: var(--bgh); border-left: 0; border-image: none; border-bottom: 3px solid var(--gold2);
+  display: grid; grid-template-columns: 24.5% 51% 24.5%; grid-template-rows: auto auto 1fr auto; column-gap: 0; row-gap: calc(4px * var(--ts));
+  padding: calc(12px * var(--ts)) calc(18px * var(--ts)) calc(11px * var(--ts)); box-shadow: 0 10px 28px rgba(0,0,0,.65); }
+html.band .marq { grid-column: 1; grid-row: 1; margin: 0; padding: 0 calc(8px * var(--ts)) calc(4px * var(--ts)); gap: calc(10px * var(--ts)); justify-content: flex-start; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid rgba(226,189,107,.35); }
+html.band .logo { font-size: calc(30px * var(--ts)); white-space: nowrap; }
+html.band .onair { font-size: calc(12px * var(--ts)); flex: none; }
+html.band #bg .scene { display: block; grid-column: 1; grid-row: 2; padding: 0 calc(8px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--ts)); line-height: 1.25; max-height: 1.3em; color: #d8c8a2; }
+html.band #bg .event { display: block; grid-column: 1; grid-row: 3 / 5; align-self: end; min-height: 0; border-top: 0; padding: 0 calc(8px * var(--ts)); }
+html.band .ev-t { font-size: max(15px, calc(18px * var(--ts))); } html.band .ev-s { font-size: max(14px, calc(14.5px * var(--ts))); line-height: 1.22; color: #e2d3ae; letter-spacing: .01em; }
+html.band .score { grid-column: 3; grid-row: 1 / 4; align-self: start; text-align: right; padding: 0 calc(8px * var(--ts)); }
+html.band .score .lbl { font-size: calc(12px * var(--ts)); letter-spacing: .3em; }
+html.band .score .num { font-size: calc(44px * var(--ts)); line-height: 1; }
+html.band .delta { font-size: calc(13px * var(--ts)); }
+html.band .stat { grid-column: 3; grid-row: 4; font-size: calc(12px * var(--ts)); gap: .2em .6em; padding: calc(4px * var(--ts)) calc(8px * var(--ts)) 0; justify-content: flex-end; }
+html.band .stat .mode { width: 100%; text-align: right; letter-spacing: .1em; }
+html.band #bg .keys { display: none; }
+/* the director's call: one row, SOUND CUE | icon + PROP + what to do | seconds, the clock as a line under it */
+html.band .cue { grid-column: 2; grid-row: 1; margin: 0 calc(14px * var(--ts)); padding: calc(3px * var(--ts)) calc(12px * var(--ts)) calc(5px * var(--ts)); border-width: 1px; border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: calc(12px * var(--ts)); }
+html.band .cue-h { display: contents; }
+html.band .cue-h > span:first-child { grid-column: 1; grid-row: 1; font-size: calc(11px * var(--ts)); letter-spacing: .25em; line-height: 1.15; width: 5.5em; white-space: normal; }
+html.band .cue-h #cueSecs { grid-column: 3; grid-row: 1; font-size: calc(18px * var(--ts)); }
+html.band .cue-prop { grid-column: 2; grid-row: 1; margin: 0; font-size: calc(30px * var(--ts)); white-space: nowrap; overflow: hidden; min-width: 0; }
+html.band #cueIcon { width: 1em; height: 1em; }
+html.band #cueSub { display: inline; font-family: 'Poiret One', sans-serif; font-weight: 700; font-size: .5em; letter-spacing: .12em; color: #f0d79a; margin-left: .5em; }
+html.band .cue.idle #cueSub, html.band .cue.idle .cue-prop { color: #6b6352; }
+html.band .cue-bar { grid-column: 1 / -1; grid-row: 2; height: calc(4px * var(--ts)); margin-top: calc(3px * var(--ts)); }
+html.band .cue-label, html.band .cue-hint { display: none; }
+/* the line on the air: who, then the sentence being spoken, word-lit, two lines at most */
+html.band .line { grid-column: 2; grid-row: 2 / 5; margin: 0 calc(14px * var(--ts)); padding: calc(4px * var(--ts)) calc(12px * var(--ts)) 0; justify-content: flex-start; min-height: 0; overflow: hidden; }
+html.band .hist, html.band .line .text .sent.prev { display: none; }
+html.band .line .who { font-size: calc(15px * var(--ts)); line-height: 1.2; }
+html.band .line .text { font-size: calc(25px * var(--ts)); line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.band #castcap { padding: calc(4px * var(--ts)) calc(12px * var(--ts)) calc(6px * var(--ts)); background: radial-gradient(120% 140% at 50% 0%, #2a1b0a, #0e0904 70%); border: 1px solid rgba(226,189,107,.6); border-radius: 6px; }
+html.band #castcap .who { font-size: calc(14px * var(--ts)); } html.band #castcap .said { font-size: calc(25px * var(--ts)); line-height: 1.18; }
+#cueSub { display: none; }
+html.band .ev-s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.band .marq { padding-left: calc(14px * var(--ts)); } html.band #bg .scene, html.band #bg .event { padding-left: calc(14px * var(--ts)); }
+html.band .score .num { font-size: calc(40px * var(--ts)); }
+html.band .stat { font-size: calc(11.5px * var(--ts)); row-gap: .1em; padding-right: calc(12px * var(--ts)); }
+html.band .stat .mode { letter-spacing: .08em; }
+/* on the title the band is the evening's marquee: tonight's show, big, on the script plate; the call and the meter wait for air */
+html.band #title { padding-top: var(--bgh); }
+html.band:has(#title:not(.hidden)) #bg .cue, html.band:has(#title:not(.hidden)) #bg .line, html.band:has(#title:not(.hidden)) #bg .event, html.band:has(#title:not(.hidden)) #bg .stat, html.band:has(#title:not(.hidden)) #bg .score { visibility: hidden; }
+html.band:has(#title:not(.hidden)) #bg .scene { grid-column: 2; grid-row: 1 / 5; align-self: center; justify-self: center; text-align: center; max-height: none; padding: 0 calc(40px * var(--ts)); font-family: 'Limelight', serif; font-weight: 400; font-size: calc(30px * var(--ts)); line-height: 1.2; color: var(--gold); text-shadow: 0 0 18px rgba(226,189,107,.45); letter-spacing: .04em; text-wrap: balance; white-space: normal; overflow: visible; }
+html.band .stat .flag:not(.on) { display: none; }   /* the band shows the stories on the air, not the empty slots */
+
+/* u5: the speaker and the line never give up height to the line before them (the label was drawn under the previous line's
+   text at sign-off): only the earlier line shrinks, clipped from its top */
+.line > .who, .line > .text { flex-shrink: 0; }
+.line > .hist { flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.line > .hist p { flex-shrink: 0; }
+html.band #line.castover > * { visibility: hidden; }
+/* the band's line panel is its own dark glass: play's soft backing for the strip line (over the sunset art) would only smudge it */
+html.band #line > .hist, html.band #line > .who, html.band #line > .text { background: none; box-shadow: none; }
+/* while a banner lights the band's left panel, the scene and event lines under its plate step aside (no letters peeking past it) */
+html.band:has(#banner.show) #bg .scene, html.band:has(#banner.show) #bg .event { visibility: hidden; }
+/* round 10 on the band: the skill-shot meter in the idle call row, the named combo over the status line */
+#bskill, #bcombo { display: none; }
+html.band .cue, html.band .score { position: relative; }
+html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: calc(14px * var(--ts)); position: absolute; inset: 0; z-index: 2; padding: 0 calc(12px * var(--ts)); border-radius: 6px;
+  background: linear-gradient(180deg, #24170b, #120b05); font-family: 'Courier Prime', monospace; font-weight: 700; color: #f1dcae; }
+#bskill .l { font-family: 'Limelight', serif; font-weight: 400; font-size: calc(14px * var(--ts)); line-height: 1.05; letter-spacing: .12em; color: #ffd45e; text-shadow: 0 0 10px rgba(255,190,80,.6); }
+#bskill .h { font-size: calc(11px * var(--ts)); line-height: 1.15; letter-spacing: .08em; text-align: right; }
+#bskill .m { position: relative; height: calc(26px * var(--ts)); background: rgba(255,255,255,.08); border-radius: 4px; }
+#bskill .m u { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, rgba(95,211,196,.7), rgba(255,212,94,.85)); transform-origin: 0 50%; transform: scaleX(0); border-radius: 4px; }
+#bskill .m em { position: absolute; top: -2px; bottom: -2px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(241,220,174,.28); border-radius: 4px; font-style: normal; font-family: 'Limelight', serif; font-size: calc(18px * var(--ts)); color: rgba(241,220,174,.4); }
+#bskill .m em.on { border-color: #ffd45e; color: #fff3d0; background: rgba(255,212,94,.22); box-shadow: 0 0 12px rgba(255,212,94,.7); text-shadow: 0 0 8px #ffb030; animation: cuepulse .7s infinite; }
+#bskill .m em.on.in { background: rgba(255,212,94,.65); color: #1a1006; text-shadow: none; }
+html.band #bcombo.show { display: block; position: absolute; right: calc(8px * var(--ts)); top: 100%; margin-top: calc(4px * var(--ts)); z-index: 3; white-space: nowrap; padding: .12em .55em .1em; border: 1px solid #ffd45e; border-radius: 5px;
+  background: rgba(16,10,5,.95); box-shadow: 0 0 16px rgba(255,190,80,.45); font-family: 'Courier Prime', monospace; font-weight: 700; font-size: calc(15px * var(--ts)); color: #ffe68a; }
+#bcombo b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .06em; color: #fff3d0; text-shadow: 0 0 10px rgba(255,190,80,.8); margin-right: .2em; }
+#bcombo.pop { animation: bpop .45s cubic-bezier(.2,1.6,.4,1); }
+@media (prefers-reduced-motion: reduce) { #bskill .m em.on, #bcombo.pop { animation: none; } }
