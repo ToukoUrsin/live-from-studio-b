@@ -969,7 +969,7 @@ export class TableView {
       g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
       // an amber pool on the playfield under the post so it reads as 'the drain is shut' from the play camera
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
-      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.006)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
+      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.012)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
     }
     const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
     const glow = g.userData.glow as THREE.Mesh; glow.visible = g.visible; (glow.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
@@ -1021,9 +1021,10 @@ export class TableView {
   /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */
   private spot: THREE.Mesh | null = null;
   private placeSpot(v: ViewState, now: number) {
-    const s = v.horse; if (!this.spot) { this.spot = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffc060, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 })); this.spot.rotation.x = -Math.PI / 2; this.spot.renderOrder = 3; this.spot.visible = false; this.group.add(this.spot); }
+    const s = v.horse; if (!this.spot) { this.spot = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ map: haloTexture(), color: new THREE.Color(1.9, 1.3, 0.62),   // over-unity warm: the stall is dark wood, a plain amber pool hardly reads
+       transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 })); this.spot.rotation.x = -Math.PI / 2; this.spot.renderOrder = 3; this.spot.visible = false; this.group.add(this.spot); }
     const on = s.on && !v.attract; this.spot.visible = on; if (!on) return;
-    const a = this.toyT.horse, pulse = a < 7 ? 0.5 + 0.5 * Math.sin(a * 5) : 0; this.spot.position.copy(P(s.x, s.y, 0.006)); // above the playfield by more than a 16-bit depth step at this distance
+    const a = this.toyT.horse, pulse = a < 7 ? 0.5 + 0.5 * Math.sin(a * 5) : 0; this.spot.position.copy(P(s.x, s.y, 0.012)); // above the playfield by more than a 16-bit depth step at this distance
     (this.spot.material as THREE.MeshBasicMaterial).opacity = Math.min(1, a * 2) * (0.55 + 0.45 * pulse * (REDUCED.matches ? 0 : 1));
   }
   /** the tin motor car parked in the horse's stall: when HOOVES comes true it spins and shrinks away while the horse drops in */
