@@ -10,7 +10,7 @@ export interface StudioCam { toCam(x: number, y: number, z: number): [number, nu
 const FLOOR = -0.86, WX = 0.98, BACK = -2.4, CEIL = 2.4, NEAR = 0.06;
 type V3 = [number, number, number];
 
-export interface StudioLayout { onAir: { x: number; y: number; s: number } | null }
+export interface StudioLayout { onAir: { x: number; y: number; s: number } | null; lamps: { x: number; y: number; r: number; sy: number; kind: string }[] }
 
 export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H: number, dpr: number, tableCenter: [number, number]): StudioLayout {
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -61,12 +61,22 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
     linePts([x, CEIL - 0.05, BACK], [x, CEIL - 0.05, 1.6], 'rgba(226,189,107,0.5)', 2);
   }
   // ---------- floor: waxed walnut boards running toward the player (they converge, so the floor reads as a plane) ----------
+  const lamps: StudioLayout['lamps'] = [];   // where the practical lamps sit on screen (the view lights them for the finale)
   const ZF = 3.2; let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const BW = 0.11; const tones = ['#2b170c', '#321b0e', '#27140a', '#2e190d', '#241209'];
   for (let x = -WX; x < WX - 1e-6; x += BW) {
     let z = BACK - rnd() * 1.2; const x1 = Math.min(WX, x + BW);
     while (z < ZF) { const L = 0.9 + rnd() * 0.9; const z1 = Math.min(ZF, z + L); fillPoly([[x, FLOOR, Math.max(BACK, z)], [x1, FLOOR, Math.max(BACK, z)], [x1, FLOOR, z1], [x, FLOOR, z1]], tones[Math.floor(rnd() * tones.length)]); if (z > BACK) linePts([x, FLOOR, z], [x1, FLOOR, z], 'rgba(0,0,0,0.55)', 1.2); z = z1; }
+    // grain: a few long streaks per board, lighter and darker, and a waxed bevel catching the light on the board's edge
+    for (let k = 0; k < 3; k++) { const gx = x + BW * (0.18 + 0.3 * k + rnd() * 0.12); linePts([gx, FLOOR, BACK], [gx + (rnd() - 0.5) * 0.02, FLOOR, ZF], rnd() < 0.5 ? 'rgba(120,70,35,0.16)' : 'rgba(0,0,0,0.16)', 1); }
+    linePts([x + 0.004, FLOOR, BACK], [x + 0.004, FLOOR, ZF], 'rgba(255,200,140,0.07)', 1);
     linePts([x, FLOOR, BACK], [x, FLOOR, ZF], 'rgba(0,0,0,0.6)', 1.3);
+  }
+  // the wax: each sconce's light lies on the boards as a long soft streak toward the player
+  for (const sd of [-1, 1]) for (const sz of [-1.6, -0.2, 1.0]) {
+    const c = P(sd * (WX - 0.22), FLOOR, sz + 0.25), e = P(sd * (WX - 0.08), FLOOR, sz + 0.25), f = P(sd * (WX - 0.22), FLOOR, sz + 1.1); if (!c || !e || !f) continue;
+    const rx = Math.max(4, Math.abs(e.x - c.x)), ry = Math.max(6, Math.hypot(f.x - c.x, f.y - c.y)); lamps.push({ x: c.x, y: c.y + ry * 0.35, r: rx * 2.2, sy: Math.min(2.5, ry / rx * 0.6), kind: 'pool' }); g.save(); g.globalCompositeOperation = 'lighter'; g.translate(c.x, c.y); g.rotate(Math.atan2(f.y - c.y, f.x - c.x) - Math.PI / 2); g.scale(1, ry / rx);
+    const sg = g.createRadialGradient(0, 0, 0, 0, 0, rx); sg.addColorStop(0, 'rgba(255,190,120,0.16)'); sg.addColorStop(0.5, 'rgba(255,160,90,0.05)'); sg.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = sg; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore();
   }
   // the rug under the cabinet: a jade field, an oxblood band with a gold step pattern, gold rules, fringed ends
   const RX0 = -0.6, RX1 = 0.66, RZ0 = -1.5, RZ1 = 0.66, RB = 0.085;
@@ -102,7 +112,7 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   fillPoly([[hx0, hy0, hz0], [hx1, hy0, hz0], [hx1, hy1, hz0], [hx0, hy1, hz0]], '#3a2112');
   {
     const a = P(hx0 + 0.04, hy1 - 0.04, hz0 + 0.001), b = P(hx1 - 0.04, hy0 + 0.1, hz0 + 0.001);
-    if (a && b) { const art = paintBackboxArt(Math.max(64, Math.round((b.x - a.x) * dpr)), Math.max(48, Math.round((b.y - a.y) * dpr))); g.save(); g.shadowColor = 'rgba(255,190,100,0.55)'; g.shadowBlur = 30; g.drawImage(art, a.x, a.y, b.x - a.x, b.y - a.y); g.restore(); }
+    if (a && b) { const art = paintBackboxArt(Math.max(64, Math.round((b.x - a.x) * dpr)), Math.max(48, Math.round((b.y - a.y) * dpr))); g.save(); g.shadowColor = 'rgba(255,190,100,0.55)'; g.shadowBlur = 30; g.drawImage(art, a.x, a.y, b.x - a.x, b.y - a.y); g.restore(); lamps.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: (b.x - a.x) * 0.75, sy: Math.max(0.4, (b.y - a.y) / (b.x - a.x)), kind: 'glass' }); }
   }
 
   // ---------- props in the room ----------
@@ -110,7 +120,7 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   effectsDoor(g, P, -0.66, -0.75);
   // sconces: deco fans with warm pools of light
   const sconces: V3[] = [[-WX + 0.01, FLOOR + 1.75, -1.6], [-WX + 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, -1.6], [WX - 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, 1.0], [-WX + 0.01, FLOOR + 1.75, 1.0]];
-  for (const s of sconces) sconce(g, P, s);
+  for (const s of sconces) { sconce(g, P, s); const c = P(s[0], s[1], s[2]), u = P(s[0], s[1] + 0.1, s[2]); if (c && u) lamps.push({ x: c.x, y: c.y, r: Math.hypot(u.x - c.x, u.y - c.y) * 10 * 0.75, sy: 1, kind: 'sconce' }); }
   // ON AIR lamp on its bracket (left wall, high): the DOM lamp sits on this spot and lights up on the air
   const oa = P(-WX + 0.16, FLOOR + 2.05, -1.05); const oaS = oa ? pxPerM(-WX + 0.16, FLOOR + 2.05, -1.05) : 0;
   if (oa) { const b = P(-WX + 0.01, FLOOR + 2.05, -1.05); if (b) linePts([-WX + 0.01, FLOOR + 2.05, -1.05], [-WX + 0.1, FLOOR + 2.05, -1.05], '#6b5a3a', Math.max(2, oaS * 0.02)); }
@@ -127,7 +137,7 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   rg = g.createRadialGradient(tcx, tcy, R * 0.3, tcx, tcy, R * 0.95); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,0.6)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
   // film grain so the gradients never band
   grain(g, W, H);
-  return { onAir: oa ? { x: oa.x, y: oa.y, s: oaS } : null };
+  return { onAir: oa ? { x: oa.x, y: oa.y, s: oaS } : null, lamps };
 }
 
 function curtain(g: CanvasRenderingContext2D, fillPoly: (p: V3[], s: string | CanvasGradient) => void, P: (x: number, y: number, z: number) => { x: number; y: number; d: number } | null, span: [number, number][], fold: number, base: string, y0 = FLOOR) {

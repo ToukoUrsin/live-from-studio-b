@@ -281,3 +281,18 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 .howmade { text-align: left; font-size: .78em; line-height: 1.35; border-top: 1px solid rgba(217,178,90,.4); margin-top: .6em; padding-top: .3em; }
 .howmade h3 { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .08em; margin: .2em 0 .3em; text-align: center; }
 .howmade p { margin: .25em 0; }
+
+/* the finale: the studio's practical lamps come up and the ON AIR sign blazes (opacity-only flicker) */
+#room .plamp { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255,236,190,.95), rgba(255,190,110,.5) 30%, rgba(255,150,70,.14) 62%, rgba(255,140,60,0)); }
+#room .plamp.glass { background: radial-gradient(closest-side, rgba(255,226,170,.7), rgba(255,180,90,.28) 45%, rgba(255,150,70,0)); }
+#room.fin .plamp { opacity: calc(var(--lk, 0) * .95); }
+#room.full .plamp.glass { display: none; }
+#room .plamp.pool { background: radial-gradient(closest-side, rgba(255,200,130,.42), rgba(255,170,90,.16) 55%, rgba(255,150,70,0)); }
+#room.fin #studio { filter: brightness(calc(1 + var(--lk, 0) * .14)) saturate(calc(1 + var(--lk, 0) * .08)); }
+.onair.blaze { color: #fffaf0; background: radial-gradient(circle, #ff8a5c, #c41a0c); border-color: #ffd77a; box-shadow: 0 0 18px 4px rgba(255,90,50,.85), 0 0 50px 12px rgba(255,70,40,.4); text-shadow: 0 0 8px rgba(255,230,200,.9); }
+#lamp::after { content: ''; position: absolute; inset: -60%; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgba(255,110,70,.55), rgba(255,70,40,.18) 55%, rgba(255,60,30,0)); transition: opacity .4s; }
+#lamp.blaze::after { opacity: 1; animation: blazefl 1.9s steps(1) infinite; }
+#lamp.blaze { background: radial-gradient(120% 140% at 50% 50%, #ff8a60, #c8200f 70%); border-color: #ffd77a; box-shadow: 0 0 50px 14px rgba(255,80,40,.7), 0 0 160px 50px rgba(255,60,30,.35), inset 0 0 0 3px #7a1208; }
+#lamp.blaze span { color: #fffaf0; text-shadow: 0 0 10px #fff, 0 0 26px rgba(255,200,150,.95), 0 0 60px rgba(255,80,40,.9); }
+@keyframes blazefl { 0% { opacity: 1 } 7% { opacity: .78 } 9% { opacity: 1 } 52% { opacity: .9 } 54% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { #lamp.blaze::after { animation: none; } }
