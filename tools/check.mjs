@@ -25,7 +25,10 @@ try {
   if (mode === 'quick') {
     const { page, loadMs } = await open(1280, 720, QS); rep.loadMs = loadMs;
     rep.boot = await page.evaluate(() => ({ ...window.__boot, scene: window.__sceneT })); rep.nav = await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return { domContentLoaded: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) }; });
-    await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01-title.png' }); rep.title = await G(page);
+    await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01-title.png' });
+    // the show select rebuilds the table on a fresh canvas: switch away and back, and check it still draws
+    rep.swap = [await page.evaluate(() => { window.__b36.switchShow(1); return window.__b36.show; })]; await sleep(1500); await page.screenshot({ path: OUT + '/' + TAG + '01b-title-other.png' });
+    rep.swap.push(await page.evaluate(() => { window.__b36.switchShow(1); return window.__b36.show; })); await sleep(800); rep.title = await G(page);
     rep.titleFps = await frameStats(page, 4);
     await page.keyboard.press('Space'); const tStart = Date.now();
     await page.waitForFunction(() => window.__b36.game.sim.ballOnPlunger(), null, { timeout: 5000 }).catch(() => {}); rep.plungerMs = Date.now() - tStart;

@@ -122,7 +122,7 @@ export class UI implements UIHooks {
     const card = $('#paperCard');
     card.innerHTML = `
 <div class="mast">THE MORNING RADIO HERALD</div>
-<div class="dateline"><span>SATURDAY, JUNE 6, 1936</span><span>RADIO EDITION</span><span>TWO CENTS</span></div>
+<div class="dateline"><span>${r.date || 'SATURDAY, JUNE 6, 1936'}</span><span>RADIO EDITION</span><span>TWO CENTS</span></div>
 <h2 class="head">${esc(r.head || e.head)}</h2>
 <div class="sub">${esc(r.sub || e.sub)}${r.endedEarly ? ' Station cut to the closing early.' : ''}</div>
 <div class="cols">

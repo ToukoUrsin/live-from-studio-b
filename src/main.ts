@@ -3,16 +3,17 @@ import './style.css';
 import { loadFonts } from './render/fonts.ts';
 import { buildTable } from './sim/table.ts';
 import { TableView, type Tier, type ViewState } from './render/scene.ts';
-import { Game, showAssets, type Episode, type Result } from './game/game.ts';
+import { Game, showAssets, selectShow, loadEndings, type Episode, type Result } from './game/game.ts';
 import { AudioEngine } from './game/audio.ts';
-import { EP2_PROPS } from './game/props.ts';
+import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
+import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
 import { UI, buildDom, showGallery } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
 const root = document.getElementById('root')!;
 buildDom(root);
-const canvas = document.getElementById('table') as HTMLCanvasElement;
+let canvas = document.getElementById('table') as HTMLCanvasElement;
 const q = new URLSearchParams(location.search);
 
 function pickTier(): Tier {
@@ -30,7 +31,11 @@ function pickTier(): Tier {
 
 const audio = new AudioEngine();
 const ui = new UI();
-const ep = EP2 as unknown as Episode;
+// two shows on one table: Episode 201 (May 29, 1936) and Episode 202 (June 5, 1936); the title screen picks, the choice is remembered
+const SHOWS: Record<string, { ep: Episode; props: PropInfo[]; no: number }> = { ep1: { ep: EP1 as unknown as Episode, props: EP1_PROPS, no: 201 }, ep2: { ep: EP2 as unknown as Episode, props: EP2_PROPS, no: 202 } };
+const SHOW_ORDER = ['ep1', 'ep2'];
+let showId = (() => { const s = q.get('show') || (() => { try { return localStorage.getItem('bumper36.show'); } catch { return null; } })(); return s && SHOWS[s] ? s : 'ep2'; })();
+let ep = SHOWS[showId].ep; let props = SHOWS[showId].props; selectShow(ep.id);
 let tier = pickTier();
 let view: TableView; let game: Game; let state: 'title' | 'play' | 'paper' = 'title'; let paused = false;
 const v = { balls: [], flip: [0, 0], plunger: 0, lamps: new Map(), flash: new Map(), cueId: null, cuePulse: 0, cow: null, horse: null, truck: null, gateOpen: 0, storm: 0, lightning: 0, lightsOut: 0, shake: 0, attract: true, t: 0, backglassW: 0 } as unknown as ViewState;
@@ -46,7 +51,7 @@ function resize() {
 
 function attract() {
   ui.enabled = false; audio.tableOn(false);
-  game = new Game(audio, ui, ep, EP2_PROPS, 7); game.startAttract();
+  game = new Game(audio, ui, ep, props, 7); game.startAttract();
   void muteUI;
 }
 function startShow() {
@@ -55,18 +60,18 @@ function startShow() {
   game?.dispose();
   document.getElementById('title')!.classList.add('hidden'); document.getElementById('paper')!.classList.add('hidden');
   closeOverlays();
-  ui.enabled = true; ui.reset();
-  game = new Game(audio, ui, ep, EP2_PROPS, (Math.random() * 1e9) | 0);
+  ui.enabled = true; ui.reset(); document.getElementById('scene')!.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + ep.title;
+  game = new Game(audio, ui, ep, props, (Math.random() * 1e9) | 0);
   if (q.has('bot')) game.bot = true;
   game.start(); state = 'play'; setPaused(false);
-  platform.track('show_start', { tier });
+  platform.track('show_start', { tier, show: showId });
 }
 ui.endedCb = (r: Result) => {
   state = 'paper';
-  const board = platform.submitListeners(r.listeners, { ending: r.ending, clean: r.clean });
+  const board = platform.submitListeners(r.listeners, { ending: r.ending, clean: r.clean, level: showId });
   ui.paper(r, board);
   document.getElementById('paper')!.classList.remove('hidden');
-  platform.track('show_end', { listeners: r.listeners, ending: r.ending || 'clean' });
+  platform.track('show_end', { listeners: r.listeners, ending: r.ending || 'clean', show: showId });
   document.getElementById('again')!.onclick = () => startShow();
   document.getElementById('pCred')!.onclick = () => openOverlay('credits');
 };
@@ -88,7 +93,7 @@ addEventListener('keydown', e => {
   if (LEFT.has(c) || RIGHT.has(c) || c === 'Space' || c === 'ArrowUp' || c === 'ArrowDown') e.preventDefault();
   if (e.repeat) return;
   if (c === 'Escape' && closeOverlays()) return;
-  if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } return; }
+  if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'ArrowLeft' || c === 'ArrowRight') switchShow(c === 'ArrowLeft' ? -1 : 1); return; }
   if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } return; }
   if (c === 'KeyP' || c === 'Escape') { setPaused(!paused); return; }
   if (c === 'KeyS' && game.skipRehearsal()) { ui.banner('STRAIGHT TO AIR', 'info'); return; }
@@ -109,7 +114,6 @@ addEventListener('keyup', e => {
 });
 addEventListener('blur', () => { if (state === 'play' && !paused) setPaused(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !paused) setPaused(true); });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.getElementById('bg')!.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousedown', e => {
   if (state !== 'play' || paused) return;
@@ -119,14 +123,41 @@ addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (state !== 'play') return; if (e.button === 0) game.flipper(0, false); else if (e.button === 2) game.flipper(1, false); });
 // touch: left half / right half of the table flip, bottom right corner is the plunger
 const touches = new Map<number, number>();
-canvas.addEventListener('touchstart', e => {
+const touchStart = (e: TouchEvent) => {
   e.preventDefault(); if (state === 'title') { startShow(); return; } if (state !== 'play' || paused) return;
   const tw = innerWidth - v.backglassW;
   for (const t of Array.from(e.changedTouches)) { const k = t.clientX > tw * 0.82 && t.clientY > innerHeight * 0.7 ? 2 : t.clientX < tw / 2 ? 0 : 1; touches.set(t.identifier, k); if (k === 2) game.plunger(true); else game.flipper(k, true); }
-}, { passive: false });
+};
 const tend = (e: TouchEvent) => { for (const t of Array.from(e.changedTouches)) { const k = touches.get(t.identifier); touches.delete(t.identifier); if (k === 2) game?.plunger(false); else if (k != null) game?.flipper(k, false); } };
-canvas.addEventListener('touchend', tend); canvas.addEventListener('touchcancel', tend);
-document.getElementById('title')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#tEnd, #tCred')) return; startShow(); });
+function bindCanvas(c: HTMLCanvasElement) {
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('touchstart', touchStart, { passive: false }); c.addEventListener('touchend', tend); c.addEventListener('touchcancel', tend);
+}
+bindCanvas(canvas);
+document.getElementById('title')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#tEnd, #tCred, #tSwap')) return; startShow(); });
+
+// ---------------- show select (title screen) ----------------
+function showTitle() {
+  const s = SHOWS[showId]; const el = document.querySelector('#title .t-ep');
+  if (el) el.innerHTML = 'Tonight: <b>Uncle Sam\u2019s Forest Rangers &mdash; ' + s.ep.title + '</b><br><span style="font-weight:400;opacity:.8">Episode ' + s.no + ', first aired ' + s.ep.aired + '</span>';
+  let row = document.getElementById('tShowRow');
+  if (!row && el) { row = document.createElement('div'); row.id = 'tShowRow'; row.className = 't-links'; row.style.marginTop = '8px'; row.innerHTML = '<button id="tSwap">\u25c0 OTHER EPISODE \u25b6</button>'; el.after(row); row.querySelector('button')!.addEventListener('click', () => switchShow(1)); }
+  const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().length + '/8';
+  const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
+}
+function switchShow(d: number) {
+  if (state !== 'title') return;
+  showId = SHOW_ORDER[(SHOW_ORDER.indexOf(showId) + d + SHOW_ORDER.length) % SHOW_ORDER.length];
+  ep = SHOWS[showId].ep; props = SHOWS[showId].props; selectShow(ep.id);
+  try { localStorage.setItem('bumper36.show', showId); } catch { /* private mode */ }
+  // the labels are painted into the table, so the table is rebuilt on a fresh canvas
+  const nc = canvas.cloneNode(false) as HTMLCanvasElement; canvas.replaceWith(nc);
+  try { const r = (view as any).renderer; r?.dispose(); r?.forceContextLoss(); } catch { /* old context already gone */ }
+  canvas = nc; bindCanvas(nc);
+  view = new TableView(canvas, buildTable(), props, tier); view.setPixelRatio(pr); resize();
+  game?.dispose(); attract(); showTitle();
+  audio.prefetch(showAssets(ep, props), true);
+}
 document.getElementById('tEnd')!.onclick = () => openOverlay('gallery');
 document.getElementById('tCred')!.onclick = () => openOverlay('credits');
 document.getElementById('pQuit')!.onclick = () => { setPaused(false); game.signOffEarly(); };
@@ -173,14 +204,14 @@ const bootT: Record<string, number> = {};
 async function boot() {
   bootT.start = performance.now();
   await loadFonts(); bootT.fonts = performance.now();
-  view = new TableView(canvas, buildTable(), EP2_PROPS, tier); bootT.view = performance.now();
+  view = new TableView(canvas, buildTable(), props, tier); bootT.view = performance.now();
   view.setPixelRatio(pr);
   resize(); addEventListener('resize', resize);
-  attract();
+  attract(); showTitle();
   requestAnimationFrame(t => { last = t; frame(t); });
   // audio streams in the background in show order once the table is drawn; nothing on the page waits for it
-  requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, EP2_PROPS)), 50));
+  requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, props)), 50));
 }
 // test hooks (headless checks drive the real game through these)
-(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, start: startShow, setPaused, get tier() { return tier; } };
+(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, switchShow, start: startShow, setPaused, get tier() { return tier; } };
 void boot();
