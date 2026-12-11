@@ -88,6 +88,9 @@ export class TableView {
     this.alphaCtx = tier === 'high';
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', alpha: this.alphaCtx, powerPreference: 'high-performance', stencil: false });
     this.renderer.setClearColor(0x000000, 0);
+    // a lost context that the browser does not hand back within a second is a broken view (main builds a fresh one)
+    canvas.addEventListener('webglcontextlost', () => { this.health.lost++; setTimeout(() => { if (!this.dead && this.renderer.getContext().isContextLost()) this.broken('lost'); }, 1000); });
+    canvas.addEventListener('webglcontextrestored', () => { this.probeSoon = 3; });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = tier === 'high'; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -112,7 +115,7 @@ export class TableView {
     const bt = new THREE.CanvasTexture(burstCanvas());
     for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 8; this.group.add(sp); this.bursts.push({ sp, age: 9, dur: 0.4, size: 0.05, k: 1 }); }
     this.setTier(tier); marks.tier = performance.now() - T0;
-    marks.compile = performance.now() - T0;
+    marks.compile = performance.now() - T0; this.ready = true;
     this.studioEl = document.getElementById('studio') as HTMLCanvasElement | null; this.lampEl = document.getElementById('lamp'); this.roomFx = document.getElementById('roomfx');
   }
 
@@ -136,7 +139,7 @@ export class TableView {
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
     // ---------- playfield ----------
-    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-' }));
+    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-', w: 0.6 * p.label.length }));
     const pft = this.pfTex = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
       : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
@@ -440,6 +443,8 @@ export class TableView {
     if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(cw, ch); }
     if (this.bloom) this.bloom.resolution.set(cw * this.pr / 2, ch * this.pr / 2);
     this.viewSnap = true; this.applyView(0, 0);
+    // setSize cleared the canvas: draw it again now, or this frame (and a skipped half-rate one) goes out blank
+    if (this.ready && !this.dead) { this.draw(); this.probeSoon = 2; }
     // paint the studio in this camera's perspective (at the play zoom's resolution: the room layer is scaled with the view)
     // the studio depends on the layout, not on the canvas's pixel ratio: a quality step (setPixelRatio) must not repaint it
     // (a repaint at play zoom is a long frame on software GL, which made the ladder itself look slow)
@@ -539,25 +544,34 @@ export class TableView {
   /** plaque names in screen space at device resolution, so they stay crisp whatever pixel ratio the 3D view runs at
    *  (the playfield texture keeps the plates and icons). The called one turns gold, armed ones red; a pulsing ring sits
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
-  private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string })[] = []; private plqBox: HTMLElement | null = null;
+  private plq: (PlaqueLabel & { el: HTMLElement; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   private placePlaques(v: ViewState) {
     const f = this.fit; if (!f || !this.plq.length) return;
     if (!this.plqBox) {
       const box = this.plqBox = document.createElement('div'); box.id = 'plq'; box.setAttribute('aria-hidden', 'true');
-      for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); }
+      // widths from the font's own metrics (per em), so the ball test never reads layout
+      const mg = document.createElement('canvas').getContext('2d')!; mg.font = '100px Limelight';
+      for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); L.w = mg.measureText(L.label).width / 100 + 0.01 * L.label.length; }
       const r = document.createElement('div'); r.id = 'cring'; r.innerHTML = '<i></i><i></i>'; box.append(r); this.ring = { el: r, key: '', on: false };
       document.body.append(box);
     }
     this.plqBox.classList.toggle('dim', v.lightsOut > 0.5);
     const armed = v.cue?.armed; const live = !!v.cueId && !v.attract;
+    // a name steps aside (fades) while a ball rolls over it: the names sit above the canvas, the ball under them
+    const R0 = this.table.ballR; const bs: { x: number; y: number; r: number }[] = [];
+    for (const b of v.balls) if (b) { const p = this.screenOf(b.x, b.y, R0), p2 = this.screenOf(b.x + 0.02, b.y, R0); bs.push({ x: p.x, y: p.y, r: Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02 * R0 }); }
     for (const L of this.plq) {
       const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001);
       const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
       const cls = live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
       const fs = Math.max(6, Math.round(ppu * L.size * 2) / 2);
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
-      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : ''); }
+      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : '') + (L.hid ? ' hid' : ''); }
+      let hid = false;
+      if (bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
+        for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
+      if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
     }
     // the ring on the called target: an ellipse lying on the playfield, two rings pulsing out in turn
@@ -761,10 +775,51 @@ export class TableView {
     this.updateGuide(v, now); this.updateUpPost(v);
     // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
     if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;
+    this.dark = v.lightsOut > 0.5; this.draw();
+  }
+  private draw() {
     this.draws++;
     if (this.composer && this.tier === 'high') this.composer.render(); else { this.renderer.render(this.scene, this.camera); }
+    this.guard();
   }
   private renderEvery = 1; private frameN = 0; draws = 0;
+  /** stability: a black table is fatal for a viewer. Every 4 s (and on the draws right after a resize or a restore) read one
+   *  row across the middle of the frame just drawn; two blank reads in a row, or a context that stays lost, call onBroken
+   *  (main builds a fresh canvas and view). One 1-px row read every few seconds is the whole cost. */
+  onBroken: ((why: string) => void) | null = null; health = { probes: 0, blank: 0, lost: 0, broken: '' };
+  private ready = false; private dead = false; private dark = false; private probeAt = 0; private probeSoon = 0; private blankRun = 0;
+  private row: Uint8Array | null = null; private rowN = 0; private pbo: WebGLBuffer | null = null; private fence: WebGLSync | null = null;
+  private guard() {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext; if (gl.isContextLost() || !('fenceSync' in gl)) return; // the lost-context timer decides
+    // the read is asynchronous (a pixel-pack buffer and a fence), so it never stalls the frame waiting for the GPU
+    if (this.fence) {
+      const st = gl.clientWaitSync(this.fence, 0, 0); if (st === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(this.fence); this.fence = null; if (st === gl.WAIT_FAILED) return;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.row!, 0, this.rowN * 4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.judge(); return;
+    }
+    const now = performance.now(); if (this.probeSoon <= 0 && now < this.probeAt) return;
+    this.probeAt = now + 4000; if (this.probeSoon > 0) this.probeSoon--;
+    if (this.dark) return;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, x0 = Math.floor(w * 0.2), n = Math.max(1, Math.floor(w * 0.6));
+    if (!this.pbo) this.pbo = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    if (n !== this.rowN) { this.rowN = n; this.row = new Uint8Array(n * 4); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * 4, gl.STREAM_READ); }
+    this.renderer.setRenderTarget(null); gl.readPixels(x0, Math.floor(h * 0.45), n, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  }
+  private judge() {
+    const n = this.rowN, d = this.row!; let lit = 0; for (let i = 0; i < n * 4; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 12) lit++;
+    this.health.probes++;
+    if (lit < n * 0.03) { this.health.blank++; if (++this.blankRun >= 2) { this.blankRun = 0; this.broken('blank'); } else this.probeSoon = 1; }
+    else this.blankRun = 0;
+  }
+  private broken(why: string) { if (this.dead) return; this.health.broken = why; if (this.onBroken) { this.dead = true; this.onBroken(why); } }
+  /** removes what this view put in the page (screen-space names, the ring, edge markers) and frees its GL context */
+  dispose() {
+    this.dead = true; this.onBroken = null; this.plqBox?.remove(); this.mkBox?.remove(); this.plqBox = this.mkBox = null; this.coEl?.classList.remove('up');
+    try { const gl = this.renderer.getContext(); this.renderer.dispose(); if (!gl.isContextLost()) this.renderer.forceContextLoss(); } catch { /* already gone */ }
+  }
   setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
 
   // shot guide (hook for the game): a ring where the ball must be when you flip again, and a faint line to the called target
