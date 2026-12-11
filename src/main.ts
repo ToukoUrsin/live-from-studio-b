@@ -3,12 +3,12 @@ import './style.css';
 import { loadFonts } from './render/fonts.ts';
 import { buildTable } from './sim/table.ts';
 import { TableView, type Tier, type ViewState } from './render/scene.ts';
-import { Game, showAssets, selectShow, loadEndings, loadSaved, type Episode, type Result, type SavedShow } from './game/game.ts';
+import { Game, showAssets, selectShow, loadEndings, loadSaved, SKILL_BANDS, type Episode, type Result, type SavedShow } from './game/game.ts';
 import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
-import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER } from './ui/ui.ts';
+import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER, nextEnding } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
 const root = document.getElementById('root')!;
@@ -189,6 +189,10 @@ function showTitle() {
     rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>most gold cues on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
   }
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().filter(k => ENDING_ORDER.includes(k)).length + '/' + ENDING_ORDER.length;
+  // the ending ladder: the next ending to find and what it takes (round 10), under the two routes
+  const nx = nextEnding(loadEndings()); let tn = document.getElementById('tNext');
+  if (!tn) { const rt = document.getElementById('tRoutes'); if (rt) { tn = document.createElement('div'); tn.id = 'tNext'; rt.after(tn); } }
+  if (tn) tn.innerHTML = nx ? '<b>NEXT ENDING ' + nx.n + ' OF ' + ENDING_ORDER.length + '</b>' + nx.text : '<b>ALL ' + ENDING_ORDER.length + ' ENDINGS FOUND</b>';
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
 }
 /** a fresh canvas and view: on a show switch, and when the view reports a blank frame or a context that stays lost */
@@ -286,7 +290,7 @@ function placeBanner() {
 }
 /** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
  *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
-let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = '';
+let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = ''; let skillKey = '-';
 const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
 function placeLaunch() {
   launchEl ||= document.getElementById('launch'); skipEl ||= document.getElementById('rehskip'); if (!launchEl || !skipEl || !view || !game) return;
@@ -302,7 +306,10 @@ function placeLaunch() {
       launchEl.classList.toggle('reh', reh);
     }
     const bar = launchEl.querySelector('u') as HTMLElement | null; if (bar) bar.style.transform = 'scaleX(' + (g.plungerHeld ? Math.max(0.04, g.plungerPull) : 0).toFixed(3) + ')';
-  } else if (launchKey !== 'off') launchEl.style.display = 'none';
+    // the skill shot: the lit letter's band glows gold, and fills while the pull is inside it
+    const sk = g.skillLane + (g.plungerHeld && g.skillLane && g.plungerPull >= SKILL_BANDS[g.skillLane][0] && g.plungerPull <= SKILL_BANDS[g.skillLane][1] ? '+' : '');
+    if (sk !== skillKey) { skillKey = sk; launchEl.querySelectorAll('em').forEach(e => { const on = (e as HTMLElement).dataset.k === g.skillLane; e.classList.toggle('on', on); e.classList.toggle('in', on && sk.endsWith('+')); }); }
+  } else if (launchKey !== 'off') { launchEl.style.display = 'none'; skillKey = '-'; }
   launchKey = k;
   // the rehearsal skip, beside the table (the margin left of the cabinet), while there is room for it
   let sk = 'off';

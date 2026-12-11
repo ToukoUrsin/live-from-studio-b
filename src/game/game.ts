@@ -33,7 +33,7 @@ export interface Step { k: string; id: string; who?: string; text?: string; file
   ride?: { label: string; tap?: string; loop?: string; until: string; drop?: { who: string; text: string } } }
 export interface Episode { id: string; title: string; aired: string; steps: Step[] }
 export interface CueView { prop: string; label: string; objLabel: string; pencil: boolean; rehearsal: boolean; hurry: boolean; toyHint: string[]; demo?: boolean }
-export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number; drains?: number; standby?: number; why?: string; finale?: { hits: number; steps: number; secs: number; toys: string[] } }
+export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number; combos?: number; skill?: number; drains?: number; standby?: number; why?: string; finale?: { hits: number; steps: number; secs: number; toys: string[] } }
 /** the backglass across the top of the screen (look builder draws it; fields agreed in look-notes.md, round 8): what the story needs where the eyes are */
 export interface BoardView {
   show: { title: string; series: string; aired: string }; scene: string; onAir: boolean; rehearsal: boolean;
@@ -46,7 +46,18 @@ export interface BoardView {
   cover: { who: string; text: string; age: number; len: number } | null;
   event: { title: string; sub: string; kind: 'good' | 'bad' | 'chaos' | 'info'; age: number } | null;
   banner: { text: string; kind: 'good' | 'bad' | 'chaos' | 'info'; age: number } | null;
+  /** round 10: the skill shot while a ball waits in the plunger lane: the lit letter, the three strength bands (0-1 of a full pull), the pull now */
+  skill: { lane: string; bands: Record<string, [number, number]>; pull: number; held: boolean } | null;
+  /** round 10: the last named combo (QUICK DRAW, BACK TO BACK, ROUND TRIP, SKILL SHOT) for 2.5 s */
+  combo2: { name: string; pts: number; age: number } | null;
 }
+/** the skill shot: three strength bands on the plunger meter, one lit per ball (a flipper press moves it). Let go inside the lit band:
+ *  2,500, its A-I-R letter lit and both outlane SAVES relit. The auto launch (0.62-0.70) and a full pull miss all three */
+export const SKILL_BANDS: Record<string, [number, number]> = { A: [0.28, 0.42], I: [0.46, 0.60], R: [0.74, 0.88] };
+/** named combos: QUICK DRAW (on the mark within QUICK_SECS of the call), BACK TO BACK (two on the mark within B2B_SECS), ROUND TRIP (the sponsor orbit, then a top lane or the gallop lane within LOOP_SECS) */
+/** round-10 fun audit cuts: the pause after a drain (was 1.4 s) and how long an untouched ball waits in the plunger lane (was 3 s) */
+export const DRAIN_HOLD = 1.0, LANE_IDLE = 2.5;
+export const QUICK_SECS = 3, B2B_SECS = 15, LOOP_SECS = 3;
 export interface UIHooks {
   line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director'): void;
   lineWords(file: string, t: number): void;
@@ -220,6 +231,8 @@ export function selectShow(id: string) {
 export function showAssets(ep: Episode, props: PropInfo[]): string[] {
   const L = (f: string) => 'audio/lines/' + f + '.mp3', S = (f: string) => 'audio/sfx/' + f + '.mp3', M = (f: string) => 'audio/music/' + f + '.mp3';
   const out: string[] = [M('theme_open'), S('onair')];
+  // the studio's reactions to a named combo (round 10): two words of the cast's own takes and the applause
+  out.push(L('L039'), L('K059'), S('applause'));
   const toyProps = props.filter(p => p.toy).map(p => p.prop);
   for (const st of ep.steps) {
     if ((st.k === 'line' || st.k === 'flagline') && !st.cut && !st.mute) { out.push(L(st.file || st.id)); if (st.alt) for (const k of Object.keys(st.alt)) out.push(L(st.id + '_' + k)); }
@@ -258,7 +271,7 @@ export class Game {
   private newBallSave() { return this.firstShow ? Math.max(this.ballSave, this.firstSave) : this.ballSave; }
   bob = 0; warnings = 0; tilted = false;
   multiball = false; multiUsed = false; wizard = false; wizardEnd = 0; endedEarly = false; closing = false;
-  lanes = new Set<string>(); skillLane = ''; skillUntil = 0;
+  lanes = new Set<string>(); skillLane = '';
   plungerHeld = false; plungerPull = 0;
   flash = new Map<string, number>(); lamps = new Map<string, number>();
   shake = 0; lightning = 0; lightsOut = 0; storm = 0; nextBolt = 0; gateOpen = 0;
@@ -305,7 +318,7 @@ export class Game {
       if (down) { // lane change: lit lanes shift with the flipper press
         const order = ['A', 'I', 'R'];
         if (this.lanes.size && this.lanes.size < 3) { const lit = order.map(l => this.lanes.has(l)); const sh = i === 0 ? [...lit.slice(1), lit[0]] : [lit[2], ...lit.slice(0, 2)]; this.lanes = new Set(order.filter((_, k) => sh[k])); }
-        if (this.skillLane && this.gt < this.skillUntil) { const k = order.indexOf(this.skillLane); this.skillLane = order[(k + (i === 0 ? 2 : 1)) % 3]; }
+        if (this.skillLane && this.sim.ballOnPlunger()) { const k = order.indexOf(this.skillLane); this.skillLane = order[(k + (i === 0 ? 2 : 1)) % 3]; }
       }
     }
     this.sim.setFlipper(i, down);
@@ -321,8 +334,9 @@ export class Game {
       if (this.flightStart < 0) this.flightStart = this.gt;
       // ball save: once per ball, for the first 8 s after its first launch (a saved ball does not earn another)
       this.audio.plunge(p); if (this.newBall) { this.newBall = false; this.raisePost(15); }
-      if (!this.skillLane) { this.skillLane = ['A', 'I', 'R'][Math.floor(this.sim.rng() * 3)]; }
-      this.skillUntil = this.gt + 5;
+      // the skill shot: the strength at let-go, against the lit band (the bots launch blind: their numbers never include it)
+      const L = this.skillLane; this.skillLane = ''; this.launchAt = this.gt;
+      if (L && !this.bot && !this.attractMode && p >= SKILL_BANDS[L][0] && p <= SKILL_BANDS[L][1]) this.skillShot(L);
     }
   }
   nudge(dir: number) {
@@ -340,7 +354,41 @@ export class Game {
   }
 
   // ---------------- balls ----------------
-  serve() { if (this.sim.ballOnPlunger()) return; this.sim.serveBall(); this.laneIdle = 0; }
+  serve() { if (this.sim.ballOnPlunger()) return; this.sim.serveBall(); this.laneIdle = 0; this.skillLane = ['A', 'I', 'R'][Math.floor(this.sim.rng() * 3)]; }
+  skillShots = 0; launchAt = -99;
+  private skillShot(L: string) {
+    this.skillShots++; this.comboCount['SKILL SHOT'] = (this.comboCount['SKILL SHOT'] || 0) + 1;
+    this.lanes.add(L); this.flash.set('lane:lane' + L, 2);
+    this.kick.L = this.kick.R = true; this.flash.set('kick:L', 1.5); this.flash.set('kick:R', 1.5);
+    this.addListeners(2500, 'SKILL SHOT'); this.lastCombo = { name: 'SKILL SHOT', pts: this.live ? 2500 : 0, t: this.gt };
+    this.bn('SKILL SHOT \u00b7 ' + L + ' LIT', 'good'); this.audio.jackpot(); this.shake = Math.max(this.shake, 0.5);
+    this.ev('SKILL SHOT', (this.live ? '+2,500. ' : '') + 'The ' + L + ' lane is lit and both outlane SAVES are on', 'good');
+    this.airCheck();
+  }
+  /** all three top-lane letters lit: the ON AIR bonus, both kickers relit */
+  private airCheck() {
+    if (this.lanes.size !== 3) return;
+    this.lanes.clear(); this.addListeners(1000 * this.combo, 'A-I-R: ON AIR BONUS'); this.bn('ON AIR BONUS', 'good'); this.audio.jackpot();
+    if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ev('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); }
+  }
+  // ---------------- named combos ----------------
+  comboCount: Record<string, number> = {}; lastCleanAt = -99; orbitAt = -99; lastHitSecs = 99; private lastCombo: { name: string; pts: number; t: number } | null = null;
+  private comboVoice = 0;
+  private namedCombo(name: string, pts: number, sub: string) {
+    this.comboCount[name] = (this.comboCount[name] || 0) + 1;
+    if (!this.live || this.closing || this.tilted) return;
+    this.addListeners(pts, name); this.lastCombo = { name, pts, t: this.gt };
+    this.bn(name + ' +' + pts.toLocaleString('en-US'), 'good'); this.ev('COMBO: ' + name, sub, 'good');
+    this.audio.chime(1046, 0.22); this.audio.chime(1318, 0.22, 0.09); this.audio.chime(1568, 0.3, 0.18);
+    this.flash.set('onair', 1); this.shake = Math.max(this.shake, 0.4);
+    // the studio reacts: the cast's own recorded words ("All right!", "Nice work") when nobody is speaking, else a short burst of applause
+    const say = name === 'BACK TO BACK' ? ['K059', 0, 1] as const : ['L039', 0, 1] as const;
+    const al = (ALIGN as any)[say[0]];
+    if (!this.audio.speaking && al?.w && this.gt - this.comboVoice > 8) {
+      this.comboVoice = this.gt; const w0 = al.w[say[1]], w1 = al.w[say[2]];
+      void this.audio.play('audio/lines/' + say[0] + '.mp3', 'voice', { gain: 0.85, deadline: 0.4, segs: [[Math.max(0, (al.t0 || 0) + w0[0] - 0.04), w1[1] - w0[0] + 0.14]] });
+    } else void this.audio.play('audio/sfx/applause.mp3', 'onair', { gain: 0.35, deadline: 0.4, segs: [[0.2, 1.6]] });
+  }
   ballInPlay() { return this.sim.balls.some(b => b.live && !b.inLane); }
   private autoLaunch(delay = 0.9) { this.autoLaunchAt = this.gt + delay; }
   /** measured play: how long each ball lived (launch to the drain that cost it) and each flight (launch to any drain) */
@@ -368,8 +416,8 @@ export class Game {
     this.tilted = false; this.warnings = 0; this.bob = 0; this.sim.flippers.forEach(f => (f.dead = false));
     this.ballLost(); this.newBall = true;
     // the closing line: a drained ball is simply served again (no extra ball used, no ball count, nothing printed)
-    if (this.closing) { this.drainHold = 1.4; this.status(); return; }
-    if (this.extraBalls > 0) { this.extraBalls--; this.bn('SHOOT AGAIN', 'good'); this.drainHold = 1.4; this.saveArm = true; this.status(); return; }
+    if (this.closing) { this.drainHold = DRAIN_HOLD; this.status(); return; }
+    if (this.extraBalls > 0) { this.extraBalls--; this.bn('SHOOT AGAIN', 'good'); this.drainHold = DRAIN_HOLD; this.saveArm = true; this.status(); return; }
     this.ball++;
     if (this.ball > this.ballsTotal) {
       // out of balls: the show never stops. A stand-by ball costs listeners and the clean broadcast, and play goes on to the sign-off
@@ -383,9 +431,9 @@ export class Game {
         else if (each) { this.addListeners(-SB_COST, 'STAND-BY BALL'); this.bn('STAND-BY BALL \u00b7 -2,500', 'bad'); }
         else this.bn('STAND-BY \u00b7 ' + this.minsLeft() + ' MIN TO SIGN-OFF', 'info');
       }
-      this.drainHold = 1.4; this.status(); return;
+      this.drainHold = DRAIN_HOLD; this.status(); return;
     }
-    this.bn('BALL ' + this.ball, 'info'); this.drainHold = 1.4; this.saveArm = true; this.status();
+    this.bn('BALL ' + this.ball, 'info'); this.drainHold = DRAIN_HOLD; this.saveArm = true; this.status();
   }
   private endMultiball() { this.multiball = false; this.later(0.1, () => this.status()); this.ev('FIRE OUT', 'Multiball over. The truck rolls home.', 'info'); this.truckLeave = true; }
   truckLeave = false;
@@ -443,8 +491,8 @@ export class Game {
     if (this.saveArm && this.ballInPlay()) { this.saveArm = false; if (this.live && !this.multiball) this.saveUntil = Math.max(this.saveUntil, this.gt + this.newBallSave()); }
     // a ball resting in the lane too long still lets the cue clock run
     if (this.sim.ballOnPlunger() && !this.ballInPlay() && !this.plungerHeld) this.laneIdle += dt; else this.laneIdle = 0;
-    // a ball left in the lane goes in by itself after 3 s (the cue clocks wait for it meanwhile)
-    if (this.laneIdle > 3 && this.autoLaunchAt < 0 && !this.over) { this.laneIdle = 0; this.release2(); }
+    // a ball left in the lane goes in by itself after LANE_IDLE s (the cue clocks wait for it meanwhile)
+    if (this.laneIdle > LANE_IDLE && this.autoLaunchAt < 0 && !this.over) { this.laneIdle = 0; this.release2(); }
     // cue clock
     const c = this.active;
     if (c && !c.done && this.endedEarly) this.endCue('abort');
@@ -506,21 +554,19 @@ export class Game {
     if (this.tilted) return;
     if (id.startsWith('lane') && id.length === 5) {
       const l = id[4]; this.audio.rollover();
-      if (this.skillLane && this.gt < this.skillUntil) {
-        if (l === this.skillLane) { this.addListeners(2500, 'SKILL SHOT'); this.bn('SKILL SHOT', 'good'); this.audio.jackpot(); }
-        this.skillLane = ''; this.skillUntil = 0;
-      }
       this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(25, '');
-      if (this.lanes.size === 3) { this.lanes.clear(); this.addListeners(1000 * this.combo, 'A-I-R: ON AIR BONUS'); this.bn('ON AIR BONUS', 'good'); this.audio.jackpot(); if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ev('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); } }
+      if (this.gt - this.orbitAt < LOOP_SECS) { this.orbitAt = -99; this.namedCombo('ROUND TRIP', 1500, 'Sponsor orbit into the ' + l + ' lane: +1,500'); }
+      this.airCheck();
       return;
     }
     if (id === 'orbitL' && dir > 0) {
-      this.flash.set('orbit', 1); this.audio.lane(); this.addListeners(500, 'SPONSOR ORBIT');
+      this.flash.set('orbit', 1); this.audio.lane(); this.addListeners(500, 'SPONSOR ORBIT'); if (this.gt - this.launchAt > 1.5) this.orbitAt = this.gt;
       if (this.extraLit) { this.extraLit = false; this.extraBalls++; this.bn('EXTRA BALL', 'good'); this.audio.knocker(); this.ev('EXTRA BALL', 'The sponsor buys you another ball', 'good'); }
       return;
     }
     if (id === 'gallop' && dir > 0 && this.gateOpen > 0.5) {
       this.horseRock = 2.5; void this.audio.play('audio/sfx/clop.mp3', 'onair', { gain: 0.9 }); this.addListeners(500 * this.combo, 'GALLOP LANE'); this.bn('GALLOP!', 'good');
+      if (this.gt - this.orbitAt < LOOP_SECS) { this.orbitAt = -99; this.namedCombo('ROUND TRIP', 1500, 'Sponsor orbit into the gallop lane: +1,500'); }
       this.onObject('t_coconuts', 'gallop'); return;
     }
     if (id === 'inL' || id === 'inR') { this.addListeners(25, ''); this.audio.rollover(); return; }
@@ -577,7 +623,7 @@ export class Game {
     }
   }
   private endCue(outcome: 'hit' | 'wrong' | 'miss' | 'abort', prop?: string, via?: string) {
-    const c = this.active; if (!c || c.done) return; c.done = true; if (!c.st.pre) this.cueLog.push([c.st.id, +c.t.toFixed(2), outcome, outcome !== 'wrong' ? '' : via === 'bounce' ? 'r' : via === 'direct' ? 'd' : '']); if (outcome === 'hit' && HURRY.has(c.st.id)) this.lastHurry = this.hurryValue(c); this.active = null; this.ui.cue(null); c.res({ outcome, prop, via });
+    const c = this.active; if (!c || c.done) return; c.done = true; if (!c.st.pre) this.cueLog.push([c.st.id, +c.t.toFixed(2), outcome, outcome !== 'wrong' ? '' : via === 'bounce' ? 'r' : via === 'direct' ? 'd' : '']); if (outcome === 'hit' && HURRY.has(c.st.id)) this.lastHurry = this.hurryValue(c); if (outcome === 'hit') this.lastHitSecs = c.t; this.active = null; this.ui.cue(null); c.res({ outcome, prop, via });
   }
   comeTrue(toy: 'cow' | 'storm' | 'horse' | 'fire', propLabel: string) {
     const tt = TOY_TEXT[toy];
@@ -700,7 +746,7 @@ export class Game {
     const t = this.gt;
     for (const [k, v] of this.flash) L.set(k.startsWith('t_') ? 'arrow:' + k : k, v);
     for (const l of this.lanes) L.set('lane:lane' + l, 1);
-    if (this.skillLane && t < this.skillUntil) L.set('lane:lane' + this.skillLane, Math.sin(t * 16) > 0 ? 1.4 : 0.1);
+    if (this.skillLane && this.sim.ballOnPlunger()) L.set('lane:lane' + this.skillLane, Math.sin(t * 12) > 0 ? 1.5 : 0.15);
     for (let m = 2; m <= 5; m++) if (this.combo >= m) L.set('combo:' + m, 1);
     for (const f of ['cow', 'storm', 'horse']) if (this.flags.has(f)) L.set('toy:' + f, 1);
     if (this.multiball) L.set('toy:fire', Math.sin(t * 10) > 0 ? 1.3 : 0.4); else if (this.multiUsed) L.set('toy:fire', 0.6);
@@ -766,6 +812,8 @@ export class Game {
       cover,
       event: this.lastEv && ag(this.lastEv.t) < 4 ? { title: this.lastEv.title, sub: this.lastEv.sub, kind: this.lastEv.kind, age: ag(this.lastEv.t) } : null,
       banner: this.lastBn && ag(this.lastBn.t) < 2.5 ? { text: this.lastBn.text, kind: this.lastBn.kind, age: ag(this.lastBn.t) } : null,
+      skill: this.skillLane && this.sim.ballOnPlunger() && this.sim.balls.length === 1 ? { lane: this.skillLane, bands: SKILL_BANDS, pull: this.plungerPull, held: this.plungerHeld } : null,
+      combo2: this.lastCombo && ag(this.lastCombo.t) < 2.5 ? { name: this.lastCombo.name, pts: this.lastCombo.pts, age: ag(this.lastCombo.t) } : null,
     };
   }
 
@@ -967,6 +1015,11 @@ export class Game {
         this.flash.set('onair', 1);
       }
       this.ev('ON CUE: ' + (info?.label || st.prop!.toUpperCase()), st.pre ? 'That is how it is done. Again on the air.' : 'The real effect goes out on the air', 'good');
+      if (!st.pre && this.live) {
+        const b2b = this.gt - this.lastCleanAt < B2B_SECS; this.lastCleanAt = this.gt;
+        if (b2b) this.namedCombo('BACK TO BACK', 2000, 'Two cues on the mark inside ' + B2B_SECS + ' s: +2,000');
+        else if (this.lastHitSecs <= QUICK_SECS) this.namedCombo('QUICK DRAW', 1000, 'On the mark within ' + QUICK_SECS + ' s of the call: +1,000');
+      }
       const s = await this.audio.play('audio/sfx/' + st.prop + '.mp3', 'onair'); if (st.ride && !st.pre) void this.startRide(st);
       await this.wait(Math.min(s ? s.dur : 1, 1.6));
     } else if (r.outcome === 'wrong' && st.demo) {
@@ -1117,7 +1170,7 @@ export class Game {
     const txt = tier === 'wild' ? WILDS[key] : tier === 'great' ? ENDINGS[key] : FLOPS[key];
     clearShow();
     this.lastResult = { key, tier }; this.airSecs = this.airT0 >= 0 ? this.gt - this.airT0 : 0;
-    this.ui.ended({ listeners: this.listeners, ending: key, head: txt?.head, sub: tier === 'flop' && txt ? txt.sub + ' ' + flopLine(tin) : txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs, drains: this.drains, standby: this.standby, why: tier === 'flop' ? lockedWhy(tin) : undefined, finale: this.finale ? { hits: this.finale.hits, steps: this.finale.n, secs: +(this.gt - this.finale.t0).toFixed(1), toys: this.finale.toys } : undefined });
+    this.ui.ended({ listeners: this.listeners, ending: key, head: txt?.head, sub: tier === 'flop' && txt ? txt.sub + ' ' + flopLine(tin) : txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs, combos: Object.entries(this.comboCount).filter(([k]) => k !== 'SKILL SHOT').reduce((s, [, n]) => s + n, 0), skill: this.skillShots, drains: this.drains, standby: this.standby, why: tier === 'flop' ? lockedWhy(tin) : undefined, finale: this.finale ? { hits: this.finale.hits, steps: this.finale.n, secs: +(this.gt - this.finale.t0).toFixed(1), toys: this.finale.toys } : undefined });
   }
 
   // ---------------- autoplay (tests and the attract film) ----------------

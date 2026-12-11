@@ -1,6 +1,6 @@
 // The backglass and the screens around the table: title, pause, the morning paper, credits.
 import type { UIHooks, CueView, Result } from '../game/game.ts';
-import { ENDINGS, loadEndings } from '../game/game.ts';
+import { ENDINGS, loadEndings, SKILL_BANDS } from '../game/game.ts';
 import ALIGN from '../data/align.json';
 // written by tools/make-numbers.mjs before it builds the site (the same numbers as numbers.json "voice")
 import NUM from '../data/proof.json';
@@ -15,6 +15,17 @@ const ENDS = (w: string) => /[.!?\u2014]["'\u201d\u2019)]*$/.test(w) && !/^(Mrs?
 const tailSent = (s: string) => { const ws = s.trim().split(/\s+/); const p: string[] = []; let cur: string[] = []; for (const w of ws) { cur.push(w); if (ENDS(w)) { p.push(cur.join(' ')); cur = []; } } if (cur.length) p.push(cur.join(' ')); let out = ''; for (let i = p.length - 1; i >= 0; i--) { const nx = out ? p[i] + ' ' + out : p[i]; if (out && nx.length > 96) break; out = nx; } return out.length < s.trim().length ? '\u2026 ' + out : out; };
 const WHO: Record<string, string> = { DIRECTOR: 'THE DIRECTOR', ANNOUNCER: 'ANNOUNCER' };
 export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm', 'rough'];
+/** the ending ladder: the first ending not found yet and what it takes (the same rules as game.ts endingTier), so a second show has a goal */
+const TOYL: Record<string, string> = { cow: 'COWBELL', horse: 'HOOVES', storm: 'THUNDER' };
+export function nextEnding(found: string[]): { n: number; text: string } | null {
+  const i = ENDING_ORDER.findIndex(k => !found.includes(k)); if (i < 0) return null;
+  const k = ENDING_ORDER[i]; const t = k ? k.split('-') : [];
+  const text = k === 'rough' ? 'a show that goes badly wrong'
+    : !t.length ? 'play it clean: 7 cues in 10 on the mark, no stand-by ball, no red shot'
+    : t.length === 1 ? 'let the red ' + TOYL[t[0]] + ' ring once, then play the rest clean'
+    : 'shoot the red ' + t.map(x => TOYL[x]).join(t.length === 2 ? ' and ' : ', ').replace(/, ([A-Z]+)$/, ' and $1') + ' and answer six cues';
+  return { n: i + 1, text };
+}
 
 export const KEYS_HTML = '<span class="kr"><kbd>Z</kbd><kbd>/</kbd> or <kbd class="w">Shift</kbd> or <kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd class="w">mouse</kbd> <i>flippers</i></span> <span class="kr"><kbd class="sp">Space</kbd> <i>hold, release: plunger</i></span> <span class="kr"><kbd>X</kbd><kbd>C</kbd> <i>nudge</i> <kbd>P</kbd> <i>pause</i> <kbd>N</kbd> <i>mute</i></span>';
 
@@ -27,8 +38,15 @@ const HUD_CSS = `
 #launch { position: fixed; left: 0; top: 0; z-index: 4; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center; box-sizing: border-box; padding: .28em .45em .38em; background: rgba(16,10,5,.86); border: 2px solid #c9a24a; border-radius: 10px; box-shadow: 0 0 26px rgba(255,190,80,.35), 0 6px 18px rgba(0,0,0,.5); }
 #launch b { display: block; font-family: 'Limelight', serif; font-weight: 400; color: #fff3d0; letter-spacing: .05em; line-height: 1.05; text-shadow: 0 0 18px rgba(255,190,80,.8); animation: cuepulse 1s infinite; white-space: nowrap; }
 #launch i { display: block; font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; color: #f1dcae; font-size: .46em; letter-spacing: .1em; margin-top: .3em; }
-#launch .lm { display: block; height: .16em; margin: .4em .3em 0; background: rgba(255,255,255,.14); border-radius: 3px; overflow: hidden; }
-#launch .lm u { display: block; height: 100%; background: linear-gradient(90deg, #5fd3c4, #ffd45e); transform-origin: 0 50%; transform: scaleX(0); }
+#launch .lm { display: block; position: relative; height: .82em; margin: .45em .3em 0; background: rgba(255,255,255,.1); border-radius: 3px; }
+#launch .lm u { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, rgba(95,211,196,.75), rgba(255,212,94,.85)); transform-origin: 0 50%; transform: scaleX(0); border-radius: 3px; }
+/* the skill shot: three strength bands on the meter, the lit one gold (round 10) */
+#launch .lm em { position: absolute; top: -2px; bottom: -2px; box-sizing: border-box; border: 2px solid rgba(241,220,174,.28); border-radius: 3px; font-style: normal; font-family: 'Limelight', serif; font-size: max(13px, .66em); line-height: 1; display: flex; align-items: center; justify-content: center; color: rgba(241,220,174,.38); }
+#launch .lm em.on { border-color: #ffd45e; color: #fff3d0; background: rgba(255,212,94,.22); box-shadow: 0 0 12px rgba(255,212,94,.7); text-shadow: 0 0 8px #ffb030; animation: cuepulse .7s infinite; }
+#launch .lm em.on.in { background: rgba(255,212,94,.6); color: #1a1006; text-shadow: none; }
+#tNext, .paper .next { font-family: 'Courier Prime', monospace; font-weight: 700; letter-spacing: .04em; }
+#tNext { margin-top: 10px; font-size: 14px; color: #f1dcae; } #tNext b { color: #ffd45e; font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .08em; margin-right: .5em; }
+.paper .next { margin-top: 6px; font-size: .82em; } .paper .next b { letter-spacing: .08em; }
 #launch s { display: none; text-decoration: none; font-family: 'Courier Prime', monospace; font-weight: 700; color: #7fe6d6; font-size: .42em; letter-spacing: .08em; margin-top: .45em; }
 #launch.reh s { display: block; }
 #rehskip { position: fixed; z-index: 4; display: none; pointer-events: none; box-sizing: border-box; padding: .6em .6em .7em; background: rgba(16,10,5,.9); border: 2px solid #c9a24a; border-radius: 8px; color: #f1dcae; font-family: 'Courier Prime', monospace; font-weight: 700; text-align: center; line-height: 1.25; }
@@ -37,7 +55,7 @@ const HUD_CSS = `
 #rehskip kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 2px solid #ffd45e; border-radius: 4px; color: #ffd45e; font-family: inherit; }
 #callout i { font-size: .5em; letter-spacing: .12em; }
 .stat { font-size: calc(17px * var(--ts)); } .stat .mode { font-size: 1.12em; } .stat .plg { font-size: 1.3em; }
-@media (prefers-reduced-motion: reduce) { #launch b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #launch b, #launch .lm em.on { animation: none; } }
 `;
 export function buildDom(root: HTMLElement) {
   root.innerHTML = `
@@ -47,7 +65,7 @@ export function buildDom(root: HTMLElement) {
 <div id="castcap" aria-hidden="true"><div class="who"></div><div class="said"></div></div>
 <div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
-<div id="launch" aria-hidden="true"><b>${COARSE ? 'HOLD BOTTOM RIGHT' : 'HOLD SPACE'}</b><i>LET GO TO LAUNCH</i><span class="lm"><u></u></span><s>S SKIPS THE REHEARSAL</s></div>
+<div id="launch" aria-hidden="true"><b>${COARSE ? 'HOLD BOTTOM RIGHT' : 'HOLD SPACE'}</b><i>LET GO ON THE GOLD LETTER: SKILL SHOT</i><span class="lm"><u></u>${['A', 'I', 'R'].map(k => '<em data-k="' + k + '" style="left:' + (SKILL_BANDS[k][0] * 100).toFixed(0) + '%;width:' + ((SKILL_BANDS[k][1] - SKILL_BANDS[k][0]) * 100).toFixed(0) + '%">' + k + '</em>').join('')}</span><s>S SKIPS THE REHEARSAL</s></div>
 <div id="rehskip" aria-hidden="true"><b>REHEARSAL</b><span>One practice shot, no score.</span><span class="k">Press <kbd>S</kbd> to skip straight to the show</span></div>
 <style>${HUD_CSS}</style>
 <aside id="bg">
@@ -241,10 +259,11 @@ export class UI implements UIHooks {
     <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
     <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed &middot; <b>${r.drains ?? 0}</b> ${pl(r.drains ?? 0, 'drain')}${r.standby ? ' &middot; <b>' + r.standby + '</b> stand-by' : ''}</div>
     <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true</div>
-    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}
+    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}${r.combos ? ' &middot; <b>' + r.combos + '</b> ' + pl(r.combos, 'combo') : ''}${r.skill ? ' &middot; <b>' + r.skill + '</b> skill ' + pl(r.skill, 'shot') : ''}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}
   </div>
 </div>
 <div class="ending">${r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+${(() => { const nx = nextEnding(r.endingsFound); return nx ? '<div class="next">NEXT: <b>ENDING ' + nx.n + '</b> &middot; ' + esc(nx.text) + '</div>' : ''; })()}
 <div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? 'rough' : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>
 <div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;
