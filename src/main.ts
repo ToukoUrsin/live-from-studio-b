@@ -82,17 +82,21 @@ function startShow(resume?: SavedShow) {
   if (game.everyLine) ui.event('EVERY LINE', 'The whole 1936 script tonight: about ' + (ep.id === 'ep1' ? 9 : 7) + ' minutes on the air', 'info');
   platform.track('show_start', { tier, show: showId, cut: game.everyLine ? 'every' : 'director', resume: resume ? 1 : 0 });
 }
+// the paper ignores every input for its first 2 s, so a player still holding or plunging does not throw it away
+let paperAt = 0; const paperLive = () => performance.now() - paperAt > 2000;
 ui.endedCb = (r: Result) => {
-  state = 'paper';
+  state = 'paper'; paperAt = performance.now();
   const board = platform.submitListeners(r.listeners, { ending: r.ending, clean: r.clean, level: showId });
   ui.paper(r, board);
   document.getElementById('paper')!.classList.remove('hidden');
   platform.track('show_end', { listeners: r.listeners, ending: r.ending || 'clean', show: showId });
-  document.getElementById('again')!.onclick = () => startShow();
+  const ag = document.getElementById('again') as HTMLButtonElement; ag.onclick = () => { if (paperLive()) startShow(); };
+  // AGAIN wakes after the 2 s lock, dimmed until then so the wait reads as deliberate
+  ag.style.opacity = '0.45'; setTimeout(() => { ag.style.opacity = ''; }, 2000);
   document.getElementById('pCred')!.onclick = () => openOverlay('credits');
   // the paper never traps the player: OTHER EPISODE and TITLE (Esc) sit beside AGAIN, and a click off the buttons goes to the title
   const row = document.querySelector('#paper .pbtn');
-  if (row && !document.getElementById('pOther')) { const b = document.createElement('button'); b.id = 'pOther'; b.textContent = 'OTHER EPISODE'; b.onclick = () => { toTitle(); switchShow(1); }; const t = document.createElement('button'); t.id = 'pTitle'; t.textContent = 'TITLE (ESC)'; t.onclick = () => toTitle(); row.append(b, t); }
+  if (row && !document.getElementById('pOther')) { const b = document.createElement('button'); b.id = 'pOther'; b.textContent = 'OTHER EPISODE'; b.onclick = () => { if (paperLive()) { toTitle(); switchShow(1); } }; const t = document.createElement('button'); t.id = 'pTitle'; t.textContent = 'TITLE (ESC)'; t.onclick = () => { if (paperLive()) toTitle(); }; row.append(b, t); }
 };
 function toTitle() {
   if (state !== 'paper') return;
@@ -100,7 +104,7 @@ function toTitle() {
   state = 'title'; game?.dispose(); audio.tableOn(false); attract();
   document.getElementById('title')!.classList.remove('hidden'); showTitle();
 }
-document.getElementById('paper')!.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('button, a')) toTitle(); });
+document.getElementById('paper')!.addEventListener('click', e => { if (paperLive() && !(e.target as HTMLElement).closest('button, a')) toTitle(); });
 function setPaused(p: boolean) {
   paused = p; if (game) game.paused = p && state === 'play';
   document.getElementById('pause')!.classList.toggle('hidden', !(p && state === 'play'));
@@ -120,7 +124,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (c === 'Escape' && closeOverlays()) return;
   if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'ArrowLeft' || c === 'ArrowRight') switchShow(c === 'ArrowLeft' ? -1 : 1); else if (c === 'KeyR') resumeShow(); return; }
-  if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } else if (c === 'Escape') toTitle(); else if (c === 'ArrowLeft' || c === 'ArrowRight') { toTitle(); switchShow(c === 'ArrowLeft' ? -1 : 1); } return; }
+  if (state === 'paper') { if (!paperLive()) return; if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'Escape') toTitle(); else if (c === 'ArrowLeft' || c === 'ArrowRight') { toTitle(); switchShow(c === 'ArrowLeft' ? -1 : 1); } return; }
   if (c === 'KeyP' || c === 'Escape') { setPaused(!paused); return; }
   if (c === 'KeyS' && game.skipRehearsal()) { ui.banner('STRAIGHT TO AIR', 'info'); return; }
   if (c === 'KeyN') { userMuted = !userMuted; audio.setMuted(userMuted); ui.banner(userMuted ? 'SOUND OFF' : 'SOUND ON', 'info'); return; }
@@ -150,7 +154,7 @@ addEventListener('mouseup', e => { if (state !== 'play') return; if (e.button ==
 // touch: left half / right half of the table flip, bottom right corner is the plunger
 const touches = new Map<number, number>();
 const touchStart = (e: TouchEvent) => {
-  e.preventDefault(); if (state === 'title') { startShow(); return; } if (state !== 'play' || paused) return;
+  e.preventDefault(); if (state !== 'play' || paused) return;
   const tw = innerWidth - v.backglassW;
   for (const t of Array.from(e.changedTouches)) { const k = t.clientX > tw * 0.82 && t.clientY > innerHeight * 0.7 ? 2 : t.clientX < tw / 2 ? 0 : 1; touches.set(t.identifier, k); if (k === 2) game.plunger(true); else game.flipper(k, true); }
 };
@@ -160,7 +164,8 @@ function bindCanvas(c: HTMLCanvasElement) {
   c.addEventListener('touchstart', touchStart, { passive: false }); c.addEventListener('touchend', tend); c.addEventListener('touchcancel', tend);
 }
 bindCanvas(canvas);
-document.getElementById('title')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#tEnd, #tCred, #tSwap, #tCut, #tResume')) return; startShow(); });
+// clicks are flippers, so only the GO button (or Space / Enter) starts the show; a stray click on the title does nothing
+document.getElementById('go')!.addEventListener('click', e => { e.stopPropagation(); if (state === 'title') startShow(); });
 
 // ---------------- show select (title screen) ----------------
 function showTitle() {
@@ -333,5 +338,5 @@ async function boot() {
   requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, props)), 50));
 }
 // test hooks (headless checks drive the real game through these)
-(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers };
+(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, get v() { return v; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers };
 void boot();

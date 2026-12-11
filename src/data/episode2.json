@@ -51,41 +51,12 @@
    "pre": true
   },
   {
-   "k": "tour",
-   "id": "KRT",
-   "toys": [
-    "storm",
-    "horse",
-    "fire"
-   ],
-   "who": "DIRECTOR",
-   "text": "Every wrong one comes true: thunder brings rain, hooves a horse, the siren a fire truck.",
-   "pre": true
-  },
-  {
    "k": "line",
-   "id": "KRL1d",
-   "file": "KRL1",
+   "id": "KRL1t",
    "who": "DIRECTOR",
-   "text": "Thirty seconds to air. Give me a knock on the door.",
-   "trim": [
-    [
-     4,
-     10
-    ]
-   ],
+   "text": "Thunder, hooves, the siren: they come true too. Try them on the air.",
+   "mute": true,
    "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "KR01",
-   "prop": "knock",
-   "label": "KNOCK ON DOOR (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The knock, kid. On the air you get one shot."
-   }
   },
   {
    "k": "line",

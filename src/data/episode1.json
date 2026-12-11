@@ -51,41 +51,12 @@
    "pre": true
   },
   {
-   "k": "tour",
-   "id": "RT",
-   "toys": [
-    "storm",
-    "horse",
-    "fire"
-   ],
-   "who": "DIRECTOR",
-   "text": "Every wrong one comes true: thunder brings rain, hooves a horse, the siren a fire truck.",
-   "pre": true
-  },
-  {
    "k": "line",
-   "id": "RL1d",
-   "file": "RL1",
+   "id": "RL1t",
    "who": "DIRECTOR",
-   "text": "Thirty seconds to air. Let me hear the phone bell.",
-   "trim": [
-    [
-     4,
-     9
-    ]
-   ],
+   "text": "Thunder, hooves, the siren: they come true too. Try them on the air.",
+   "mute": true,
    "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "R01",
-   "prop": "bell",
-   "label": "PHONE BELL (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The phone bell, kid. On the air you get one shot."
-   }
   },
   {
    "k": "line",

@@ -1,5 +1,5 @@
 // Title, resume and shot-guide flow (run through drun with playwright): node tools/flow-check.mjs
-// 1) EVERY LINE on the title, then Space (and a click on the title) starts an every-line show; 2) a drain after the last cue is saved,
+// 1) EVERY LINE on the title, then Space (or the GO button; a stray click on the title does nothing) starts an every-line show; 2) a drain after the last cue is saved,
 // so reload + RESUME keeps the ball count and listeners; 3) a ball cradled on a held flipper during a cue shows the shot guide (screenshot).
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
@@ -50,10 +50,29 @@ try {
   await page.screenshot({ path: OUT + '/guide.png' });
   ok('guideShows', gd.guide && gd.guide.on > 0, gd);
   await page.evaluate(() => window.__b36.game.flipper(0, false)); await sleep(250); await page.screenshot({ path: OUT + '/guide-release.png' });
-  // 1b) a click on the title (not on a button) with EVERY LINE on
+  // 1b) a click on the title off the buttons does nothing (clicks are flippers); the GO button starts the show with EVERY LINE on
   page = await open(); await page.evaluate(() => localStorage.removeItem('bumper36.resume'));
-  const lab2 = await page.textContent('#tCut'); await page.mouse.click(640, 200); await sleep(1500); s = await G(page);
-  ok('everyLineByClick', s.every && /EVERY/.test(lab2), { lab2, ...s });
+  const lab2 = await page.textContent('#tCut'); await page.mouse.click(640, 200); await sleep(800); const stray = await G(page);
+  ok('strayClickStays', stray.state === 'title', stray);
+  await page.click('#go'); await sleep(1500); s = await G(page);
+  ok('everyLineByGo', s.every && /EVERY/.test(lab2) && s.state === 'play', { lab2, ...s });
+  // 4) the backglass view: board fields populate during the rehearsal
+  await waitFor(page, () => { const b = window.__b36.v.board; return b && b.line && b.call; }, 30000);
+  const bd = await page.evaluate(() => { const b = window.__b36.v.board; return b && { keys: Object.keys(b), line: b.line && { who: b.line.who, words: b.line.words.length, said: b.line.said }, call: b.call && { prop: b.call.prop, label: b.call.label, rehearsal: b.call.rehearsal, demo: b.call.demo }, rehearsal: b.rehearsal, onAir: b.onAir }; });
+  ok('boardFields', bd && bd.line && bd.call && bd.call.prop === 'cowbell' && bd.rehearsal, bd);
+  // 5) nobody shoots the rehearsal cowbell: the show goes on air anyway and the first on-air call is the cowbell
+  await page.evaluate(() => { window.__b36.game.bot = false; });
+  const aired = await waitFor(page, () => window.__b36.game.live, 60000);
+  await waitFor(page, () => { const g = window.__b36.game; return g.active && !g.active.done; }, 60000);
+  const first = await page.evaluate(() => { const g = window.__b36.game; return { air: +(g.airT0 >= 0 ? g.airT0 : -1).toFixed(1), armed: g.active && g.active.armed, id: g.active && g.active.st.id }; });
+  ok('cowbellStaysLit', aired && JSON.stringify(first.armed || '').includes('cowbell'), first);
+  // 6) the paper: input is ignored for 2 s, Space never starts AGAIN, Enter does after the lock
+  await page.evaluate(() => window.__b36.game.signOffEarly());
+  await waitFor(page, () => window.__b36.state === 'paper', 120000);
+  await page.keyboard.press('Enter'); await page.mouse.click(640, 360); await sleep(300); const locked = await G(page);
+  await sleep(2000); await page.keyboard.press('Space'); await sleep(400); const sp = await G(page);
+  await page.keyboard.press('Enter'); await sleep(1200); const ag = await G(page);
+  ok('paperLock', locked.state === 'paper' && sp.state === 'paper' && ag.state === 'play', { locked: locked.state, space: sp.state, enter: ag.state });
 } catch (e) { rep.errors.push('flow: ' + String(e).slice(0, 400)); }
 fs.writeFileSync(OUT + '/flow.json', JSON.stringify(rep, null, 1));
 console.log(JSON.stringify(rep));
