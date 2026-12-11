@@ -9,7 +9,8 @@ import ALIGN from '../data/align.json';
 import AIM_DRY from '../data/aim.json';
 import AIM_WET from '../data/aim-wet.json';
 // the cow's walk: over the microphone between the slingshots, clear of every target plaque (look pass)
-const COW_LANE_Y = 0.305, COW_LANE_X = 0.07;
+// the tin cow grazes in the painted hills behind the centre target (a toy on the table, clear of the flippers' lane)
+const COW_LANE_Y = 0.6, COW_LANE_X = 0.03, COW_LANE_C = -0.012;
 // the shot guide's sweet spot per target and flipper: where the ball is at the re-flip in the middle of the widest timing window of the cradle-aim table
 /** the cradle-aim tables, dry and wet (after the storm): for each target, [side, re-flip delay ms, x, y] rows */
 type AimTable = Record<string, number[][]>;
@@ -628,7 +629,7 @@ export class Game {
   }
   private spawnCow() {
     if (this.cowCircle) this.sim.toys = this.sim.toys.filter(t => t !== this.cowCircle); this.cowLeave = false;
-    this.cow.on = true; this.cow.rise = 0; this.cow.x = -0.07; this.cow.y = COW_LANE_Y; this.cowDir = 1;
+    this.cow.on = true; this.cow.rise = 0; this.cow.x = COW_LANE_C - COW_LANE_X; this.cow.y = COW_LANE_Y; this.cowDir = 1;
     this.cowCircle = { x: this.cow.x, y: this.cow.y, r: 0.02, e: 0.7, kind: 'toy', id: 'cow', kick: 0.8, on: false, vx: 0, vy: 0, layer: 1 };
     this.sim.toys.push(this.cowCircle);
   }
@@ -644,8 +645,8 @@ export class Game {
       if (this.cowTurn > 0) { this.cowTurn -= dt; cw.gait = 0.3; }
       else if (cw.rise >= 1) { vx = this.cowDir * sp; cw.gait = 1; }
       cw.x += vx * dt; this.cowCircle.x = cw.x; this.cowCircle.y = cw.y; this.cowCircle.vx = vx; this.cowCircle.vy = 0;
-      if (cw.x > COW_LANE_X && this.cowDir > 0) { this.cowDir = -1; this.cowTurn = 0.8; }
-      if (cw.x < -COW_LANE_X && this.cowDir < 0) { this.cowDir = 1; this.cowTurn = 0.8; }
+      if (cw.x > COW_LANE_C + COW_LANE_X && this.cowDir > 0) { this.cowDir = -1; this.cowTurn = 0.8; }
+      if (cw.x < COW_LANE_C - COW_LANE_X && this.cowDir < 0) { this.cowDir = 1; this.cowTurn = 0.8; }
       // turn in clockwork steps
       const want = this.cowDir > 0 ? 0 : Math.PI; const dh = want - cw.heading; cw.heading += Math.sign(dh) * Math.min(Math.abs(dh), dt * 4.5) * (this.cowTurn > 0 ? 1 : 2);
       cw.phase += dt * 11 * cw.gait;

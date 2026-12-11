@@ -10,9 +10,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
-import { ART, paintPlayfield, bakePlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
+import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
 import { paintStudio } from './studio.ts';
-import { makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
+import { makeCar, makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
 // look test knobs (URL): ?aa=1 FXAA-lite on mid/low, ?lod=-0.5 playfield mip bias, ?aniso=8 playfield anisotropy
 const KNOB = (() => { const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''); return { lod: q.has('lod') ? Number(q.get('lod')) : NaN, aniso: Number(q.get('aniso')) || 0 }; })();
 
@@ -37,6 +37,8 @@ export interface ViewState {
   // the finale (THE CLOSING LINE): seconds in and length, phase (bow: the stories come back; run: gold targets one after another; out: clear),
   // the lit target of the gold run, step index and count, 0..1 through the step, hits, the toys taking the bow, house-light swell 0..1
   finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
+  // a wrong sound that came true: the cast's ad-lib, shown big on the backglass (portrait: atop the table) (who says it, the words, seconds since it started, its length)
+  cast?: { who: string; text: string; age: number; len: number } | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
@@ -62,9 +64,9 @@ export class TableView {
   // armed wrong-sound targets during a cue ("temptations"): red, on a slower off-beat pulse, so gold = shoot, red = trap
   private armed = new Set<string>(); private armedHalos: THREE.Sprite[] = [];
   // the camera leans in on a comes-true arrival
-  private nudge = { t: 9, x: 0, y: 0 };
+  private nudge = { t: 9, x: 0, y: 0 }; private nudgeAmp = 0.08;
   private glass!: THREE.Mesh; private rain!: THREE.Mesh; private rainTex!: THREE.CanvasTexture; private rainU!: { [k: string]: { value: any } };
-  private cow: Toy; private horse: Toy; private truck: Toy;
+  private cow: Toy; private horse: Toy; private truck: Toy; private car: Toy; private alarm = 0; private hitFlash = 0;
   private camBase = new THREE.Vector3(); private lookBase = new THREE.Vector3(); private look = new THREE.Vector3();
   private shakeV = new THREE.Vector3(); private follow = new THREE.Vector2();
   private ballQuat: THREE.Quaternion[] = [];
@@ -112,8 +114,8 @@ export class TableView {
     this.build(); marks.build = performance.now() - T0;
     // the shot guide and the up-post exist from the start (hidden), so the tier's materials and the warm-up compile cover them
     this.updateGuide({ guide: { x: 0, y: 0.2, tx: 0, ty: 0.5, on: 1 } } as ViewState, 0); if (this.guideObj) this.guideObj.root.visible = false; this.updateUpPost({ upPost: 0 } as ViewState);
-    this.cow = makeCow(); this.horse = makeHorse(); this.truck = makeTruck();
-    for (const t of [this.cow, this.horse, this.truck]) { t.root.visible = false; this.group.add(t.root); t.root.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = tier === 'high'; } }); }
+    this.cow = makeCow(); this.horse = makeHorse(); this.truck = makeTruck(); this.car = makeCar();
+    for (const t of [this.cow, this.horse, this.truck, this.car]) { t.root.visible = false; this.group.add(t.root); t.root.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = tier === 'high'; } }); }
     const bt = new THREE.CanvasTexture(burstCanvas());
     for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 8; this.group.add(sp); this.bursts.push({ sp, age: 9, dur: 0.4, size: 0.05, k: 1 }); }
     this.setTier(tier); marks.tier = performance.now() - T0;
@@ -141,7 +143,7 @@ export class TableView {
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
     // ---------- playfield ----------
-    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-', w: 0.6 * p.label.length }));
+    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048, true, this.props.some(p => p.label === 'FIGHT') ? 'PINE CONE STATION' : 'THE LOST MINE'); this.plq = pfc.plaques.map(p => ({ ...p, el: null as unknown as HTMLElement, key: '', fs: 0, cls: '-', w: 0.6 * p.label.length }));
     const pft = this.pfTex = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
       : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
@@ -158,7 +160,7 @@ export class TableView {
       if (s.kind === 'flap') { rails.push(rod(s, 0.0018, 0.012)); continue; }
       if (s.kind === 'rubber') { rub.push(box(s, 0.012, s.r * 2, 0.003)); continue; }
       if (outer(s)) { wood.push(box(s, 0.05, 0.012, 0)); rails.push(rod(s, 0.004, 0.052)); }
-      else if (s.ay < 0.08 && s.by < 0.08) { dark.push(box(s, 0.02, s.r * 2)); }
+      else if (s.ay < 0.08 && s.by < 0.08) { if (Math.max(s.ay, s.by) > 0.066) dark.push(box(s, 0.02, s.r * 2)); } // the drain guides run under the apron: never drawn across it
       else { dark.push(box(s, 0.022, s.r * 2)); rails.push(rod(s, 0.0026, 0.024)); rails.push(rod(s, 0.0018, 0.012)); }
     }
     // slingshot bodies: white plastic caps over the triangles
@@ -216,10 +218,13 @@ export class TableView {
     const fs = new THREE.Shape(); const f0 = T.flippers[0];
     fs.absarc(0, 0, f0.r0, Math.PI / 2, Math.PI * 1.5, false); fs.lineTo(f0.len, -f0.r1); fs.absarc(f0.len, 0, f0.r1, -Math.PI / 2, Math.PI / 2, false); fs.lineTo(0, f0.r0);
     const fBody = new THREE.ExtrudeGeometry(fs, { depth: 0.012, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 2, curveSegments: 16 }); fBody.rotateX(-Math.PI / 2); fBody.translate(0, 0.004, 0);
+    // the bat's top is printed: shaded rim, gold pinstripe, a red deco stripe (cap UVs are the shape's metres)
+    const ftT = new THREE.CanvasTexture(paintFlipperTop(f0.len, f0.r0, f0.r1)); ftT.colorSpace = THREE.SRGBColorSpace; ftT.repeat.set(10, 1 / 0.03); ftT.offset.set(0.125, 0.5); ftT.anisotropy = 4;
+    const flipMat = new THREE.MeshStandardMaterial({ map: ftT, roughness: 0.32, metalness: 0 });
     const fBand = new THREE.ExtrudeGeometry(fs, { depth: 0.006, bevelEnabled: false, curveSegments: 16 }); fBand.rotateX(-Math.PI / 2); fBand.scale(1.03, 1, 1.18); fBand.translate(0, 0.007, 0);
     for (const f of T.flippers) {
       const fg = new THREE.Group(); fg.position.copy(P(f.px, f.py, 0));
-      const b = new THREE.Mesh(fBody, plastic); b.castShadow = hi; fg.add(b);
+      const b = new THREE.Mesh(fBody, flipMat); b.castShadow = hi; fg.add(b);
       const band = new THREE.Mesh(fBand, rubber); fg.add(band);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.02, 14), brass); cap.position.y = 0.012; fg.add(cap);
       g.add(fg); this.flippers.push(fg);
@@ -244,8 +249,9 @@ export class TableView {
     wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.04).translate(0.018, -0.03, -1.09));
     wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.05).translate(0.018, -0.05, 0.095));
     const steelG: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.6, 0.014, 0.03).translate(0.018, 0.035, 0.085)];
-    for (const x of [-0.27, 0.306]) steelG.push(new THREE.BoxGeometry(0.008, 0.008, 1.2).translate(x, 0.051, -0.52));
-    add(steelG, new THREE.MeshStandardMaterial({ color: 0x9a9690, metalness: 1, roughness: 0.38 }));
+    // side rails: broad rounded steel (a thin bright box stair-stepped at the low pixel ratios; a rounded rail shades off at its edges)
+    for (const x of [-0.27, 0.306]) steelG.push(new THREE.CylinderGeometry(0.0115, 0.0115, 1.2, 16, 1).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(x, 0.05, -0.52));
+    add(steelG, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 })); // chrome trim: the low tiers map white metal to the chrome matcap
     add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
     // glass: a painted reflection of the studio lamps, added on top (one texture fetch; the camera never moves, so a baked
@@ -257,15 +263,22 @@ export class TableView {
     // speeds give depth; beaded drops sit still on the glass and catch the lightning.
     this.rainTex = new THREE.CanvasTexture(paintRain()); this.rainTex.wrapS = this.rainTex.wrapT = THREE.RepeatWrapping;
     const dropTex = new THREE.CanvasTexture(paintDrops()); dropTex.wrapS = dropTex.wrapT = THREE.RepeatWrapping;
-    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 } };
+    // the wet table: lamp reflections and the key light's highlight painted once in the rain quad's uv (one fetch a pixel)
+    const reflTex = new THREE.CanvasTexture(paintWet()); reflTex.colorSpace = THREE.SRGBColorSpace;
+    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 }, tR: { value: reflTex } };
     const rainMat = new THREE.ShaderMaterial({
       uniforms: this.rainU, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
+      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tR; uniform float t, op, fl; varying vec2 vUv;\n' +
         'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
-        ' float s = smoothstep(0.5, 1.0, a.a) * 0.6 + smoothstep(0.7, 1.0, b.a) * 0.18;\n' +
-        ' vec3 c = vec3(0.80, 0.88, 1.0) * s * (0.3 + fl * 1.6) + d.rgb * d.a * (0.2 + fl * 2.0);\n' +
+        '#ifdef LOW\n float s = a.a * 2.3;\n#else\n float s = a.a * 1.3 + b.a * 0.5;\n#endif\n' +
+        ' vec3 c = vec3(0.80, 0.88, 1.0) * s * (0.42 + fl * 1.6) + d.rgb * d.a * (0.3 + fl * 2.0);\n' +
+        // the wet playfield: a broad lamp highlight on the water film (upper left, under the key light) and slow ripples running down it
+        ' float rp = sin(vUv.y * 46.0 + sin(vUv.x * 11.0 + t * 0.9) * 2.2 + t * 2.4);\n' +
+        // reflections ripple sideways with the water film; the key light's highlight brightens on the ripple crests
+        ' vec3 rf = texture2D(tR, vUv + vec2(sin(vUv.y * 90.0 - t * 3.0) * 0.004, 0.0)).rgb;\n' +
+        ' c += rf * (0.75 + 0.35 * rp) * (1.0 + fl * 2.0);\n' +
         ' gl_FragColor = vec4(c * op, 1.0); }',
       blending: THREE.AdditiveBlending,
     });
@@ -343,16 +356,23 @@ export class TableView {
       bm.blendSrc = THREE.SrcAlphaFactor; bm.blendDst = THREE.OneFactor; bm.blendSrcAlpha = THREE.ZeroFactor; bm.blendDstAlpha = THREE.OneFactor;
     }
     if (tier !== 'high') { this.bakedMaterials(); this.renderer.shadowMap.enabled = false; }
+    if (tier === 'low') this.cheapMips();
     this.sheen.visible = tier !== 'low';
     const rm = this.rain.material as THREE.ShaderMaterial; const low = tier === 'low'; if (!!rm.defines?.LOW !== low) { rm.defines = low ? { LOW: 1 } : {}; rm.needsUpdate = true; }
     this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW, this.bgH);
     this.compileAll();
   }
+  /** low tier: textures drawn without anisotropy (wood grain, matcaps, halos) read one mip level instead of blending two:
+   *  half the texel fetches and no visible seam. The sharp ones (playfield, apron, labels, tin) keep trilinear. */
+  private cheapMips() {
+    this.scene.traverse(o => { const m = (o as THREE.Mesh).material as any; if (!m || Array.isArray(m)) return;
+      for (const k of ['map', 'matcap', 'alphaMap']) { const t = m[k] as THREE.Texture | null; if (t && t.anisotropy <= 1 && t.minFilter === THREE.LinearMipmapLinearFilter) { t.minFilter = THREE.LinearMipmapNearestFilter; t.needsUpdate = true; } } });
+  }
   /** compile every program now, hidden things included (toys, bursts, rain, halos), so no shader compiles mid-play:
    *  on software GL one compile is a 50-150 ms hitch, on a real GPU a visible stutter on the first comes-true arrival */
   private compileAll() {
+    const sv = this.sheen.visible; const r = this.renderer; // read before the traverse un-hides it (the low tier keeps the glass sheen off)
     const hidden: THREE.Object3D[] = []; this.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    const sv = this.sheen.visible; const r = this.renderer;
     try {
       r.compile(this.scene, this.camera);
       // ANGLE compiles lazily: the first draw with each program blocks on its link status. Draw everything once now into a
@@ -380,7 +400,7 @@ export class TableView {
         // a small negative LOD bias keeps the plaque lettering crisp at the low pixel ratios of software GL (measured free; FXAA blurred it and cost 5.5 ms)
         const lod = Number.isFinite(KNOB.lod) ? KNOB.lod : this.tier === 'low' ? -0.6 : -0.3;
         if (lod) { const lb = lod.toFixed(2); n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, ' + lb + ' );'); }; n.customProgramCacheKey = () => 'lod' + lb; }
-      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
+      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.95, kind === 'apron' ? 0.92 : 0.84, kind === 'apron' ? 0.86 : 0.76) }));
       else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
       else if (m.metalness > 0.5) {
         const c = m.color; const k = m.map ? 'tin' : c.r > 0.9 && c.b > 0.9 ? 'chrome' : c.r > c.b * 1.4 ? 'brass' : c.r < 0.2 ? 'dark' : 'steel';
@@ -456,8 +476,11 @@ export class TableView {
       const toScreen = (qx: number, qy: number, qz: number): [number, number] => [(qx / -qz - left) / s, (top - qy / -qz) / s];
       const toCam = (qx: number, qy: number, qz: number): [number, number, number] => { const v = new THREE.Vector3(qx, qy, qz).applyMatrix4(inv); return [v.x, v.y, v.z]; };
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
-      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
+      // software GL: the studio is a backdrop, so its bitmap is capped (a 2200 px room is a long upload and composite on every title frame)
+      const softGL = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
+      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
       if (!this.alphaCtx) this.syncGLRoom(w, h);
+      this.lampLay = lay.lamps; this.lampDirty = true;
       if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
     }
   }
@@ -468,9 +491,9 @@ export class TableView {
     if (!this.glRoom) {
       const tex = this.glRoomTex = new THREE.CanvasTexture(this.studioEl); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
       const m = new THREE.ShaderMaterial({
-        uniforms: { tex: { value: tex }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, vw: { value: new THREE.Vector3(1, 0, 0) }, size: { value: new THREE.Vector2(1, 1) }, fx: { value: new THREE.Vector4(0, 0, 0, 0) } },
+        uniforms: { tex: { value: tex }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, vw: { value: new THREE.Vector3(1, 0, 0) }, size: { value: new THREE.Vector2(1, 1) }, fx: { value: new THREE.Vector4(0, 0, 0, 0) }, warm: { value: 0 } },
         vertexShader: 'uniform vec4 rect; varying vec2 q; void main(){ q = vec2(rect.x + (position.x * 0.5 + 0.5) * rect.z, rect.y + (0.5 - position.y * 0.5) * rect.w); gl_Position = vec4(position.xy, 0.99999, 1.0); }',
-        fragmentShader: 'uniform sampler2D tex; uniform vec3 vw; uniform vec2 size; uniform vec4 fx; varying vec2 q; void main(){ vec2 p = (q - vw.yz) / vw.x / size; vec3 c = texture2D(tex, vec2(p.x, 1.0 - p.y)).rgb; gl_FragColor = vec4(mix(c, fx.rgb, fx.a), 1.0); }',
+        fragmentShader: 'uniform sampler2D tex; uniform vec3 vw; uniform vec2 size; uniform vec4 fx; uniform float warm; varying vec2 q; void main(){ vec2 p = (q - vw.yz) / vw.x / size; vec3 c = texture2D(tex, vec2(p.x, 1.0 - p.y)).rgb; c = c * (1.0 + warm * vec3(0.26, 0.15, 0.03)) + warm * vec3(0.012, 0.006, 0.0); gl_FragColor = vec4(mix(c, fx.rgb, fx.a), 1.0); }',
         depthWrite: false, toneMapped: false,
       });
       const mesh = this.glRoom = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); mesh.frustumCulled = false; mesh.renderOrder = 1; this.scene.add(mesh);
@@ -486,7 +509,7 @@ export class TableView {
     // the DOM room only shows where the canvas does not: nowhere once the canvas covers the whole table area. Then only the
     // ON AIR lamp stays, lifted over the canvas (it hangs on the wall beside the cabinet, never over it)
     const room = this.studioEl.parentElement, full = !!this.fit && this.fit.zPlay > 1.01;
-    if (room) { room.style.zIndex = full ? '1' : ''; this.studioEl.style.visibility = full ? 'hidden' : ''; if (this.roomFx) this.roomFx.style.visibility = full ? 'hidden' : ''; }
+    if (room) { room.classList.toggle('full', full); room.style.zIndex = full ? '1' : ''; this.studioEl.style.visibility = full ? 'hidden' : ''; if (this.roomFx) this.roomFx.style.visibility = full ? 'hidden' : ''; }
   }
   /** fit-frame css px of a table point (x, y, height z) */
   private fitPx(x: number, y: number, z: number, out: { x: number; y: number }) {
@@ -497,9 +520,14 @@ export class TableView {
    *  in frame: a ball heading up the table zooms the view out as far as it needs (never past the whole cabinet) */
   private updateView(v: ViewState, dt: number) {
     const f = this.fit; if (!f) return;
-    const mT = f.ah * 0.07, mB = f.ah * 0.03;
-    const fb = this.fitPx(0, 0.1, 0, this.tmpP).y;                    // just under the flipper tips
-    let top = fb, low = 9, l = 1e9, r = -1e9;
+    const mT = f.ah * 0.035, mB = f.ah * 0.03;
+    // the lowest line kept in frame: below the flipper tips, the drain and the top of the apron, so the flippers always have
+    // breathing room under them (y 0.1 is the tips' line: at 0.03 they sit a tenth of the window up, not on its edge)
+    const fb = this.fitPx(0, 0.03, 0, this.tmpP).y;
+    // the whole playfield (top arch to the flippers) is always in frame: play zooms only as far as that allows, so the
+    // zoom crops the apron and the cabinet front, never the bumpers or the top row of targets
+    const tableTop = this.fitPx(0, 1.112, 0.03, this.tmpV2).y;
+    let top = tableTop, low = 9, l = 1e9, r = -1e9;
     for (const b of v.balls) {
       if (!b) continue; low = Math.min(low, b.y);
       const p = this.fitPx(b.x, Math.min(1.13, b.y + Math.max(0, b.vy) * 0.16), 0.03, this.tmpV2); top = Math.min(top, p.y); l = Math.min(l, p.x); r = Math.max(r, p.x);
@@ -515,9 +543,11 @@ export class TableView {
       let tt = top; for (const id of this.mustSee(v)) { const q = this.objXY(id, 0.07); if (q) tt = Math.min(tt, this.fitPx(q.x, q.y, 0.03, this.tmpV2).y); }
       top += (tt - top) * this.cueK;
     }
-    const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb - top));
-    const zT = v.attract ? 1 : Math.min(f.zPlay, zNeed);
-    const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (zT < this.view.z ? 7 : 1.6));
+    const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb + 6 - top));   // fb + 6: the same bottom edge vis1 keeps below
+    // the finale frames the whole table twice: for the curtain call (every story back at once) and for the sign-off
+    const fin = v.finale, finWide = !!fin && ((fin.phase === 'bow' && fin.t < 2.4) || fin.phase === 'out' || (fin.phase === 'run' && !fin.lit && fin.step >= fin.steps - 1));
+    const zT = v.attract || finWide ? 1 : Math.min(f.zPlay, zNeed);
+    const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (finWide ? 1.9 : zT < this.view.z ? 7 : 1.6));
     this.view.z += (zT - this.view.z) * k; if (!v.attract) this.view.z = Math.min(this.view.z, Math.max(1, zNeed)); const Z = this.view.z;
     const py = this.fitPx(0.02, Math.max(0.16, low), 0, this.tmpP).y;   // never chase a ball below the flippers (drain, plunger lane)
     const apB = Math.min(f.sy1, this.fitPx(0, -0.062, 0, this.tmpV2).y); // lowest edge worth showing: the apron, not the cabinet front
@@ -529,11 +559,24 @@ export class TableView {
       oyT = Math.min(hi, Math.max(lo, f.ay + f.ah * 0.56 - Z * py));
     }
     const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
-    this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy));
+    this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy)); else if (vis1 < 1e8) this.view.oy = vis1;   // never lose the flippers
     this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
     // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     this.viewSnap = false;
+  }
+  /** the studio's practical lamps (sconces, the head's glass, the overhead pool): DOM glows in the room layer, lit by the finale */
+  private finK = 0; private hk = 0; private finBow = false; private finLit: string | null = null; private finPhase = '';
+  private lampLay: { x: number; y: number; r: number; sy: number; kind: string }[] = []; private lampEls: HTMLElement[] = []; private lampDirty = false; private lampLvl = '';
+  private placeLamps(k: number) {
+    const room = this.studioEl?.parentElement; if (!room) return;
+    if (this.lampDirty) {
+      this.lampDirty = false; for (const e of this.lampEls) e.remove();
+      this.lampEls = this.lampLay.map(L => { const e = document.createElement('i'); e.className = 'plamp ' + L.kind; const d = Math.round(L.r * 2);
+        e.style.width = d + 'px'; e.style.height = Math.round(d * L.sy) + 'px'; e.style.transform = 'translate(' + (L.x - L.r).toFixed(0) + 'px,' + (L.y - L.r * L.sy).toFixed(0) + 'px)'; room.insertBefore(e, this.lampEl); return e; });
+    }
+    const lvl = k < 0.01 ? '' : k.toFixed(2); if (lvl === this.lampLvl) return; this.lampLvl = lvl;
+    room.classList.toggle('fin', !!lvl); room.style.setProperty('--lk', lvl || '0'); this.lampEl?.classList.toggle('blaze', k > 0.3); document.getElementById('onair')?.classList.toggle('blaze', k > 0.3);
   }
   private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0;
   /** ids the player must be able to see while a cue is open: the called object and the armed temptations */
@@ -626,7 +669,7 @@ export class TableView {
     const f = this.fit; if (!f) return;
     // a comes-true arrival punches the lens in on the toy (zoom about its screen point), then eases back
     const nt = this.nudge.t, env = nt >= 0.8 ? 0 : nt < 0.12 ? Math.sin(nt / 0.12 * Math.PI / 2) : 0.5 + 0.5 * Math.cos((nt - 0.12) / 0.68 * Math.PI);
-    let nz = 1 + (env > 0 && !REDUCED.matches ? 0.08 * env : 0), cx = this.nudge.x, cy = this.nudge.y;
+    let nz = 1 + (env > 0 && !REDUCED.matches ? this.nudgeAmp * env : 0), cx = this.nudge.x, cy = this.nudge.y;
     if (nz > 1) {
       // zoom about the toy, slid so the flippers and the balls stay in frame; no room for that, no punch-in
       const K = this.keep, d = nz - 1, x0 = f.ax, x1 = f.ax + f.aw, y0 = f.ay, y1 = f.ay + f.ah;
@@ -642,8 +685,38 @@ export class TableView {
     const room = this.studioEl?.parentElement;
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
+  /** the cast caption: a wrong sound came true and the cast plays along. Landscape: a lit plate in the backglass art, between
+   *  the sound cue and the script (covers no play). Portrait: across the top of the table under the backglass band; there it
+   *  fades back whenever a ball passes under it so it never hides play */
+  private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
+  private placeCast(v: ViewState) {
+    if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
+    const c = v.cast; const on = !!c && !v.attract && c.age < c.len;
+    if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
+    const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
+    if (fresh) { this.castKey = key; (el.firstElementChild as HTMLElement).textContent = c!.who; (el.lastElementChild as HTMLElement).textContent = c!.text; el.className = 'show'; this.castOp = 1; }
+    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox; let under = false;
+    if (!portrait) {
+      // re-measured twice a second (the HUD moves only on resize and when the script block grows)
+      if (fresh || now - B.t > 500) {
+        B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
+        if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
+          B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); }
+        el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
+      }
+    } else {
+      const a = this.screenOf(-0.26, 0.98, 0), b = this.screenOf(0.3, 0.98, 0), mid = this.screenOf(0.018, 0.95, 0);
+      const w = Math.max(240, Math.min(b.x - a.x, innerWidth - 16)); const top = Math.max(this.fit.ay + 6, a.y - 20);
+      const left = Math.max(8, Math.min(innerWidth - w - 8, mid.x - w / 2));
+      el.style.width = w.toFixed(0) + 'px'; el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
+      const h = el.offsetHeight || 90;
+      for (const bl of v.balls) if (bl) { const p = this.screenOf(bl.x, bl.y, 0.0135); if (p.x > left - 12 && p.x < left + w + 12 && p.y > top - 12 && p.y < top + h + 12) under = true; }
+    }
+    const fadeOut = Math.min(1, (c!.len - c!.age) / 0.4);
+    const want = (under ? 0.3 : 1) * fadeOut; this.castOp += (want - this.castOp) * 0.25; el.style.opacity = this.castOp.toFixed(3);
+  }
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
-  private coH = 0; private coW = 0; private coMid = '';
+  private coH = 0; private coW = 0; private coMid = ''; private coPick = ''; private coSide = '';
   private placeCallout(v: ViewState) {
     if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) { this.coUpX = NaN; return; }
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
@@ -654,12 +727,40 @@ export class TableView {
     if (this.coMid !== this.coId || !this.coH) { this.coMid = this.coId; this.coH = el.offsetHeight || 48; this.coW = el.offsetWidth || 140; }
     const hw = Math.max(70, this.coW / 2 + 6);
     // the target itself above the frame: the pill pins to the top edge with its pointer turned up at it
-    const q = this.objXY(this.coId, 0.01)!; const up = this.screenOf(q.x, q.y, 0.02).y < f.ay + 6;   // same test as the edge markers
-    const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = up ? f.ay + 16 : Math.max(f.ay + this.coH + 12, Math.min(f.ay + f.ah - 10, p.y));
-    this.coUpX = up ? px : NaN;
-    const key = px.toFixed(0) + ',' + py.toFixed(0) + (up ? 'u' : ''); if (key === this.coKey) return; this.coKey = key;
-    el.classList.toggle('up', up);
-    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,' + (up ? '0' : '-100%') + ')';
+    const q = this.objXY(this.coId, 0.01)!; const tp = this.screenOf(q.x, q.y, 0.02); const up = tp.y < f.ay + 6;   // same test as the edge markers
+    if (up) {
+      const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = f.ay + 34; this.coUpX = px;
+      const key = px.toFixed(0) + ',' + py.toFixed(0) + 'u'; if (key === this.coKey) return; this.coKey = key; this.coSide = 'u';
+      el.classList.remove('sl', 'sr'); el.classList.add('up'); el.style.setProperty('--po', '0px');
+      el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,0)'; return;
+    }
+    this.coUpX = NaN;
+    // beside the target with a pointer, never over it or over a name: every side is scored by how much of the pill would
+    // cover the target, the visible names (and their plates) and the frame's edge; the side in use is kept unless another is clearly better
+    const W = this.coW, H = this.coH, G = 22, A = tp;
+    const ov = (x0: number, y0: number, x1: number, y1: number, b: number[]) => Math.max(0, Math.min(x1, b[2]) - Math.max(x0, b[0])) * Math.max(0, Math.min(y1, b[3]) - Math.max(y0, b[1]));
+    const obs: number[][] = [];
+    for (const L of this.plq) { if (!L.el || L.hid || L.fs == null) continue; const fs = L.fs, w = L.w * fs, p0 = this.screenOf(L.x, L.y, 0.001);
+      const x0 = L.align === 'center' ? p0.x - w / 2 : L.align === 'left' ? p0.x : p0.x - w; obs.push([x0 - fs * 1.6, p0.y - fs * 0.9, x0 + w + fs * 1.6, p0.y + fs * 0.9]); }
+    const tr = 26; const tb = [A.x - tr, A.y - tr, A.x + tr, A.y + tr];
+    const cands: [string, number, number, number][] = [];   // side, left, top, pointer offset
+    for (const s of [0, -0.3, 0.3]) { cands.push(['a', A.x - W / 2 + s * W, A.y - G - H, -s * W]); cands.push(['b', A.x - W / 2 + s * W, A.y + G, -s * W]); }
+    for (const s of [0, -0.35, 0.35]) { cands.push(['l', A.x - G - W, A.y - H / 2 + s * H, 0]); cands.push(['r', A.x + G, A.y - H / 2 + s * H, 0]); }
+    let best = -1, bestC = 1e18, curC = 1e18;
+    cands.forEach(([sd, x0, y0, po], i) => {
+      const x1 = x0 + W, y1 = y0 + H; let c = ov(x0, y0, x1, y1, tb) * 6;
+      for (const b of obs) c += ov(x0, y0, x1, y1, b);
+      const inside = ov(x0, y0, x1, y1, [f.ax + 4, f.ay + 4, f.ax + f.aw - 4, f.ay + f.ah - 4]); c += (W * H - inside) * 8;
+      c += Math.abs(po) * 2 + (sd === 'a' ? 0 : 60);
+      if (c < bestC) { bestC = c; best = i; } if (sd + po.toFixed(0) + y0.toFixed(0) === this.coPick) curC = c;
+    });
+    let pick = cands[best]; const prev = cands.find(([sd, , y0, po]) => sd + po.toFixed(0) + y0.toFixed(0) === this.coPick);
+    if (prev && curC <= bestC * 1.25 + 300) pick = prev;
+    const [sd, x0, y0, po] = pick; this.coPick = sd + po.toFixed(0) + y0.toFixed(0);
+    const key = x0.toFixed(0) + ',' + y0.toFixed(0) + sd + po.toFixed(0); if (key === this.coKey) return; this.coKey = key;
+    if (sd !== this.coSide) { this.coSide = sd; el.classList.toggle('up', sd === 'b'); el.classList.toggle('sl', sd === 'l'); el.classList.toggle('sr', sd === 'r'); }
+    el.style.setProperty('--po', po.toFixed(0) + 'px');
+    el.style.transform = 'translate(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px)';
   }
   /** window css px of a table point under the current view */
   screenOf(x: number, y: number, z: number) { const p = this.fitPx(x, y, z, { x: 0, y: 0 }); return { x: this.vz * p.x + this.vox, y: this.vz * p.y + this.voy }; }
@@ -711,7 +812,9 @@ export class TableView {
     }
     this.prevFlash.clear(); for (const [id, f] of v.flash) this.prevFlash.set(id, f);
     // the called sound went out on the air: a big gold burst over the target and a kick
-    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.7) { const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.shakeKick = Math.max(this.shakeKick, 0.45); } }
+    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.7) { const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.burst(p.x, p.y, 0xffffff, 0.12, 1, 0.06); this.shakeKick = Math.max(this.shakeKick, 0.45); this.hitFlash = 1;
+      // a small camera punch toward the target that went out on the air (not while the ball is down at the flippers)
+      if (this.fit && !this.ballLow && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = 0.045; } } }
     this.prevCue = v.cueId;
     this.updateBursts(dt);
     // inserts
@@ -754,7 +857,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt);
+    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;
@@ -763,17 +866,29 @@ export class TableView {
     this.key.intensity = 2.4 * (1 - v.storm * 0.12) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
     this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.1) + Lf * 0.3;
     this.scene.environmentIntensity = 0.38 + Lf * 0.2;
+    // ---------- the finale: the house lights warm, the studio comes alive, a burst on every gold-run target ----------
+    const fin = v.finale; this.finK += ((fin ? 1 : 0) - this.finK) * Math.min(1, dt * (fin ? 1.4 : 0.7)); this.finBow = !!fin && fin.phase === 'bow';
+    const hk = this.hk = this.finK * (0.7 + 0.3 * (fin?.swell ?? 0));
+    this.hitFlash = Math.max(0, this.hitFlash - dt * 4); const hf = this.hitFlash * this.hitFlash;
+    this.key.intensity *= (1 + 0.3 * hk) * (1 + 0.5 * hf); this.hemi.intensity *= (1 + 0.25 * hk) * (1 + 0.3 * hf);
+    if (fin?.lit && fin.lit !== this.finLit) { const q = this.objXY(fin.lit, 0.012); if (q) { this.burst(q.x, q.y, 0xffd060, 0.17, 1, 0.03); this.shakeKick = Math.max(this.shakeKick, 0.12); } }
+    if (fin?.phase === 'out' && this.finPhase !== 'out') { for (const c of T.circles) if (c.kind === 'bumper') this.burst(c.x, c.y, 0xffe8a0, 0.2, 1, 0.05); this.shakeKick = Math.max(this.shakeKick, 0.3); }
+    this.finLit = fin?.lit ?? null; this.finPhase = fin?.phase ?? '';
+    this.placeLamps(hk);
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
-    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v);
+    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v); this.placeCast(v);
     // baked tiers: lightning and the storm scale the unlit colours
-    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    if (this.litMats.length) { const L = Lf, k = ((1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28) * (1 + 0.14 * this.hk) * (1 + 0.22 * this.hitFlash * this.hitFlash); const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5) * (1 - 0.1 * this.hk); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
     // the finale's house lights: a warm wash over the room while the closing theme swells (hook: v.finale.swell)
-    const hl = v.finale?.swell ?? 0;
-    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1) + hl.toFixed(2); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : hl > 0.02 ? 'rgba(255,190,110,' + (hl * 0.16).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
-      if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else if (hl > 0.02) fx.set(1, 190 / 255, 110 / 255, hl * 0.16); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
+    const hl = v.finale?.swell ?? 0; if (this.glRoom) (this.glRoom.material as THREE.ShaderMaterial).uniforms.warm.value = this.hk;
+    // the fire alarm: the studio pulses red twice a second while the truck rolls in (steady with reduced motion)
+    if (this.alarm > 0) this.alarm = Math.max(0, this.alarm - dt);
+    const al = this.alarm > 0 ? (REDUCED.matches ? 0.5 : 0.5 + 0.5 * Math.cos((2.6 - this.alarm) * Math.PI * 4)) * Math.min(1, this.alarm * 1.5) : 0;
+    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1) + hl.toFixed(2) + al.toFixed(2); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : al > 0.01 ? 'rgba(255,46,20,' + (al * 0.22).toFixed(3) + ')' : hl > 0.02 ? 'rgba(255,190,110,' + (hl * 0.07).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
+      if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else if (al > 0.01) fx.set(1, 46 / 255, 20 / 255, al * 0.22); else if (hl > 0.02) fx.set(1, 190 / 255, 110 / 255, hl * 0.07); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
     this.updateGuide(v, now); this.updateUpPost(v);
     // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
     if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;
@@ -820,6 +935,7 @@ export class TableView {
   /** removes what this view put in the page (screen-space names, the ring, edge markers) and frees its GL context */
   dispose() {
     this.dead = true; this.onBroken = null; this.plqBox?.remove(); this.mkBox?.remove(); this.plqBox = this.mkBox = null; this.coEl?.classList.remove('up');
+    for (const e of this.lampEls) e.remove(); this.lampEls = []; this.studioEl?.parentElement?.classList.remove('fin'); this.lampEl?.classList.remove('blaze'); document.getElementById('onair')?.classList.remove('blaze');
     try { const gl = this.renderer.getContext(); this.renderer.dispose(); if (!gl.isContextLost()) this.renderer.forceContextLoss(); } catch { /* already gone */ }
   }
   setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
@@ -854,8 +970,8 @@ export class TableView {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12), metal); cap.position.y = 0.031;
       g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
       // an amber pool on the playfield under the post so it reads as 'the drain is shut' from the play camera
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
-      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.002)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
+      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.012)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
     }
     const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
     const glow = g.userData.glow as THREE.Mesh; glow.visible = g.visible; (glow.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
@@ -877,19 +993,49 @@ export class TableView {
    *  the key spinning hard as it unwinds; then they move like wind-up toys */
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && !this.ballLow) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; } }
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && (!this.ballLow || this.finBow)) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; this.nudgeAmp = this.finBow ? 0.16 : 0.08; } }
+    if (s.on && !this.toyWas[name] && name === 'truck') this.alarm = 2.6;
     this.toyWas[name] = s.on; if (!s.on) return;
-    const a = this.toyT[name] += dt;
+    const a0 = this.toyT[name], a = this.toyT[name] += dt;
+    // the fire truck rolls in under its beacon: red and white flashes on the table, two a second (limited flashes)
+    if (mode === 'truck' && a < 2.6 && Math.floor(a * 2) !== Math.floor(a0 * 2)) this.burst(s.x + 0.03, s.y + 0.02, Math.floor(a * 2) % 2 ? 0xffffff : 0xff3018, 0.14, 1, 0.04);
     let hgt = 0, sq = 0;
-    if (mode === 'truck') { hgt = 0.018; if (a < 0.7) hgt += Math.abs(Math.sin(a * 13)) * 0.006 * (1 - a / 0.7); }
-    else if (a < 0.38) hgt = 0.16 * (1 - (a / 0.38) ** 2);                                       // the drop
+    if (a < 0.38) hgt = 0.16 * (1 - (a / 0.38) ** 2);                                       // the drop
     else if (a < 1.1) { const b = (a - 0.38) / 0.72; const hop = Math.abs(Math.sin(b * Math.PI * 2)) * 0.014 * (1 - b); hgt = hop; sq = b < 0.12 ? (1 - b / 0.12) : 0; }
     if (a >= 0.38 && a < 0.42 && mode !== 'truck') this.shakeKick = Math.max(this.shakeKick, 0.25);
     t.root.position.copy(P(s.x, s.y, hgt));
-    t.root.rotation.y = s.heading + (mode !== 'truck' && a < 0.38 ? (1 - a / 0.38) * 2.2 : 0);
-    const k = (t.root.userData.k0 ??= t.root.scale.x) as number; t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
+    t.root.rotation.y = s.heading + (a < 0.38 ? (1 - a / 0.38) * (mode === 'truck' ? 1.2 : 2.2) : 0);
+    const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
     const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
+  }
+
+  /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
+   *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
+   *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
+  private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
+  private truckSpot(v: ViewState): ViewToy {
+    const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
+    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
+    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
+    return o;
+  }
+  /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */
+  private spot: THREE.Mesh | null = null;
+  private placeSpot(v: ViewState, now: number) {
+    const s = v.horse; if (!this.spot) { this.spot = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ map: haloTexture(), color: new THREE.Color(1.9, 1.3, 0.62),   // over-unity warm: the stall is dark wood, a plain amber pool hardly reads
+       transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 })); this.spot.rotation.x = -Math.PI / 2; this.spot.renderOrder = 3; this.spot.visible = false; this.group.add(this.spot); }
+    const on = s.on && !v.attract; this.spot.visible = on; if (!on) return;
+    const a = this.toyT.horse, pulse = a < 7 ? 0.5 + 0.5 * Math.sin(a * 5) : 0; this.spot.position.copy(P(s.x, s.y, 0.012)); // above the playfield by more than a 16-bit depth step at this distance
+    (this.spot.material as THREE.MeshBasicMaterial).opacity = Math.min(1, a * 2) * (0.55 + 0.45 * pulse * (REDUCED.matches ? 0 : 1));
+  }
+  /** the tin motor car parked in the horse's stall: when HOOVES comes true it spins and shrinks away while the horse drops in */
+  private placeCar(v: ViewState) {
+    const s = v.horse, c = this.car.root, a = this.toyT.horse, swap = s.on && a < 0.5;
+    c.visible = swap || (!s.on && !v.attract && !v.finale && !v.truck.on); if (!c.visible) return;
+    const k0 = (c.userData.k0 ??= c.scale.x) as number; const b = swap ? a / 0.5 : 0;
+    c.position.copy(P(s.x, s.y, 0.03 * b)); c.rotation.y = s.heading + b * b * 9; c.scale.setScalar(k0 * Math.max(0.001, 1 - b * b));
+    poseTruck(this.car, 0, 0, 0);
   }
 
   info() { const i = this.renderer.info.render; return { calls: i.calls, tris: i.triangles, pr: this.pr, tier: this.tier }; }

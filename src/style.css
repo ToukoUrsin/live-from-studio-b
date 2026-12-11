@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #title { background: linear-gradient(90deg, rgba(5,8,7,.15), rgba(5,8,7,.55) 55%, rgba(5,8,7,.9)); justify-content: flex-end; cursor: pointer; }
 .tcard { width: min(560px, 52vw); margin-right: 3vw; text-align: center; padding: 28px 30px; border: 2px solid var(--gold2); border-radius: 14px; background: linear-gradient(180deg, rgba(14,26,22,.94), rgba(8,12,11,.95)); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 4px rgba(0,0,0,.4), inset 0 0 0 5px rgba(226,189,107,.25); }
 .t-pre { letter-spacing: .3em; font-weight: 700; color: #cdbd98; font-size: 14px; }
-.tcard h1 { font-family: 'Limelight', serif; font-weight: 400; font-size: clamp(48px, 7vw, 92px); margin: .05em 0 0; color: var(--gold); text-shadow: 0 0 28px rgba(226,189,107,.4), 0 4px 0 #3a2a10; line-height: 1; }
+.tcard h1 { font-family: 'Limelight', serif; font-weight: 400; white-space: nowrap; font-size: clamp(44px, 4.4vw, 76px); margin: .05em 0 0; color: var(--gold); text-shadow: 0 0 28px rgba(226,189,107,.4), 0 4px 0 #3a2a10; line-height: 1; }
 .tcard h1 span { color: var(--red); }
 .t-sub { font-size: 22px; font-weight: 700; letter-spacing: .05em; margin-top: .2em; }
 .t-pitch { font-family: 'Courier Prime', monospace; font-size: 16px; line-height: 1.45; color: #d9ccae; margin: 1em 0; }
@@ -120,16 +120,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- the backglass as a lit 1936 glass: deco frame, corner fans, light from behind ---------- */
 #bg { box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 80px rgba(255,180,90,.10), inset 8px 0 0 -4px rgba(226,189,107,.35), -14px 0 34px rgba(0,0,0,.6);
-  background-color: #0a110f; }
+  background: #0a110f; }
 #bg::before { content: ''; position: absolute; inset: calc(5px * var(--ts)); border: 2px solid rgba(226,189,107,.8); border-radius: 6px; pointer-events: none;
   box-shadow: inset 0 0 0 calc(4px * var(--ts)) rgba(6,8,7,.55), inset 0 0 0 calc(5px * var(--ts) + 1px) rgba(226,189,107,.4), 0 0 16px rgba(255,196,110,.22), inset 0 0 22px rgba(255,196,110,.16); }
 #bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
+    linear-gradient(112deg, transparent 0 34%, rgba(255,250,235,.07) 40%, rgba(255,250,235,.025) 47%, transparent 53%, transparent 70%, rgba(255,250,235,.04) 74%, transparent 78%),
     radial-gradient(circle at 0 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top left / 60px 60px no-repeat,
     radial-gradient(circle at 100% 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top right / 60px 60px no-repeat,
     radial-gradient(circle at 0 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom left / 60px 60px no-repeat,
     radial-gradient(circle at 100% 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom right / 60px 60px no-repeat; }
 #bg > * { position: relative; z-index: 1; }
+/* the painted glass under the HUD, with the frame and its fans in front of it */
+#bg > #bgArt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+#bg::before, #bg::after { z-index: 2; }
+/* the head of the cabinet: a walnut stile with a chrome bead where it meets the glass; the glass is bevelled into it */
+html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; border-image: linear-gradient(90deg, #1c0f07 0%, #4f2f18 18%, #6a4122 34%, #3d2313 55%, #2a170b 70%, #6d6d70 74%, #f4f4f2 79%, #a8a8ac 84%, #3c3c40 90%, #121212 100%) 1;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), inset 6px 0 10px rgba(0,0,0,.55), inset 0 0 60px rgba(255,180,90,.12), -16px 0 36px rgba(0,0,0,.65); }
 .marq { margin: calc(4px * var(--ts)) calc(6px * var(--ts)) 0; padding: calc(6px * var(--ts)) calc(8px * var(--ts)); border-radius: 6px; border-bottom: 0;
   background: radial-gradient(90% 120% at 50% 0%, rgba(255,214,140,.22), rgba(255,180,90,.04) 70%), linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.35)); box-shadow: inset 0 0 0 1px rgba(226,189,107,.45), 0 1px 0 rgba(0,0,0,.6); }
 .logo { text-shadow: 0 0 14px rgba(255,200,110,.65), 0 0 34px rgba(255,170,70,.35), 0 2px 0 #3a2a10; }
@@ -191,17 +198,22 @@ html:not(.portrait) .score .num { font-size: calc(50px * var(--ts)); }
 .pcard .t-keys { margin-top: 14px; font-size: 14px; }
 /* ---- the cue callout: floats over the called target, points at it */
 #callout { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; display: flex; align-items: center; gap: .3em;
-  padding: .12em .7em .12em .16em; margin-top: -14px; border-radius: 999px; background: rgba(14,9,4,.84); border: 2px solid #ffd47a;
+  padding: .12em .7em .12em .16em; margin-top: 0; border-radius: 999px; background: rgba(14,9,4,.84); border: 2px solid #ffd47a;
   box-shadow: 0 0 18px rgba(255,200,90,.5), 0 6px 14px rgba(0,0,0,.6); color: #fff3d0; font-size: clamp(17px, 3.4vh, 36px); white-space: nowrap; }
 #callout.hidden { display: none; }
 #callout canvas { width: 1.55em; height: 1.55em; flex: none; }
 #callout .co-t { display: flex; flex-direction: column; line-height: 1; }
 #callout b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .04em; text-shadow: 0 0 10px rgba(255,200,100,.7); }
 #callout i { font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .42em; letter-spacing: .18em; color: #ffd47a; margin-top: .25em; }
-#callout::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
+#callout::after { content: ''; position: absolute; left: calc(50% + var(--po, 0px)); bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
 #callout.reh { border-style: dashed; }
-#callout.up::after { bottom: auto; top: -15px; margin-left: -13px; border: 13px solid transparent; border-bottom: 15px solid #ffd47a; border-top: 0; filter: drop-shadow(0 0 5px rgba(255,210,110,.9)); }
-#callout.up { margin-top: 18px; }
+#callout.up::after { bottom: auto; top: -15px; left: calc(50% + var(--po, 0px)); margin-left: -13px; border: 13px solid transparent; border-bottom: 15px solid #ffd47a; border-top: 0; filter: drop-shadow(0 0 5px rgba(255,210,110,.9)); }
+#callout.up { margin-top: 0; }
+/* beside the target: the pointer leaves the pill's right (sl) or left (sr) end, level with the target */
+#callout.sl::after, #callout.sr::after { top: 50%; bottom: auto; left: auto; margin: -10px 0 0; border: 10px solid transparent; }
+#callout.sl::after { right: -12px; border-left: 12px solid #ffd47a; border-right: 0; }
+#callout.sr::after { left: -12px; border-right: 12px solid #ffd47a; border-left: 0; }
+#callout.ok.sl::after { border-left-color: #8ff0a8; border-top-color: transparent; } #callout.ok.sr::after { border-right-color: #8ff0a8; border-top-color: transparent; } #callout.ok.up::after { border-bottom-color: #8ff0a8; border-top-color: transparent; }
 /* edge markers: an armed temptation the camera has cut off; red disc with the sound's icon, chevron pointing at it */
 #edgemk .emk { position: fixed; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; z-index: 4; pointer-events: none; will-change: transform; }
 #edgemk .emk canvas { position: absolute; inset: 2px; width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 14px rgba(255,70,40,.9), 0 3px 8px rgba(0,0,0,.6); }
@@ -281,3 +293,62 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 .howmade { text-align: left; font-size: .78em; line-height: 1.35; border-top: 1px solid rgba(217,178,90,.4); margin-top: .6em; padding-top: .3em; }
 .howmade h3 { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .08em; margin: .2em 0 .3em; text-align: center; }
 .howmade p { margin: .25em 0; }
+
+/* the finale: the studio's practical lamps come up and the ON AIR sign blazes (opacity-only flicker) */
+#room .plamp { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255,236,190,.95), rgba(255,190,110,.5) 30%, rgba(255,150,70,.14) 62%, rgba(255,140,60,0)); }
+#room .plamp.glass { background: radial-gradient(closest-side, rgba(255,226,170,.7), rgba(255,180,90,.28) 45%, rgba(255,150,70,0)); }
+#room.fin .plamp { opacity: calc(var(--lk, 0) * .95); }
+#room.full .plamp.glass { display: none; }
+#room .plamp.pool { background: radial-gradient(closest-side, rgba(255,200,130,.42), rgba(255,170,90,.16) 55%, rgba(255,150,70,0)); }
+#room.fin #studio { filter: brightness(calc(1 + var(--lk, 0) * .14)) saturate(calc(1 + var(--lk, 0) * .08)); }
+.onair.blaze { color: #fffaf0; background: radial-gradient(circle, #ff8a5c, #c41a0c); border-color: #ffd77a; box-shadow: 0 0 18px 4px rgba(255,90,50,.85), 0 0 50px 12px rgba(255,70,40,.4); text-shadow: 0 0 8px rgba(255,230,200,.9); }
+#lamp::after { content: ''; position: absolute; inset: -60%; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgba(255,110,70,.55), rgba(255,70,40,.18) 55%, rgba(255,60,30,0)); transition: opacity .4s; }
+#lamp.blaze::after { opacity: 1; animation: blazefl 1.9s steps(1) infinite; }
+#lamp.blaze { background: radial-gradient(120% 140% at 50% 50%, #ff8a60, #c8200f 70%); border-color: #ffd77a; box-shadow: 0 0 50px 14px rgba(255,80,40,.7), 0 0 160px 50px rgba(255,60,30,.35), inset 0 0 0 3px #7a1208; }
+#lamp.blaze span { color: #fffaf0; text-shadow: 0 0 10px #fff, 0 0 26px rgba(255,200,150,.95), 0 0 60px rgba(255,80,40,.9); }
+@keyframes blazefl { 0% { opacity: 1 } 7% { opacity: .78 } 9% { opacity: 1 } 52% { opacity: .9 } 54% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { #lamp.blaze::after { animation: none; } }
+
+/* ---------- touch: a tap prompt on the title, the tap zones at the start of a show ---------- */
+.go .tp, .t-touch { display: none; }
+.t-touch { font-size: 14px; color: #cdbd98; line-height: 1.4; margin-top: 4px; }
+@media (hover: none) and (pointer: coarse) { .go .kb, .tcard .t-keys { display: none; } .go .tp { display: inline; } .t-touch { display: block; } .go { min-height: 52px; } }
+#tapz { position: fixed; left: 0; top: 0; bottom: 0; right: var(--bgw, 0px); pointer-events: none; z-index: 4; opacity: 0; }
+.portrait #tapz { right: 0; top: var(--bgh, 0px); }
+#tapz.on { animation: tapz 6.5s ease-out forwards; }
+#tapz i { box-sizing: border-box; position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 24vh; border: 2px dashed rgba(255,214,140,.55); background: rgba(255,200,110,.07); font-style: normal; }
+#tapz i.l { left: 0; width: 50%; border-right-width: 1px; } #tapz i.r { left: 50%; right: 0; border-left-width: 1px; }
+#tapz i.p { left: 82%; right: 0; top: auto; bottom: 0; height: 30vh; padding-bottom: 4vh; background: rgba(255,120,80,.12); border-color: rgba(255,150,110,.7); }
+#tapz b { font-family: 'Limelight', serif; font-weight: 400; font-size: 18px; letter-spacing: .12em; color: #ffe8b8; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+#tapz i.p b { font-size: 12px; letter-spacing: .04em; }
+@keyframes tapz { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* short windows (800x500 and the like): the title card keeps the logo and the button in view */
+@media (max-height: 600px) {
+  .tcard { padding: 8px 18px 10px; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); overflow-y: auto; }
+  .t-pre { font-size: 11px; } .tcard h1 { font-size: min(13vh, 6vw, 64px); }
+  .t-sub { font-size: 15px; } .t-pitch, .tcard .t-keys { display: none; } .t-ep { font-size: 12px; }
+  .go { margin: 6px 0 4px; font-size: 17px; } .t-links { margin-top: 4px; } #tRoutes { display: none; }
+}
+/* narrow portrait phones: the card fills the width under the backglass band, the button is always on screen */
+@media (max-width: 560px) {
+  #title { justify-content: center; align-items: flex-end; padding: 8px; }
+  .tcard { width: 100%; margin: 0; padding: 12px 14px 14px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .tcard h1 { font-size: min(13vw, 9vh); white-space: nowrap; }   /* 'BUMPER '36' is 6.3em wide in Limelight: 13vw keeps it inside the card down to 320px */ .t-sub { font-size: 15px; } .t-pitch { display: none; } #tRoutes { display: none; }
+  .go { font-size: 19px; width: 100%; }
+}
+
+/* the cast caption: a wrong sound came true and the cast plays along; a lit plate across the top of the table, big type */
+#castcap { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; display: none; box-sizing: border-box; padding: calc(8px * var(--ts)) calc(18px * var(--ts)) calc(10px * var(--ts)); text-align: center;
+  background: radial-gradient(120% 140% at 50% 0%, rgba(40,26,10,.93), rgba(12,8,4,.9) 70%); border: 2px solid var(--gold2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.45), inset 0 0 24px rgba(255,190,90,.18); }
+#castcap.show { display: block; animation: castin .5s cubic-bezier(.2,1.5,.4,1); }
+#castcap .who { font-family: 'Limelight', serif; color: var(--gold); letter-spacing: .14em; font-size: calc(17px * var(--ts)); text-shadow: 0 0 14px rgba(226,189,107,.5); }
+#castcap .said { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff3d6; font-size: calc(27px * var(--ts)); line-height: 1.18; margin-top: .12em; text-wrap: balance; text-shadow: 0 2px 0 rgba(0,0,0,.7), 0 0 18px rgba(255,200,120,.35); }
+.portrait #castcap .said { font-size: clamp(18px, 5.2vw, 26px); } .portrait #castcap .who { font-size: 13px; }
+@keyframes castin { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { #castcap.show { animation: none; } }
+
+/* phones: the show buttons are full-width single-line rows, never two-line tiles squeezed side by side */
+@media (max-width: 560px) {
+  #tShowRow { flex-wrap: wrap; gap: 6px; }
+  #tShowRow button { flex: 1 1 auto; white-space: nowrap; font-size: 14px; letter-spacing: .06em; padding: .5em .7em; min-height: 40px; }
+}

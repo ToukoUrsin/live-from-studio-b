@@ -219,29 +219,35 @@ for (const id of ['credits', 'gallery']) document.getElementById(id)!.addEventLi
 const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_MIN: Record<Tier, number> = { high: 1, mid: 0.75, low: 0.5 };
 const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
 // software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
-let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.5 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+// software GL's resolution floor: about 640 drawn pixels across the table's canvas, never under 0.5 (the old 0.42 floor read as pixels)
+const softFloor = () => Math.max(0.5, Math.min(0.6, 640 / Math.max(1, innerWidth - 300)));
+let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() + 0.06 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
-// software GL may go a step lower on low: the zoomed play view keeps labels sharper at 0.42 than the whole-table view at 0.5
-const prFloor = () => soft && tier === 'low' ? 0.42 : PR_MIN[tier];
-let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
+// software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
+const prFloor = () => soft ? Math.max(softFloor(), Math.min(PR_MIN[tier], 0.75)) : PR_MIN[tier];
+let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0, halfTrial = 0, fullDraws = 0, halfDone = false;
 function adapt(dt: number) {
   if (noAdapt) return;
   if (adaptAfter > 0) { adaptAfter -= dt; return; }
   ftAcc += dt; ftN++;
   if (ftAcc < 0.5) return;
   const avg = ftAcc / ftN; ftAcc = 0; ftN = 0;
+  // half rate is a trial: kept only if it draws at least as many frames a second as full rate did (when the GL draw is
+  // the smaller part of a frame, skipping it every other frame lowers the drawn rate)
+  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; if (1 / (2 * avg) < fullDraws * 0.97) { halfRate = false; view.setRenderEvery(1); } }
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
     else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
     else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
-    else if (soft && !halfRate && avg > 0.034) { halfRate = true; view.setRenderEvery(2); } // only below 30 draws a second: halving never costs drawn frames
+    else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2; } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
   (window as any).__perf = { avg, pr, tier, half: halfRate };
 }
 
 // ---------------- loop ----------------
+const titleEl = document.getElementById('title')!;
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
 /** the banner never prints over the apron's own lettering: while the apron is on screen the banner becomes a plate laid over the
  *  whole apron (opaque, the apron's width), else it sits in its usual slot at the bottom of the playfield */
@@ -262,6 +268,8 @@ function frame(now: number) {
   if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
+  // software GL: the attract table behind the title card draws every other frame (the card and its buttons stay at full rate)
+  if (soft) view.setRenderEvery(halfRate || !titleEl.classList.contains('hidden') ? 2 : 1);
   view.render(v, paused ? 0 : dt);
   placeBanner();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
