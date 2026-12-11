@@ -70,6 +70,10 @@ try {
   await waitFor(page, () => { const g = window.__b36.game; return g.active && !g.active.done; }, 60000);
   const first = await page.evaluate(() => { const g = window.__b36.game; return { air: +(g.airT0 >= 0 ? g.airT0 : -1).toFixed(1), armed: g.active && g.active.armed, id: g.active && g.active.st.id }; });
   ok('cowbellStaysLit', aired && JSON.stringify(first.armed || '').includes('cowbell'), first);
+  // 5b) round 11: the director's dare is set a few seconds after the show goes on the air (view().replay.dare) and named on the goal line
+  const dared = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.dare; }, 20000);
+  const dr = await page.evaluate(() => ({ dare: window.__b36.v.replay && window.__b36.v.replay.dare, n: localStorage.getItem('bumper36.dare.' + window.__b36.game.ep.id) }));
+  ok('dareSet', !!dared && dr.dare && dr.dare.short && dr.dare.goal > 0 && dr.n, dr);
   // 6) the paper: input is ignored for 2 s, Space never starts AGAIN, Enter does after the lock
   await page.evaluate(() => window.__b36.game.signOffEarly());
   await waitFor(page, () => window.__b36.state === 'paper', 120000);

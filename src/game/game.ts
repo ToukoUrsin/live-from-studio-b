@@ -33,7 +33,7 @@ export interface Step { k: string; id: string; who?: string; text?: string; file
   ride?: { label: string; tap?: string; loop?: string; until: string; drop?: { who: string; text: string } } }
 export interface Episode { id: string; title: string; aired: string; steps: Step[] }
 export interface CueView { prop: string; label: string; objLabel: string; pencil: boolean; rehearsal: boolean; hurry: boolean; toyHint: string[]; demo?: boolean }
-export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number; combos?: number; skill?: number; drains?: number; standby?: number; why?: string; finale?: { hits: number; steps: number; secs: number; toys: string[] } }
+export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number; combos?: number; skill?: number; dare?: { text: string; made: boolean }; twist?: { name: string; pts: number }; drains?: number; standby?: number; why?: string; finale?: { hits: number; steps: number; secs: number; toys: string[] } }
 /** the backglass across the top of the screen (look builder draws it; fields agreed in look-notes.md, round 8): what the story needs where the eyes are */
 export interface BoardView {
   show: { title: string; series: string; aired: string }; scene: string; onAir: boolean; rehearsal: boolean;
@@ -60,7 +60,39 @@ export const DRAIN_HOLD = 1.0, LANE_IDLE = 2.5;
 /** the show's first ball waits this long untouched in the plunger lane before it launches itself (round 10: was a 2.4 s auto launch, which took the skill shot away) */
 export const FIRST_IDLE = 8;
 /** FOOTSTEPS: rollover passes (both sides together) that pay the FOOTSTEPS award and relight an unlit outlane SAVE (tuned with tools/show-sim.mjs, look-notes round 10b) */
+
+/** round 11, replay: one director's dare a show (a goal for this show only; it rotates show to show, two of ten belong to one episode) */
+export const DARE_PTS = 7500;
+export const DARES: { id: string; ep?: string; text: string; short: string; goal: number }[] = [
+  { id: 'mark4', text: 'Four cues on the mark in a row (the clean run at x5)', short: 'FOUR ON THE MARK IN A ROW', goal: 1 },
+  { id: 'b2b2', text: 'Two BACK TO BACKS: twice, two cues on the mark inside 15 s', short: 'TWO BACK TO BACKS', goal: 2 },
+  { id: 'steps3', text: 'Walk the FOOTSTEPS three times (48 rollover steps)', short: 'FOOTSTEPS THREE TIMES', goal: 3 },
+  { id: 'wind150', text: 'Crank the WIND MACHINE 150 turns', short: 'WIND MACHINE: 150 TURNS', goal: 150 },
+  { id: 'air2', text: 'Light A-I-R twice', short: 'A-I-R TWICE', goal: 2 },
+  { id: 'orbit3', text: 'Three sponsor orbits', short: 'THREE SPONSOR ORBITS', goal: 3 },
+  { id: 'jackpot2', text: 'Two FIRE JACKPOTS: start the fire truck multiball and shoot the SIREN twice', short: 'TWO FIRE JACKPOTS', goal: 2 },
+  { id: 'nodrain', text: 'Ninety seconds on the air without a drain', short: '90 S WITHOUT A DRAIN', goal: 90 },
+  { id: 'phone15', ep: 'ep1', text: 'Keep the station PHONE ringing: 15 hits', short: 'PHONE: 15 RINGS', goal: 15 },
+  { id: 'knock5', ep: 'ep2', text: 'Knock on the mine shaft: hit KNOCK 5 times', short: 'KNOCK 5 TIMES', goal: 5 },
+];
+/** round 11, replay: the director's twist, called once a show after about two minutes on the air; three shared, two per episode */
+export const TWIST_AT = 120;
+export const TWISTS: { id: string; ep?: string; name: string; text: string; secs: number; goal: string; targets?: string[]; sfx?: string }[] = [
+  { id: 'audience', goal: 'BUMPERS PAY 1,000', name: 'STUDIO AUDIENCE', text: 'A live audience in the studio: every bumper pays 1,000 for 30 s', secs: 30, sfx: 'applause' },
+  { id: 'sponsor', goal: 'ORBIT 5,000 \u00b7 A-I-R LANES 2,500', name: "SPONSOR'S MINUTE", text: 'The sponsor is listening for 30 s: the sponsor orbit pays 5,000 and every A-I-R lane 2,500', secs: 30, sfx: 'bell' },
+  { id: 'double', goal: 'CUES ON THE MARK PAY DOUBLE', name: 'DOUBLE TIME', text: 'The network is listening: cues on the mark pay double for 45 s', secs: 45, sfx: 'buzzer' },
+  { id: 'chase', goal: 'MOTOR, GEARS, BRAKES', ep: 'ep1', name: 'THE CHASE', text: 'The rangers chase the car: MOTOR, GEARS and BRAKES in 30 s, 1,500 each, 10,000 for all three', secs: 30, targets: ['motor', 'motor_up', 'motor_stop'], sfx: 'motor_up' },
+  { id: 'firewatch', goal: 'SHOOT THE SIREN: MULTIBALL', ep: 'ep1', name: 'FIRE WATCH', text: 'Smoke on the ridge: the SIREN lights the fire truck multiball now', secs: 20, sfx: 'siren' },
+  { id: 'cavein', goal: 'KNOCK, DOOR OPEN, MOTOR UP', ep: 'ep2', name: 'CAVE-IN', text: 'The mine roof gives: KNOCK, DOOR OPEN and MOTOR UP in 30 s dig them out, 1,500 each, 10,000 for all three', secs: 30, targets: ['knock', 'door_open', 'motor_up'], sfx: 'thunder' },
+  { id: 'goldstrike', goal: 'WIND MACHINE PAYS 250 A TURN', ep: 'ep2', name: 'GOLD STRIKE', text: 'Gold in the lost mine: every WIND MACHINE turn pays 250 for 30 s', secs: 30, sfx: 'gears' },
+];
+const DARE_KEY = 'bumper36.dare.', TWIST_KEY = 'bumper36.twist.';
+function readJSON<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } }
+function writeJSON(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } }
+
 export const STEP_GOAL = 16;
+/** round 11: the director's dare and the twist for the backglass (view().replay) */
+export interface ReplayView { dare: { id: string; text: string; short: string; n: number; goal: number; made: boolean } | null; twist: { id: string; name: string; text: string; secs: number; frac: number; targets: string[]; got: string[] } | null }
 /** the renderer's FOOTSTEPS rollovers and WIND MACHINE spinner (view().foley; positions are in the table: table.rollovers, table.spinner) */
 export interface FoleyView { steps: { n: number; goal: number }; rollovers: { id: string; x: number; y: number; lit: number }[]; spinner: { x: number; y: number; w: number; angle: number; speed: number } }
 export const QUICK_SECS = 3, B2B_SECS = 15, LOOP_SECS = 3;
@@ -391,6 +423,8 @@ export class Game {
   private spinKick(ballId: number) {
     const b = this.sim.balls.find(q => q.id === ballId); const v = b ? Math.hypot(b.vx, b.vy) : 1;
     const w = Math.min(25, 8 * v); if (w < 1) return;
+    // one whir per real crank (the drum spinning down), not a click per turn: a pass that barely adds speed makes no new sound
+    if (w > this.spinSpeed * 1.25 + 2 && this.gt - this.whirT > 0.25) { this.whirT = this.gt; this.audio.whir(w); this.spinSfx(); }
     this.spinSpeed = Math.max(this.spinSpeed, w); this.flash.set('spin', 1);
     if (this.gt - this.spinWindT > 1.5) { this.spinWindT = this.gt; void this.audio.play('audio/sfx/wind.mp3', 'table', { gain: Math.min(0.45, 0.12 + w / 60), deadline: 0.3, segs: [[0.3, Math.min(2.2, 0.6 + w / 12)]] }); }
     // with the storm on the air a hard crank brings the lightning (never more than one flash in 9 s)
@@ -399,19 +433,104 @@ export class Game {
   private spinTick(dt: number) {
     if (this.spinSpeed <= 0) return;
     this.spinAngle = (this.spinAngle + this.spinSpeed * Math.PI * 2 * dt) % (Math.PI * 2); this.spinRev += this.spinSpeed * dt;
-    while (this.spinRev >= 1) { this.spinRev -= 1; this.spins++; this.addListeners(this.flags.has('storm') ? 20 : 10, ''); this.audio.tick(); }
+    while (this.spinRev >= 1) {
+      this.spinRev -= 1; this.spins++; this.turnQ.push(this.gt); while (this.turnQ[0] < this.gt - 1) this.turnQ.shift(); this.turnPeak = Math.max(this.turnPeak, this.turnQ.length);
+      if (this.twistOn('goldstrike')) this.twistPay(250, 'GOLD STRIKE'); else this.addListeners(this.flags.has('storm') ? 20 : 10, '');
+      // only the last slow turns tick, each a little different in pitch (the whir covers the fast ones)
+      if (this.spinSpeed < 4 && this.gt - this.tickT >= 0.2) { this.tickT = this.gt; this.audio.tick(2400 + this.sim.rng() * 1400); this.spinSfx(); }
+    }
     this.spinSpeed = Math.max(0, this.spinSpeed - dt * (1.2 * this.spinSpeed + 1.5));
     if (this.spinSpeed === 0) this.spinRev = 0;
   }
+  private whirT = -9; private tickT = -9; private sfxQ: number[] = []; private turnQ: number[] = [];
+  /** spinner sound starts (whirs and ticks) and turns: total, and the most in any one second (show-sim reads these) */
+  spinSfxN = 0; spinSfxPeak = 0; turnPeak = 0;
+  private spinSfx() { this.spinSfxN++; this.sfxQ.push(this.gt); while (this.sfxQ[0] < this.gt - 1) this.sfxQ.shift(); this.spinSfxPeak = Math.max(this.spinSfxPeak, this.sfxQ.length); }
   foleyView(): FoleyView {
     const T = this.sim.table as any;
     return { steps: { n: this.steps, goal: this.stepGoal }, rollovers: (T.rollovers || []).map((r: { id: string; x: number; y: number }) => ({ ...r, lit: this.flash.get('roll:' + r.id.slice(4)) ?? 0 })),
       spinner: { ...(T.spinner || { x: 0, y: 0, w: 0 }), angle: this.spinAngle, speed: this.spinSpeed } };
   }
+
+  // ---------------- replay: the director's dare (one a show, rotating) and the mid-show twist (round 11) ----------------
+  dare: { id: string; text: string; short: string; goal: number; base: number; made: boolean; t0: number; shown: number } | null = null;
+  twist: { id: string; name: string; text: string; t0: number; T: number; targets: string[]; got: string[]; pts: number } | null = null;
+  twistAt = TWIST_AT; twistDone = false; twistLog: { id: string; pts: number; got: number }[] = []; dareLog: { id: string; made: boolean; at: number }[] = [];
+  objHits: Record<string, number> = {}; jackpotsAll = 0; airBonuses = 0; orbits = 0; lastDrainT = -1;
+  /** what the dare counts, read live (the dare's base is subtracted, so only this show's play counts) */
+  private dareCount(id: string): number {
+    switch (id) {
+      case 'mark4': return this.combo >= 5 ? 1 : 0;
+      case 'b2b2': return this.comboCount['BACK TO BACK'] || 0;
+      case 'steps3': return this.stepAwards;
+      case 'wind150': return this.spins;
+      case 'air2': return this.airBonuses;
+      case 'orbit3': return this.orbits;
+      case 'jackpot2': return this.jackpotsAll;
+      case 'nodrain': return this.ballInPlay() ? Math.floor(this.gt - Math.max(this.lastDrainT, this.dare?.t0 ?? 0)) : 0;
+      case 'phone15': return this.objHits['bumperR'] || 0;
+      case 'knock5': return this.objHits['t_knock'] || 0;
+    }
+    return 0;
+  }
+  private dareStart() {
+    const pool = DARES.filter(d => !d.ep || d.ep === this.ep.id);
+    let k: number;
+    if (this.bot || this.attractMode) k = Math.floor(this.sim.rng() * pool.length);
+    else { const st = readJSON(DARE_KEY + this.ep.id, { n: 0 }); k = st.n % pool.length; writeJSON(DARE_KEY + this.ep.id, { n: st.n + 1 }); }
+    const d = pool[k]; const absolute = d.id === 'mark4' || d.id === 'nodrain';
+    this.dare = { id: d.id, text: d.text, short: d.short, goal: d.goal, base: absolute ? 0 : this.dareCount(d.id), made: false, t0: this.gt, shown: 0 };
+    this.bn("DIRECTOR'S DARE: " + d.short, 'info'); this.audio.cueCall();
+    this.ev("THE DIRECTOR'S DARE", d.text + ' \u00b7 ' + DARE_PTS.toLocaleString('en-US') + ' if you make it. A new dare every show.', 'info');
+  }
+  dareProgress(): number { const d = this.dare; return d ? (d.made ? d.goal : Math.max(0, Math.min(d.goal, this.dareCount(d.id) - d.base))) : 0; }
+  private dareTick() {
+    const d = this.dare; if (!d || d.made || !this.live || this.closing || this.tilted || this.over) return;
+    const p = this.dareProgress();
+    if (p < d.goal) { if (p > d.shown && d.id !== 'nodrain' && (d.goal <= 3 || p === Math.floor(d.goal / 2))) { d.shown = p; this.bn('DARE: ' + d.short + ' \u00b7 ' + p + '/' + d.goal, 'info'); } else if (p > d.shown && d.goal <= 3) d.shown = p; return; }
+    d.made = true; this.dareLog.push({ id: d.id, made: true, at: +(this.gt - this.airT0).toFixed(1) });
+    this.addListeners(DARE_PTS, "DIRECTOR'S DARE"); this.bn('DARE MADE \u00b7 +' + DARE_PTS.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('onair', 1.5);
+    void this.audio.play('audio/sfx/applause.mp3', 'onair', { gain: 0.4, deadline: 0.4, segs: [[0.2, 1.8]] });
+    this.ev('DARE MADE', d.text + ': the director tips his hat. +' + DARE_PTS.toLocaleString('en-US'), 'good');
+  }
+  twistOn(id: string) { const w = this.twist; return !!w && w.id === id && this.gt < w.t0 + w.T; }
+  private twistTick() {
+    const w = this.twist;
+    if (w && this.gt >= w.t0 + w.T) {
+      this.twist = null; this.twistLog.push({ id: w.id, pts: w.pts, got: w.got.length });
+      this.ev(w.name + ' IS OVER', w.targets.length ? w.got.length + ' of ' + w.targets.length + ' found' : 'Back to the script', 'info'); this.status();
+    }
+    if (this.twistDone || !this.live || this.airT0 < 0 || this.gt - this.airT0 < this.twistAt || this.multiball || this.wizard || this.closing || this.standby || this.tilted || this.over || !this.ballInPlay()) return;
+    this.twistDone = true;
+    const pool = TWISTS.filter(x => (!x.ep || x.ep === this.ep.id) && (x.id !== 'firewatch' || (!this.mbLit && !this.multiUsed)));
+    let k: number;
+    if (this.bot || this.attractMode) k = Math.floor(this.sim.rng() * pool.length);
+    else { const st = readJSON(TWIST_KEY + this.ep.id, { n: Math.floor(Math.random() * 5) }); k = st.n % pool.length; writeJSON(TWIST_KEY + this.ep.id, { n: st.n + 1 }); }
+    const x = pool[k];
+    const targets = (x.targets || []).map(p => this.objOfProp(p)?.id).filter((s): s is string => !!s);
+    this.twist = { id: x.id, name: x.name, text: x.text, t0: this.gt, T: x.secs, targets, got: [], pts: 0 };
+    this.bn('TWIST: ' + x.name, 'chaos'); this.ev('THE DIRECTOR CALLS A TWIST: ' + x.name, x.text, 'chaos'); this.shake = Math.max(this.shake, 0.5);
+    if (x.sfx) void this.audio.play('audio/sfx/' + x.sfx + '.mp3', 'onair', { gain: 0.55, deadline: 0.4, segs: [[0, 1.6]] });
+    this.audio.cueCall();
+    if (x.id === 'firewatch') { this.mbLit = true; this.flash.set('arrow:t_siren', 2); }
+    this.status();
+  }
+  private twistPay(n: number, why: string) { if (this.twist) this.twist.pts += n; this.addListeners(n, why); }
+  private twistObject(id: string) {
+    const w = this.twist; if (!w || !this.twistOn(w.id) || !w.targets.includes(id) || w.got.includes(id)) return;
+    w.got.push(id); this.twistPay(1500, w.name); this.audio.chime(988 + 200 * w.got.length, 0.3); this.flash.set('arrow:' + id, 2);
+    if (w.got.length === w.targets.length) { this.twistPay(10000, w.name); this.bn(w.name + ' \u00b7 ALL THREE +10,000', 'good'); this.audio.jackpot(); w.T = Math.min(w.T, this.gt - w.t0 + 1.5); }
+    else this.bn(w.name + ' \u00b7 ' + w.got.length + ' OF ' + w.targets.length, 'good');
+  }
+  replayView() {
+    const d = this.dare, w = this.twist && this.twistOn(this.twist.id) ? this.twist : null;
+    return { dare: d ? { id: d.id, text: d.text, short: d.short, n: this.dareProgress(), goal: d.goal, made: d.made } : null,
+      twist: w ? { id: w.id, name: w.name, text: w.text, secs: Math.max(0, w.t0 + w.T - this.gt), frac: Math.max(0, 1 - (this.gt - w.t0) / w.T), targets: w.targets, got: w.got } : null };
+  }
   /** all three top-lane letters lit: the ON AIR bonus, both kickers relit */
   private airCheck() {
     if (this.lanes.size !== 3) return;
-    this.lanes.clear(); this.addListeners(1000 * this.combo, 'A-I-R: ON AIR BONUS'); this.bn('ON AIR BONUS', 'good'); this.audio.jackpot();
+    this.lanes.clear(); this.airBonuses++; this.addListeners(1000 * this.combo, 'A-I-R: ON AIR BONUS'); this.bn('ON AIR BONUS', 'good'); this.audio.jackpot();
     if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ev('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); }
   }
   // ---------------- named combos ----------------
@@ -442,6 +561,7 @@ export class Game {
     if (!left && this.flightStart >= 0) { this.flightLog.push(this.gt - this.flightStart); this.flightStart = -1; }
     if (this.attractMode) { if (!left) { this.serve(); this.autoLaunch(0.8); } return; }
     if (this.over) return;
+    if (!left && this.live) this.lastDrainT = this.gt;
     // the rehearsal's fire-truck demo: a drained ball with another still in play is not re-served, so the multiball ends
     if (this.rehearsal && left > 0) { if (this.multiball && left === 1) this.endMultiball(); return; }
     if (!this.tilted && (left === 0 || this.multiball) && (this.rehearsal || this.gt < this.saveUntil || this.wizard)) {
@@ -501,10 +621,14 @@ export class Game {
     if (this.rehearsal) return 'REHEARSAL: HIT THE CALLED TARGETS \u00b7 S SKIPS';
     if (this.standby && this.live && !this.closing) return (this.firstShow ? 'STAND-BY BALL' : 'STAND-BY \u00b7 EACH DRAIN -2,500') + ' \u00b7 ABOUT ' + this.minsLeft() + ' MIN TO SIGN-OFF';
     if (!this.live) return 'STAND BY';
+    const tw = this.twist && this.twistOn(this.twist.id) ? this.twist : null;
+    if (tw) return 'TWIST: ' + (TWISTS.find(x => x.id === tw.id)?.goal || tw.name) + ' \u00b7 ' + Math.ceil(tw.t0 + tw.T - this.gt) + ' S';
     if (this.multiball) return 'MULTIBALL: SIREN IS THE JACKPOT';
     if (this.mbLit) return 'SHOOT THE SIREN: MULTIBALL';
     if (this.extraLit) return 'EXTRA BALL LIT: SPONSOR ORBIT';
     const need = (this.multiUsed ? 4 : 2) - this.cleanSinceMb;
+    // the dare shares the goal line, four seconds each
+    if (this.dare && !this.dare.made && Math.floor(this.gt / 4) % 2) return 'DARE: ' + this.dare.short + (this.dare.goal > 1 ? ' \u00b7 ' + this.dareProgress() + '/' + this.dare.goal : '');
     return need + ' CLEAN CUE' + (need === 1 ? '' : 'S') + ' LIGHT MULTIBALL';
   }
   status() {
@@ -565,6 +689,7 @@ export class Game {
     this.lightsOut = Math.max(0, this.lightsOut - dt * 1.6);
     this.updateToys(dt);
     this.spinTick(dt);
+    this.dareTick(); this.twistTick();
     this.updateStorm(dt);
     this.updateLamps();
     const sp = this.sim.balls.reduce((m, b) => Math.max(m, Math.hypot(b.vx, b.vy)), 0);
@@ -585,7 +710,7 @@ export class Game {
     this.direct = this.gt - this.flipShotT < 2.2 && !this.bounced && this.flipSlow; if (e.kind === 'bumper' || e.kind === 'sling' || e.kind === 'toy') this.bounced = true;
     if (this.tilted) { if (e.kind === 'bumper') this.audio.post(1); return; }
     if ((e.kind === 'bumper' || e.kind === 'target') && this.live && !this.closing && this.gt < this.adlibT) this.addListeners(ADLIB_PAY, 'AD-LIB');
-    if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); this.addListeners(this.wizard ? 300 * this.combo : 10, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(20, ''); } return; }
+    if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); if (this.wizard) this.addListeners(300 * this.combo, ''); else if (this.twistOn('audience')) this.twistPay(1000, 'STUDIO AUDIENCE'); else this.addListeners(10, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(20, ''); } return; }
     if (e.kind === 'target') { this.flash.set(id, 1); this.audio.target(); this.addListeners(this.wizard ? 1000 * this.combo : 20, ''); this.onObject(id); return; }
     if (e.kind === 'sling') { this.flash.set(id, 1); this.audio.sling(); this.addListeners(10, ''); this.demoHit(); return; }
     if (e.kind === 'postkick') { this.audio.knocker(); this.audio.post(1); this.flash.set('upPost', 1); this.shake = Math.max(this.shake, 0.3); return; }
@@ -600,13 +725,13 @@ export class Game {
     if (id === 'spin') { this.spinKick(ballId); return; }
     if (id.startsWith('lane') && id.length === 5) {
       const l = id[4]; this.audio.rollover();
-      this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(25, '');
+      this.lanes.add(l); this.flash.set('lane:' + id, 1); if (this.twistOn('sponsor')) { this.twistPay(2500, "SPONSOR'S MINUTE"); this.bn("SPONSOR'S MINUTE +2,500", 'good'); } else this.addListeners(25, '');
       if (this.gt - this.orbitAt < LOOP_SECS) { this.orbitAt = -99; this.namedCombo('ROUND TRIP', 1500, 'Sponsor orbit into the ' + l + ' lane: +1,500'); }
       this.airCheck();
       return;
     }
     if (id === 'orbitL' && dir > 0) {
-      this.flash.set('orbit', 1); this.audio.lane(); this.addListeners(500, 'SPONSOR ORBIT'); if (this.gt - this.launchAt > 1.5) this.orbitAt = this.gt;
+      this.flash.set('orbit', 1); this.audio.lane(); if (this.live) this.orbits++; if (this.twistOn('sponsor')) { this.twistPay(5000, "SPONSOR'S MINUTE"); this.bn("SPONSOR'S MINUTE +5,000", 'good'); } else this.addListeners(500, 'SPONSOR ORBIT'); if (this.gt - this.launchAt > 1.5) this.orbitAt = this.gt;
       if (this.extraLit) { this.extraLit = false; this.extraBalls++; this.bn('EXTRA BALL', 'good'); this.audio.knocker(); this.ev('EXTRA BALL', 'The sponsor buys you another ball', 'good'); }
       return;
     }
@@ -646,6 +771,7 @@ export class Game {
   private onObject(id: string, via = '') {
     const info = this.propOf(id); if (!info) return;
     if (this.wizard) { if (this.finale?.lit === id) this.finaleHit(id); else this.audio.chime(880 + this.sim.rng() * 600, 0.25); return; }
+    if (this.live && !this.closing) { this.objHits[id] = (this.objHits[id] || 0) + 1; this.twistObject(id); }
     const c = this.active;
     if (c && !c.done) {
       // the rehearsal demo: the red cowbell (ricochets count), or after 20 s anything at all
@@ -660,7 +786,7 @@ export class Game {
     }
     // multiball: the siren is the jackpot, worth 1,000 more each time this multiball
     if (info.toy === 'fire' && this.multiball && this.live && !this.closing) {
-      const v = (2000 + 500 * this.jackpots++) * this.combo; this.addListeners(v, 'JACKPOT'); this.bn('JACKPOT ' + v.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('arrow:' + id, 1); this.shake = 0.8; this.status(); return;
+      const v = (2000 + 500 * this.jackpots++) * this.combo; this.jackpotsAll++; this.addListeners(v, 'JACKPOT'); this.bn('JACKPOT ' + v.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('arrow:' + id, 1); this.shake = 0.8; this.status(); return;
     }
     // the siren is the multiball start shot once it is lit
     if (info.toy === 'fire' && this.mbLit && this.live && !this.closing && !this.multiball) {
@@ -742,6 +868,7 @@ export class Game {
     this.airT0 = this.gt - s.air; this.serve(); this.firstIdle = true; this.raisePost(15);
     this.ui.onAir(true); this.ui.score(this.listeners, 0, ''); if (s.scene) this.ui.scene(s.scene);
     this.bn('BACK ON THE AIR', 'good'); this.ev('BACK ON THE AIR', 'The show picks up after the last cue', 'good'); this.status();
+    this.later(6, () => { if (this.live && !this.over && !this.closing && !this.dare) this.dareStart(); });
     void this.runShow(s.at);
   }
   private spawnCow() {
@@ -807,6 +934,8 @@ export class Game {
     if (this.live) L.set('onair', 0.9 + (this.flash.has('onair') ? 1 : 0));
     // during a cue, the toy props glow faintly red: the chaos option
     if (this.active && !this.active.done) for (const pr of this.active.armed) { const o = this.objOfProp(pr); if (o) L.set('arrow:' + o.id, Math.max(L.get('arrow:' + o.id) ?? 0, 0.55 + 0.45 * Math.sin(t * 5))); }
+    // a twist's targets (THE CHASE, CAVE-IN) flash quickly until found
+    if (this.twist && this.twistOn(this.twist.id)) for (const id of this.twist.targets) if (!this.twist.got.includes(id)) L.set('arrow:' + id, Math.max(L.get('arrow:' + id) ?? 0, Math.sin(t * 7) > 0 ? 1.4 : 0.3));
     // the called target's own insert flashes gold while its cue is live
     if (this.active && !this.active.done && this.active.objId) { const id = this.active.objId; L.set(id.startsWith('t_') ? 'arrow:' + id : 'bump:' + id, Math.sin(t * 10) > 0 ? 1.6 : 0.5); }
     if (this.mbLit && !this.multiball && this.live) L.set('arrow:t_siren', Math.sin(t * 9) > 0 ? 1.3 : 0.3);
@@ -833,6 +962,7 @@ export class Game {
     v.storm = this.storm; v.lightning = this.lightning; v.lightsOut = this.lightsOut; v.shake = this.shake; v.attract = this.attractMode; v.t = this.gt;
     (v as ViewState & { board?: BoardView | null }).board = this.board(v.cast ?? null);
     (v as ViewState & { foley?: FoleyView }).foley = this.foleyView();
+    (v as ViewState & { replay?: ReplayView }).replay = this.replayView();
   }
   // ---------------- the backglass (view().board) ----------------
   private lastEv: { title: string; sub: string; kind: 'good' | 'bad' | 'chaos' | 'info'; t: number } | null = null;
@@ -1035,6 +1165,7 @@ export class Game {
     void this.audio.play('audio/sfx/onair.mp3', 'onair', { gain: 0.7 });
     this.ball = 1; this.raisePost(15); this.saveUntil = Math.max(this.saveUntil, this.gt + this.newBallSave()); if (this.lifeStart >= 0) this.lifeStart = this.gt; this.flash.set('onair', 1); this.status(); this.airT0 = this.gt;
     this.later(3, () => this.ev('TWO WAYS TO WIN', ROUTES, 'info'));
+    this.later(7, () => { if (this.live && !this.over && !this.closing) this.dareStart(); });
     await this.wait(0.8);
   }
   /** the cast's cover for a wrong sound: its words go up on the playfield (view().reaction) and the table ducks under it */
@@ -1053,6 +1184,7 @@ export class Game {
         this.clean++;
         // the cues are the show: a clean cue pays 1,500 a step of the clean run (x1 to x5), the playfield only small change
         let pts = (st.pencil ? 1200 : 1500) * this.combo;
+        if (this.twistOn('double')) { if (this.twist) this.twist.pts += pts; pts *= 2; }
         if (HURRY.has(st.id)) { pts += this.lastHurry; this.bn('HURRY-UP ' + this.lastHurry.toLocaleString('en-US'), 'good'); }
         this.addListeners(pts, 'ON CUE: ' + (info?.label || st.prop) + (this.combo > 1 ? ' (' + this.combo + '\u00d7)' : ''));
         this.combo = Math.min(5, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
@@ -1220,7 +1352,8 @@ export class Game {
     const txt = tier === 'wild' ? WILDS[key] : tier === 'great' ? ENDINGS[key] : FLOPS[key];
     clearShow();
     this.lastResult = { key, tier }; this.airSecs = this.airT0 >= 0 ? this.gt - this.airT0 : 0;
-    this.ui.ended({ listeners: this.listeners, ending: key, head: txt?.head, sub: tier === 'flop' && txt ? txt.sub + ' ' + flopLine(tin) : txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs, combos: Object.entries(this.comboCount).filter(([k]) => k !== 'SKILL SHOT').reduce((s, [, n]) => s + n, 0), skill: this.skillShots, drains: this.drains, standby: this.standby, why: tier === 'flop' ? lockedWhy(tin) : undefined, finale: this.finale ? { hits: this.finale.hits, steps: this.finale.n, secs: +(this.gt - this.finale.t0).toFixed(1), toys: this.finale.toys } : undefined });
+    const tl = this.twistLog[0] || (this.twist ? { id: this.twist.id, pts: this.twist.pts } : null);
+    this.ui.ended({ dare: this.dare ? { text: this.dare.text, made: this.dare.made } : undefined, twist: tl ? { name: TWISTS.find(x => x.id === tl.id)!.name, pts: tl.pts } : undefined, listeners: this.listeners, ending: key, head: txt?.head, sub: tier === 'flop' && txt ? txt.sub + ' ' + flopLine(tin) : txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs, combos: Object.entries(this.comboCount).filter(([k]) => k !== 'SKILL SHOT').reduce((s, [, n]) => s + n, 0), skill: this.skillShots, drains: this.drains, standby: this.standby, why: tier === 'flop' ? lockedWhy(tin) : undefined, finale: this.finale ? { hits: this.finale.hits, steps: this.finale.n, secs: +(this.gt - this.finale.t0).toFixed(1), toys: this.finale.toys } : undefined });
   }
 
   // ---------------- autoplay (tests and the attract film) ----------------

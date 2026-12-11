@@ -151,7 +151,17 @@ export class AudioEngine {
   /** FOOTSTEPS: one footstep on the foley gravel tray (a soft heel thump and a short crunch, all code-made) */
   step() { this.thump(110, 60, 0.06, 0.35); this.nz(0.07, 2400, 0.9, 0.3); this.nz(0.05, 900, 0.8, 0.22, 'bandpass', 'table'); }
   /** WIND MACHINE: one turn of the spinner's crank, a small wooden tick */
-  tick() { this.click(0.12, 3000, 0.004); }
+  tick(hp = 3000) { this.click(0.1, hp, 0.004); }
+  /** WIND MACHINE: the drum spinning down after a crank. Noise through a band that falls in pitch, pulsed at the blade rate as it slows: a whir, not a click per turn */
+  whir(speed: number) {
+    const c = this.ctx, t = this.now; const T = Math.max(0.3, Math.log((1.2 * speed + 1.5) / 1.5) / 1.2);
+    const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(700 + speed * 45, t); f.frequency.exponentialRampToValueAtTime(420, t + T);
+    const am = c.createGain(); am.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; const depth = c.createGain(); depth.gain.value = 0.45; lfo.connect(depth); depth.connect(am.gain);
+    lfo.frequency.setValueAtTime(Math.max(3, speed * 2), t); lfo.frequency.exponentialRampToValueAtTime(3, t + T);
+    const g = c.createGain(); const peak = Math.min(0.2, 0.05 + speed / 130); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.03); g.gain.setTargetAtTime(0.0001, t + 0.05, T / 3);
+    s.connect(f); f.connect(am); am.connect(g); g.connect(this.buses.table); s.start(t, Math.random() * 1.5); lfo.start(t); s.stop(t + T + 0.2); lfo.stop(t + T + 0.2);
+  }
   rollover() { this.nz(0.03, 3500, 2, 0.25); this.chime(1318, 0.15); }
   /** a cue goes live: the studio's two-note cue light, over the table and under the voices */
   cueCall() { this.chime(988, 0.34); this.chime(1318, 0.34, 0.13); }
