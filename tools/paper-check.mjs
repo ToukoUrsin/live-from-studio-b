@@ -11,19 +11,19 @@ export function paperText(r) {
     r.clean + ' ' + pl(r.clean, 'cue') + ' on the mark',
     r.wrong + ' wrong ' + pl(r.wrong, 'sound') + ' on the air',
     r.missed + ' ' + pl(r.missed, 'cue') + ' missed · ' + (r.drains ?? 0) + ' ' + pl(r.drains ?? 0, 'drain') + (r.standby ? ' · ' + r.standby + ' stand-by' : ''),
-    r.story + ' ' + pl(r.story, 'thing') + ' came true',
+    r.story + ' ' + pl(r.story, 'thing') + ' came true' + (r.came?.length ? ': ' + r.came.join(', ') : ''),
     'best clean run ×' + r.bestCombo + ' · ' + r.adlibs + ' ' + pl(r.adlibs, 'ad-lib'),
   ];
   if (r.finale?.steps) facts.push('gold run at the close ' + r.finale.hits + ' of ' + r.finale.steps);
   // round 12: the director's dare and the twist
   if (r.dare) facts.push("director's dare " + (r.dare.made ? 'MADE' : 'missed') + ' · ' + (r.dare.short || r.dare.text));
   if (r.twist) facts.push('twist ' + r.twist.name + ' · ' + (r.twist.pts ? '+' + r.twist.pts.toLocaleString('en-US') : 'not paid'));
-  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'ENDING: rough \u00b7 STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending };
+  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'ENDING: rough \u00b7 STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending, name: r.name || '' };
 }
 
 /** what the log says happened on the air */
 export function fromLog(log, cueLog, labelOf) {
-  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0, dareMade: false, paid: {} };
+  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, fire: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0, dareMade: false, paid: {} };
   let air = false, run = 0;
   for (const e of log) {
     if (e.k === 'onair') { air = e.on; continue; }
@@ -39,12 +39,14 @@ export function fromLog(log, cueLog, labelOf) {
     if (e.k === 'banner') {
       if (/^DARE MADE/.test(e.text)) L.dareMade = true;
       const toy = TOY_BANNER[e.text];
-      if (toy === 'fire') L.story++; else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
+      if (toy === 'fire') { L.story++; L.fire++; } else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
       // first show: later stand-by balls cost nothing more, the banner is all the player sees of them.
       // Later shows: every stand-by ball after the first is a STAND-BY BALL score (counted above), no DEAD AIR line
       if (/^STAND-BY \u00b7 /.test(e.text)) { L.standby++; L.drains++; }
       if (e.text === 'SHOOT AGAIN' && L.standby > 0) L.drains++;
+      // round 13: the first show's stand-by ball says only ONE MORE BALL (no cost); the drain that ran out of balls was a DEAD AIR line, the later ones are not
+      if (e.text === 'ONE MORE BALL') { L.standby++; if (L.standby > 1) L.drains++; }
       continue;
     }
     if (e.k === 'line' && e.kind === 'adlib') L.adlibs++;
@@ -83,17 +85,21 @@ export const CLAIMS = [
   [/never three clean cues in a row/i, 'no run of three clean cues', (L) => L.bestCombo < 4],
   [/only (\d+) cues? on the mark/i, 'that many cues on the mark', (L, r, g, m) => L.clean === +m[1]],
   [/only (\d+) of (\d+) cues? on the mark/i, 'that many of the show\'s cues on the mark', (L, r, g, m) => L.clean === +m[1] && g.showCues() === +m[2]],
+  // round 13: the headline and its subline against the stories (a judge found "No cow, no horse, no rain." over "1 thing came true")
+  [/no cow, no horse, no rain/i, 'no cow, horse or storm on the air', (L) => L.toys.size === 0],
+  [/not a cow in sight/i, 'no cow on the air', (L) => !L.toys.has('cow')],
+  [/only the fire brigade got loose/i, 'the fire brigade and nothing else came true', (L) => L.fire > 0 && L.toys.size === 0],
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
 ];
 const WHY = [
-  [/answer three cues in five/, (L, r, g) => { const n = L.clean + L.wrong + L.missed; return !n || (L.clean + L.wrong) / n < 0.6 || n < 0.6 * g.showCues(); }],
+  [/answer half the cues/, (L, r, g) => { const n = L.clean + L.wrong + L.missed; return !n || (L.clean + L.wrong) / n < 0.5 || n < 0.6 * g.showCues(); }],
   [/keep the dead air to (\d+)/, (L, r, g, m) => L.drains > +m[1]],
   [/at most one stand-by ball/, (L) => L.standby > 1],
   [/a wild show answers six cues/, (L) => L.clean + L.wrong < 6],
   [/a wild show takes (four|three) red ones|keep wrong shots to three/, (L) => L.wrongShots > 3],
   [/no stand-by ball/, (L) => L.standby > 0],
   [/three clean cues in a row/, (L) => L.bestCombo < 4],
-  [/five cues on the mark/, (L) => L.clean < 5],
+  [/(four|five) cues on the mark/, (L, r, g, m) => L.clean < (m[1] === 'four' ? 4 : 5)],
   [/most of the cues on the mark/, (L, r, g) => L.clean * 2 <= g.showCues()],
 ];
 
@@ -119,6 +125,13 @@ export function checkPaper(r, log, cueLog, g) {
   if (r.twist) { const tp = /twist .*? \+([\d,]+)/.exec(f); eq('twist paid', tp ? +tp[1].replace(/,/g, '') : 0, L.paid[r.twist.name] || 0); }
   const toys = ['cow', 'horse', 'storm'].filter(t => L.toys.has(t)).join('-'); eq('ending (stories on the air)', r.ending, toys);
   eq('cut to the closing early', !!r.endedEarly, L.outOfBalls);
+  // what came true, by name: the stories on the air and the fire brigade once per multiball
+  const came = ['cow', 'horse', 'storm'].filter(t => L.toys.has(t)).map(t => 'the ' + t).concat(L.fire ? ['the fire brigade' + (L.fire > 1 ? ' \u00d7' + L.fire : '')] : []).join(', ');
+  eq('came true (names)', (r.came || []).join(', '), came);
+  // the clean ending's subline must say so when the fire brigade came true (it is a story too)
+  if (L.story > 0 && L.toys.size === 0 && r.tier !== 'flop' && !/fire brigade/i.test(P.sub)) bad.push('sub says nothing came true but ' + L.story + ' did (the fire brigade)');
+  // the ending's own name: a name that promises every cue needs every cue
+  if (/\bevery (bell|cue|one)\b/i.test(P.name) && L.missed > 0) bad.push('ending name "' + P.name + '" with ' + L.missed + ' missed');
   const text = P.head + ' ' + P.sub;
   for (const [re, what, ok] of CLAIMS) if (re.test(text) && !ok(L, r, g, re.exec(text))) bad.push('claim "' + re.exec(text)[0] + '" needs ' + what + ' (' + r.tier + ' ' + (r.ending || 'clean') + ')');
   if (r.tier === 'flop') { const w = WHY.find(([re]) => re.test(r.why || '')); if (!w) bad.push('why: no rule for "' + r.why + '"'); else if (!w[1](L, r, g, w[0].exec(r.why))) bad.push('why "' + r.why + '" is not what held it back'); }

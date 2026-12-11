@@ -314,7 +314,8 @@
      "text": "There goes Mister Kyger. And there goes the cow, right after him.",
      "flag": "cow"
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -409,7 +410,8 @@
    "id": "K033",
    "who": "JIM",
    "text": "Hello, Tom.",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "dc": true
   },
   {
    "k": "cue",
@@ -436,7 +438,8 @@
    "k": "line",
    "id": "K034",
    "who": "TOM",
-   "text": "Hi, Jim. How ya doin'? Hi, Quick!"
+   "text": "Hi, Jim. How ya doin'? Hi, Quick!",
+   "dc": true
   },
   {
    "k": "line",
@@ -888,13 +891,15 @@
      "who": "KYGER",
      "text": "That's the horn, young man. The starter is the other thing."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "K074",
    "who": "KYGER",
-   "text": "Well, thank you, Ranger."
+   "text": "Well, thank you, Ranger.",
+   "dc": true
   },
   {
    "k": "line",
@@ -951,7 +956,8 @@
    "miss": {
     "who": "JIM",
     "text": "Still hear that motor clear down the grade. Jerry drives like he's late for supper."
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",

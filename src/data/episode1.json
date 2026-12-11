@@ -203,14 +203,16 @@
      "text": "Whew! That's some storm blowin' up out there, Bess.",
      "flag": "storm"
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "L006",
    "who": "BESS",
    "text": "Here he is now, Mr. Ellsworth. Just a minute.",
-   "dir": "TO PHONE"
+   "dir": "TO PHONE",
+   "dc": true
   },
   {
    "k": "line",
@@ -224,7 +226,8 @@
    "k": "line",
    "id": "L008",
    "who": "BESS",
-   "text": "Yes, he wants to talk to you."
+   "text": "Yes, he wants to talk to you.",
+   "dc": true
   },
   {
    "k": "cue",
@@ -549,14 +552,16 @@
    "k": "line",
    "id": "L031",
    "who": "MARY",
-   "text": "Jerry gets so excited. I'm afraid, too."
+   "text": "Jerry gets so excited. I'm afraid, too.",
+   "dc": true
   },
   {
    "k": "line",
    "id": "L032",
    "who": "JIM",
    "text": "Don't you worry, Mary. That boy can take care of himself. Come on, Jake, let's go.",
-   "dir": "FADING"
+   "dir": "FADING",
+   "dc": true
   },
   {
    "k": "cue",
@@ -805,13 +810,15 @@
    "miss": {
     "who": "JERRY",
     "text": "I'm leanin' on the horn and nothin's comin' out!"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "L046",
    "who": "JERRY",
-   "text": "Hang on, you fellas!"
+   "text": "Hang on, you fellas!",
+   "dc": true
   },
   {
    "k": "cue",
@@ -842,7 +849,8 @@
    },
    "ok": [
     "siren"
-   ]
+   ],
+   "dc": true
   },
   {
    "k": "scene",
@@ -986,7 +994,8 @@
    "id": "L056",
    "who": "JIM",
    "text": "Here we are, boys.",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "dc": true
   },
   {
    "k": "cue",

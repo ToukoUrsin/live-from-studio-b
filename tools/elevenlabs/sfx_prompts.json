@@ -1,0 +1,146 @@
+{
+ "sfx": {
+  "bell": [
+   "Old 1930s wall telephone bell ringing once, a single loud double-ring of metal bells, close, dry studio",
+   1.6
+  ],
+  "phone": [
+   "Single click of an old candlestick telephone receiver lifted off its hook, close, dry, no ringing",
+   0.5
+  ],
+  "hangup": [
+   "Loud metallic clack of an old telephone receiver dropped onto its hook cradle, close microphone",
+   0.8
+  ],
+  "door_slam": [
+   "A wooden door slammed shut hard, single loud bang with a latch rattle, dry room",
+   1
+  ],
+  "door_open": [
+   "An old wooden door opening with a short creak and the latch clicking, then closing softly, dry room",
+   1.8
+  ],
+  "knock": [
+   "Three firm knuckle knocks on a wooden door, close, dry",
+   1
+  ],
+  "motor": [
+   "Old 1930s truck engine idling and warming up in the distance, rough rattling motor, steady, recorded from outside",
+   6
+  ],
+  "motor_run": [
+   "Inside an old 1930s fire truck: rattling engine running steady at speed, loud and rough, continuous",
+   8
+  ],
+  "motor_up": [
+   "Old truck engine revving up hard to a loud roar, accelerating",
+   2.5
+  ],
+  "motor_stop": [
+   "Old truck engine slowing down, coughing and shutting off, then silence",
+   3
+  ],
+  "gears": [
+   "Old truck gearbox grinding gears and shifting with a clunk, close",
+   1
+  ],
+  "siren": [
+   "Hand-cranked mechanical siren winding up to a loud wail and slowly winding down, 1930s fire truck",
+   6
+  ],
+  "horn": [
+   "Single honk of an old 1930s car klaxon horn, ah-oo-gah",
+   1
+  ],
+  "horn_long": [
+   "Old 1930s car horn honked insistently, several long angry honks",
+   2.5
+  ],
+  "squeal": [
+   "Loud screech of old car brakes, tires skidding to a stop on a dirt road",
+   1.8
+  ],
+  "punch": [
+   "Loud hard punch sound effect, fist hitting a jaw, heavy meaty thwack, close microphone, movie fight",
+   0.8
+  ],
+  "gunshot": [
+   "A single pistol shot, sharp crack with short echo outdoors",
+   1.2
+  ],
+  "cowbell": [
+   "A cow bell clanking a few times as a cow walks, close",
+   1.5
+  ],
+  "coconuts": [
+   "Coconut shell horse hooves trotting on wood, radio sound effect, four beats",
+   1.5
+  ],
+  "thunder": [
+   "A rolling thunder clap made by shaking a thunder sheet, radio studio sound effect",
+   3
+  ],
+  "wind": [
+   "A wind machine: canvas rubbing a turning wooden drum, howling wind gust rising and falling",
+   3
+  ],
+  "bird": [
+   "A bird whistle: a short chirping songbird call, radio sound effect",
+   1.2
+  ],
+  "cellophane": [
+   "Cellophane crumpled in hands to imitate a crackling fire, close",
+   2
+  ],
+  "roomtone": [
+   "Quiet 1930s radio studio room tone, very faint vacuum tube hum and air, no voices, continuous",
+   10
+  ],
+  "onair": [
+   "Loud heavy mechanical toggle switch snapping on, close microphone, sharp click",
+   0.5
+  ],
+  "buzzer": [
+   "Short low electric buzzer, single buzz",
+   0.6
+  ],
+  "applause": [
+   "A small studio audience laughing warmly and briefly",
+   3
+  ],
+  "siren_loop": [
+   "A hand-cranked mechanical siren held at a steady high wail, continuous, constant pitch, no wind-up and no wind-down, 1930s fire truck",
+   6
+  ],
+  "wind_loop": [
+   "Radio studio wind machine: canvas rubbing a turning wooden drum, a steady howling wind, continuous, no gusts ending",
+   8
+  ],
+  "clop": [
+   "One single clop of coconut shells struck on a wooden board, a single horse hoof step, dry, close, then silence",
+   0.5
+  ],
+  "chirp": [
+   "One short songbird chirp from a bird whistle, two quick notes, radio sound effect, dry, then silence",
+   0.5
+  ],
+  "crackle_loop": [
+   "Cellophane crumpled slowly by hand to imitate a wood stove fire crackling, steady soft crackle, continuous, radio sound effect",
+   8
+  ]
+ },
+ "music": {
+  "theme_open": [
+   "1936 American network radio show opening theme: small studio orchestra with bright brass fanfare and strings, then a male vocal quartet humming, cheerful outdoorsy western flavour, old mono recording, ends cleanly",
+   14000
+  ],
+  "transition": [
+   "Short 1930s radio drama transition sting: dramatic studio orchestra stab with rising strings and brass, old mono recording, ends cleanly",
+   5000
+  ],
+  "theme_close": [
+   "1936 American network radio show closing theme: warm studio orchestra with brass and strings, gentle western melody, old mono recording, ends with a final chord",
+   16000
+  ]
+ }
+}
