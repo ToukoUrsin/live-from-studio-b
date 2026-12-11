@@ -12,7 +12,7 @@ type V3 = [number, number, number];
 
 export interface StudioLayout { onAir: { x: number; y: number; s: number } | null; lamps: { x: number; y: number; r: number; sy: number; kind: string }[] }
 
-export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H: number, dpr: number, tableCenter: [number, number]): StudioLayout {
+export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H: number, dpr: number, tableCenter: [number, number], tableHalf = 0): StudioLayout {
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const P = (x: number, y: number, z: number) => { const c = cam.toCam(x, y, z); if (c[2] > -NEAR) return null; const s = cam.toScreen(c[0], c[1], c[2]); return { x: s[0], y: s[1], d: -c[2] }; };
@@ -142,6 +142,12 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   g.fillStyle = rg; g.fillRect(-W * 2, -H * 2, W * 4, H * 4); g.restore();
   // film grain so the gradients never band
   grain(g, W, H);
+  // the table stands in a pool of light: past the cabinet the room falls off to dark, more on wide screens where there is more
+  // room (a 3440 px ultrawide showed 60% empty brown floor). Painted once per layout: no per-frame cost
+  if (tableHalf > 0) {
+    const k = Math.min(1, Math.max(0.3, (W / H - 1.5) / 0.8)) * 0.66, cx = tableCenter[0], r0 = tableHalf * 1.25, r1 = Math.max(r0 + 60, tableHalf * 3.4);
+    for (const sd of [-1, 1]) { const x0 = cx + sd * r0, x1 = cx + sd * r1; const lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, 'rgba(7,4,2,0)'); lg.addColorStop(0.55, 'rgba(7,4,2,' + (k * 0.55).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(7,4,2,' + k.toFixed(3) + ')'); g.fillStyle = lg; if (sd < 0) g.fillRect(0, 0, Math.max(0, x0), H); else g.fillRect(x0, 0, Math.max(0, W - x0), H); }
+  }
   return { onAir: oa ? { x: oa.x, y: oa.y, s: oaS } : null, lamps };
 }
 

@@ -483,7 +483,7 @@ export class TableView {
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
       // software GL: the studio is a backdrop, so its bitmap is capped (a 2200 px room is a long upload and composite on every title frame)
       const softGL = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
-      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
+      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z), (sx1 - sx0) / 2);
       if (!this.alphaCtx) this.syncGLRoom(w, h);
       this.lampLay = lay.lamps; this.lampDirty = true;
       if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; this.lampEl.parentElement?.classList.toggle('lamp', this.lampEl.style.display !== 'none'); }
