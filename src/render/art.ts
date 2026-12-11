@@ -93,8 +93,7 @@ export function paintApron(w = 1024, h = 300): HTMLCanvasElement {
   g.fillStyle = RED; g.font = '84px Limelight'; g.fillText("BUMPER '36", w / 2, h * 0.42);
   g.fillStyle = '#3b2d1d'; g.font = '26px "Poiret One"'; g.fillText('LIVE  ·  WESTERN  RADIO  THEATRE  ·  1936', w / 2, h * 0.72);
   g.font = '20px "Courier Prime"'; g.fillStyle = '#4a3a26';
-  g.textAlign = 'left'; g.fillText('SHOOT THE LIT SOUND', 44, h * 0.84);
-  g.textAlign = 'right'; g.fillText('THE WRONG ONE COMES TRUE', w - 44, h * 0.84);
+  g.fillText('SHOOT THE LIT SOUND  \u00b7  THE WRONG ONE COMES TRUE', w / 2, h * 0.86);
   return c;
 }
 

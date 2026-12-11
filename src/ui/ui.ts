@@ -50,7 +50,7 @@ export function buildDom(root: HTMLElement) {
   <p><b>Built by AI agents (Claude) run by Touko Ursin.</b></p>
   <p>Voices, sound effects and music made with ElevenLabs.</p>
   <p>The two scripts are real NBC broadcasts of <i>Uncle Sam's Forest Rangers</i>, aired May 29 and June 5, 1936, from the National Farm and Home Hour (archive.org).</p>
-  <p>Fonts: Limelight, Poiret One and Courier Prime, SIL Open Font License, via Fontsource. 3D: three.js (MIT). All table art, toys and textures are drawn in code for this game. No network logos.</p>
+  <p>Fonts: Limelight, Poiret One and Courier Prime, SIL Open Font License (OFL), via Fontsource. 3D: three.js (MIT). All table art, toys and textures are drawn in code for this game and released CC0; no third-party art or paid assets. No network logos.</p>
   <p class="small">Esc or click to close</p>
 </div></div>
 <div id="gallery" class="ov hidden"><div class="pcard"><h2>ENDINGS FOUND</h2><div class="gal" id="galGrid"></div><p class="small">Every wrong sound that comes true changes how the announcer signs off. Esc or click to close.</p></div></div>

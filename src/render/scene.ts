@@ -101,8 +101,8 @@ export class TableView {
     // ---------- playfield ----------
     const pfc = paintPlayfield(T, this.props, this.tier === 'low' ? 1024 : 2048);
     const pft = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = this.renderer.capabilities.getMaxAnisotropy() >= 8 ? 8 : 1;
-    const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.14 })
-      : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02 });
+    const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
+      : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(ART.X1 - ART.X0, ART.Y1 - ART.Y0), pfMat);
     pf.rotation.x = -Math.PI / 2; pf.position.copy(P((ART.X0 + ART.X1) / 2, (ART.Y0 + ART.Y1) / 2, 0)); pf.receiveShadow = hi; g.add(pf);
     // ---------- walls, rails, posts (merged per material) ----------
@@ -199,8 +199,9 @@ export class TableView {
     for (const x of [-0.235 - 0.0175 - 0.006, L.x1 + 0.0175 + 0.006]) wood.push(sideGeo.clone().translate(x, -0.03, -0.52));
     wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.04).translate(0.018, -0.03, -1.09));
     wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.05).translate(0.018, -0.05, 0.095));
-    posts.push(new THREE.BoxGeometry(0.6, 0.014, 0.03).translate(0.018, 0.035, 0.085));
-    for (const x of [-0.27, 0.306]) posts.push(new THREE.BoxGeometry(0.008, 0.008, 1.2).translate(x, 0.051, -0.52));
+    const steelG: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.6, 0.014, 0.03).translate(0.018, 0.035, 0.085)];
+    for (const x of [-0.27, 0.306]) steelG.push(new THREE.BoxGeometry(0.008, 0.008, 1.2).translate(x, 0.051, -0.52));
+    add(steelG, new THREE.MeshStandardMaterial({ color: 0x9a9690, metalness: 1, roughness: 0.38 }));
     add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.04, transparent: true, opacity: 0.06, envMapIntensity: 2.2, depthWrite: false });

@@ -45,6 +45,12 @@ try {
     // a cue on the backglass
     await page.waitForFunction(() => document.querySelector('#cue.live'), null, { timeout: 60000 }).catch(() => {});
     await sleep(500); await page.screenshot({ path: OUT + '/' + TAG + '06-cue.png' }); rep.cue = await G(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => window.__b36.game.signOffEarly());
+    await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }).catch(() => {}); await sleep(1500);
+    await page.screenshot({ path: OUT + '/' + TAG + '08-paper.png' }); rep.paperState = await page.evaluate(() => window.__b36.state);
+    await page.click('#pCred').catch(() => {}); await sleep(400); await page.screenshot({ path: OUT + '/' + TAG + '09-credits.png' }); await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter'); await sleep(1500); rep.again = await G(page);
     for (const [w, h] of [[1024, 640], [1920, 1080], [3440, 1440]]) { await page.setViewportSize({ width: w, height: h }); await sleep(900); await page.screenshot({ path: OUT + '/' + TAG + '07-size-' + w + 'x' + h + '.png' }); }
     await page.close();
   } else if (mode === 'perf') {
