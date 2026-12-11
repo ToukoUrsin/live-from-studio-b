@@ -333,7 +333,7 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 @media (max-width: 560px) {
   #title { justify-content: center; align-items: flex-end; padding: 8px; }
   .tcard { width: 100%; margin: 0; padding: 12px 14px 14px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
-  .tcard h1 { font-size: min(15vw, 9vh); white-space: nowrap; } .t-sub { font-size: 15px; } .t-pitch { display: none; } #tRoutes { display: none; }
+  .tcard h1 { font-size: min(13vw, 9vh); white-space: nowrap; }   /* 'BUMPER '36' is 6.3em wide in Limelight: 13vw keeps it inside the card down to 320px */ .t-sub { font-size: 15px; } .t-pitch { display: none; } #tRoutes { display: none; }
   .go { font-size: 19px; width: 100%; }
 }
 
