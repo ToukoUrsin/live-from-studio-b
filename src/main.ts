@@ -10,6 +10,7 @@ import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
 import { ApronCue, type ApronRect } from './ui/apron.ts';
 import { ReplayBand, type ReplayLike } from './ui/replay.ts';
+import { AttractDirector } from './ui/attract.ts';
 import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER, nextEnding } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
@@ -380,12 +381,24 @@ function placeLaunch() {
   }
   if (sk !== skipKey) { skipKey = sk; const s = skipEl.style; if (sk === 'off') s.display = 'none'; else { const [w, top] = sk.split(',').map(Number); Object.assign(s, { display: 'block', left: '10px', top: top + 'px', width: w + 'px', fontSize: Math.max(13, Math.min(20, w * 0.085)) + 'px' }); } }
 }
+// the title plays the twist on a loop (src/ui/attract.ts): its lit sound, the cast's reaction and caption ride on the view state
+let demo: AttractDirector | null = null;
+function attractDemo(dt: number) {
+  const onTitle = state === 'title' && !!view && !!game?.attractMode;
+  if (!onTitle && !demo) return;
+  // the story's banner sits on the apron (the table's own display, never under the ball)
+  const ap = view ? view.screenOf(0, 0.004, 0.03) : { x: 0, y: 0 };
+  const out = (demo ||= new AttractDirector()).tick(game, dt, onTitle, ap.x, ap.y);
+  v.demo = !!out; v.demoHi = out?.hi ?? null;
+  if (out) { (v as unknown as { board: unknown }).board = out.board; v.cast = out.cast; }
+}
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const a = performance.now();
   if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
+  attractDemo(dt);
   // the menu never costs the menu a frame: behind the title card software GL draws the attract table every third frame, and
   // behind an open panel (credits, endings) every tier all but stops it (the card and its buttons always run at full rate)
   const onTitle = !titleEl.classList.contains('hidden'), ovOpen = onTitle && !!document.querySelector('#credits:not(.hidden), #gallery:not(.hidden)');

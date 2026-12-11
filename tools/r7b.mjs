@@ -320,5 +320,68 @@ if (parts.includes('scfit')) {
     R.scfit[ep + '-' + w] = m; console.log('step scfit ' + ep + ' ' + w + ' ' + JSON.stringify(m)); await page.close();
   }
 }
+if (parts.includes('cards')) {
+  R.cards = {};
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep2'); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(3000);
+    const m = await page.evaluate(() => { const v = window.__b36.view; return (v.cards || []).map(c => { const r = c.el.getBoundingClientRect(); return [c.el.className, ...[r.left, r.top, r.width, r.height].map(Math.round)].join(' '); }); });
+    const vis = m.filter(s => !s.includes('hid')); R.cards[w] = { n: m.length, shown: vis.length, sample: vis.slice(0, 5) };
+    const r0 = vis.length ? vis[0].split(' ').slice(1).map(Number) : [0, 0, 0, 0];
+    await page.screenshot({ path: OUT + '/cards-' + w + '.png' });
+    await page.screenshot({ path: OUT + '/cards-' + w + '-zoom.png', clip: { x: Math.round(w * 0.2), y: Math.round(h * 0.25), width: Math.round(w * 0.45), height: Math.round(h * 0.45) } });
+    console.log('step cards ' + w + ' ' + JSON.stringify(R.cards[w])); await page.close();
+  }
+}
+if (parts.includes('evfit')) {
+  R.evfit = {};
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep2'); await play(page); await sleep(1800);
+    await page.evaluate(() => window.__b36.game.ev('TWO WAYS TO WIN', 'Clean: most gold cues on the mark. Wild: shoot the red temptations straight off a flipper and still answer the cues. Too much dead air is a flop.', 'info')); await sleep(400);
+    const m = await page.evaluate(() => { const e = document.getElementById('evS'), bg = document.getElementById('bg'), ev = document.getElementById('event'); const r = e.getBoundingClientRect(), b = bg.getBoundingClientRect(), s = document.querySelector('#bg .stat')?.getBoundingClientRect();
+      return { t: e.textContent, fs: getComputedStyle(e).fontSize, clamp: e.style.getPropertyValue('-webkit-line-clamp'), sh: e.scrollHeight, ch: e.clientHeight, rect: [r.left, r.top, r.width, r.height].map(Math.round), bgBottom: Math.round(b.bottom), evT: document.getElementById('evT').textContent }; });
+    await page.screenshot({ path: OUT + '/evfit-' + w + '.png', clip: { x: 0, y: 0, width: w, height: Math.round(h * 0.25) } });
+    R.evfit[w] = m; console.log('step evfit ' + w + ' ' + JSON.stringify(m)); await page.close();
+  }
+}
+if (parts.includes('mini')) {
+  R.mini = {};
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep2'); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; });
+    await page.waitForFunction(() => { const c = document.getElementById('callout'); return c && !c.classList.contains('hidden') && document.documentElement.classList.contains('apcue'); }, null, { timeout: 60000 }).catch(() => {});
+    await sleep(700);
+    const m = await page.evaluate(() => { const c = document.getElementById('callout'), r = c.getBoundingClientRect(), ring = document.getElementById('cring'); const rr = ring.getBoundingClientRect();
+      return { cls: c.className, rect: [r.left, r.top, r.width, r.height].map(Math.round), ring: ring.style.display + ' ' + [rr.left, rr.top].map(Math.round), apcue: document.documentElement.classList.contains('apcue'), cue: window.__b36.v.cueId }; });
+    await page.screenshot({ path: OUT + '/mini-' + w + '.png' });
+    R.mini[w] = m; console.log('step mini ' + w + ' ' + JSON.stringify(m)); await page.close();
+  }
+}
+if (parts.includes('attract')) {
+  R.attract = {};
+  const waitT = (page, t) => page.waitForFunction(t => window.__demo && window.__demo.t >= t, t, { timeout: 40000, polling: 50 });
+  const fps = (page, ms = 3000) => page.evaluate(ms => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
+  const probe = page => page.evaluate(() => { const v = window.__b36.view, g = window.__b36.game; const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+    const L = (v.plq || []).slice(0, 4).map(q => ({ l: q.label, el: r(q.el), s: (p => [Math.round(p.x), Math.round(p.y)])(v.screenOf(q.x, q.y, 0.001)), cls: q.el.className }));
+    const I = (v.plqIc || []).slice(0, 2).map(q => ({ p: q.prop, el: r(q.el), s: (p => [Math.round(p.x), Math.round(p.y)])(v.screenOf(q.x, q.y, 0.001)) }));
+    const card = document.querySelector('.tcard'); const cc = document.getElementById('castcap'); const bn = document.getElementById('attbn'); const cast = document.getElementById('cast');
+    return { t: +window.__demo.t.toFixed(2), flags: [...g.flags], cow: !!g.cow.on, horse: !!g.horse.on, storm: +g.storm.toFixed(2), card: card && r(card), cardScroll: card && [card.scrollHeight, card.clientHeight], castcap: cc && cc.className + ' ' + r(cc) + ' ' + cc.textContent, attbn: bn && bn.className + ' ' + r(bn) + ' ' + bn.textContent, cast: cast && getComputedStyle(cast).display, figs: [...document.querySelectorAll('#cast .fig')].map(f => f.dataset.id + (f.classList.contains('lit') ? '*' : '')).join(','), startle: cast && cast.classList.contains('startle'), L, I, ctx: (g.audio.ctx || g.audio.ac || {}).state || null };
+  });
+  for (const [w, h] of [[1366, 768], [1920, 1080], [1280, 720]]) {
+    const page = await open(w, h, '?show=ep2'); const o = { load: await page.evaluate(() => +window.__demo.t.toFixed(2)) };
+    for (const [tag, t] of [['a-armed', 1.6], ['b0-say', 2.9], ['b-cow', 3.6], ['c-cow2', 5.2], ['d-storm', 11.4], ['e-horse', 19.0], ['f-tidy', 25.0]]) {
+      await waitT(page, t);
+      if (tag === 'b0-say') { o.mouth = await page.evaluate(() => new Promise(res => { const s = []; let n = 0; const f = () => { s.push([...document.querySelectorAll('#cast .mouth.o')].map(m => m.closest('.fig').dataset.id).join('') || '-'); if (++n < 30) setTimeout(f, 40); else res(s.join(' ')); }; f(); }));
+        o.castKey = await page.evaluate(() => window.__b36.view.castFig && window.__b36.view.castFig.key);
+        if (w === 1920) { await page.waitForFunction(() => document.querySelector('#cast .mouth.o'), null, { timeout: 3000, polling: 20 }).catch(() => {}); await page.screenshot({ path: OUT + '/attract-1920-mouth.png', clip: { x: 0, y: 700, width: 420, height: 380 } }); }
+        continue; }
+      await page.screenshot({ path: OUT + '/attract-' + w + '-' + tag + '.png' }); o[tag] = await probe(page);
+    }
+    if (w !== 1280) { o.fps = await fps(page); o.d0 = await page.evaluate(() => window.__b36.view.draws); await sleep(2000); o.drawsPerS = (await page.evaluate(() => window.__b36.view.draws) - o.d0) / 2; o.perf = await page.evaluate(() => window.__perf); }
+    R.attract[w] = o; console.log('step attract ' + w + ' ' + JSON.stringify(o).slice(0, 3000)); await page.close();
+  }
+  // the second loop and the press that starts the show: the demo's banner, caption and cast state are gone in play
+  const page = await open(1366, 768, '?show=ep2'); await waitT(page, 3.6); await page.keyboard.press('Space'); await sleep(2500);
+  R.attract.after = await page.evaluate(() => ({ attbn: document.getElementById('attbn').className, castcap: document.getElementById('castcap').className, state: window.__b36.state, attract: window.__b36.game.attractMode, flags: [...window.__b36.game.flags], cow: !!window.__b36.game.cow.on }));
+  await page.screenshot({ path: OUT + '/attract-1366-g-play.png' }); console.log('step attract after ' + JSON.stringify(R.attract.after)); await page.close();
+}
 fs.writeFileSync(OUT + '/report.json', JSON.stringify(R, null, 1)); console.log('ERRS ' + JSON.stringify(R.errors) + ' CONSOLE ' + JSON.stringify(R.console.slice(0, 8)));
 await browser.close(); process.exit(0);
