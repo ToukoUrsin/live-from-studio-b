@@ -532,13 +532,17 @@ export class TableView {
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
+  private coH = 0; private coW = 0; private coMid = '';
   private placeCallout(v: ViewState) {
     if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) return;
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
     const T = this.table; const t = T.targets.find(q => q.id === this.coId); const b = T.circles.find(q => q.id === this.coId);
     let x: number, y: number; if (t) { x = t.x + t.nx * 0.07; y = t.y + t.ny * 0.07; } else if (b) { x = b.x; y = b.y + 0.03; } else return;
     const p = this.screenOf(x, y, 0.05); const f = this.fit!;
-    const px = Math.max(f.ax + 70, Math.min(f.ax + f.aw - 70, p.x)), py = Math.max(f.ay + 40, Math.min(f.ay + f.ah - 10, p.y));
+    // clamp by the pill's real size: a target near the top edge (the camera is down with the ball) keeps its whole callout on screen
+    if (this.coMid !== this.coId || !this.coH) { this.coMid = this.coId; this.coH = el.offsetHeight || 48; this.coW = el.offsetWidth || 140; }
+    const hw = Math.max(70, this.coW / 2 + 6);
+    const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = Math.max(f.ay + this.coH + 12, Math.min(f.ay + f.ah - 10, p.y));
     const key = px.toFixed(0) + ',' + py.toFixed(0); if (key === this.coKey) return; this.coKey = key;
     el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,-100%)';
   }

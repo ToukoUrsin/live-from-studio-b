@@ -223,4 +223,13 @@ html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
 #tRoutes .rc { border-color: rgba(232,196,106,.75); } #tRoutes .rc b { color: #f0cc6e; }
 #tRoutes .rw { border-color: rgba(230,100,74,.8); } #tRoutes .rw b { color: #ff7a5c; }
 .portrait #tRoutes { grid-template-columns: 1fr; }
+/* the title card on short screens: one-line marquee and tighter rows, so nothing (pre-line, links) falls off the card */
+@media (max-height: 860px) {
+  .tcard { padding: 14px 24px 16px; }
+  .tcard h1 { white-space: nowrap; font-size: min(10vh, 6.4vw, 84px); }
+  .t-sub { font-size: 19px; } .t-pitch { font-size: 14px; line-height: 1.36; margin: .55em 0; } .t-ep { font-size: 14px; }
+  .go { margin: 10px 0 8px; font-size: 21px; } .t-keys { font-size: 12px; line-height: 1.45; } .t-links { margin-top: 8px; }
+  #tRoutes { margin-top: 8px; } #tRoutes .rc, #tRoutes .rw { font-size: 13.5px; padding: 5px 9px 6px; } #tRoutes b { font-size: 15px; }
+}
+@media (max-height: 860px) and (max-aspect-ratio: 4/3) { .tcard h1 { font-size: min(9vh, 12vw); } .t-pitch { display: none; } }
 .portrait .line { justify-content: flex-start; }

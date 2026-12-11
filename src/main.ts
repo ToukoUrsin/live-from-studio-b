@@ -196,6 +196,8 @@ const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as an
 // software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
 let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.5 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
+// software GL may go a step lower on low: the zoomed play view keeps labels sharper at 0.42 than the whole-table view at 0.5
+const prFloor = () => soft && tier === 'low' ? 0.42 : PR_MIN[tier];
 let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
 function adapt(dt: number) {
   if (noAdapt) return;
@@ -207,7 +209,7 @@ function adapt(dt: number) {
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
-    else if (pr > PR_MIN[tier] + 0.01) { pr = Math.max(PR_MIN[tier], pr - 0.1); view.setPixelRatio(pr); }
+    else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
     else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
     else if (soft && !halfRate && avg > 0.034) { halfRate = true; view.setRenderEvery(2); } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
