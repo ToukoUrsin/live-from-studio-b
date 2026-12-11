@@ -10,6 +10,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
+import type { BoardView } from '../game/game.ts';
+/** the ring a story sends over the table when it comes true: cream for the cow, gold for the horse, siren red for the truck (HDR, additive) */
+const TOY_RING = { cow: 0xfff4dc, horse: 0xffc860, truck: 0xff4a30 } as const;
 import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
 import { paintStudio } from './studio.ts';
 import { makeCar, makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
@@ -37,6 +40,8 @@ export interface ViewState {
   finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
   // a wrong sound that came true: the cast's ad-lib, shown big on the backglass (portrait: atop the table) (who says it, the words, seconds since it started, its length)
   cast?: { who: string; text: string; age: number; len: number } | null;
+  // the backglass's content (game.view(), round 8); the band itself is drawn by ui.ts from the same game hooks
+  board?: BoardView | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
@@ -422,11 +427,13 @@ export class TableView {
    *  follows the lowest ball up and down the table. The zoom and pan are 2D (the same transform moves the painted studio). */
   resize(w: number, h: number, backglassW: number, backglassH = 0) {
     this.w = w; this.h = h; this.bgW = backglassW; this.bgH = backglassH;
+    // landscape: the backglass is a band across the top (main.ts); portrait (phones) keeps its own band
+    const portrait = document.documentElement.classList.contains('portrait'); this.band = backglassH > 0 && !portrait;
     const ax = 0, ay = backglassH, aw = Math.max(160, w - backglassW), ah = Math.max(160, h - backglassH);
     const cam = this.camera;
     this.group.updateMatrixWorld();
     const C = P(0.025, 0.52, 0); this.group.localToWorld(C);
-    const el = 46 * Math.PI / 180, dist = 1.62;
+    const el = (this.band ? 38 : 46) * Math.PI / 180, dist = 1.62;   // under a band a little lower: the table is shorter on screen
     this.camBase.set(C.x, C.y + dist * Math.sin(el), C.z + dist * Math.cos(el)); this.lookBase.copy(C);
     cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
     const inv = cam.matrixWorldInverse.clone();
@@ -435,7 +442,7 @@ export class TableView {
       const v = P(x, y, hh); this.group.localToWorld(v); v.applyMatrix4(inv); const tx = v.x / -v.z, ty = v.y / -v.z;
       x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
     }
-    const portrait = backglassH > 0; const padX = portrait ? 0.01 : 0.03, padY = 0.012;
+    const padX = portrait ? 0.01 : 0.03, padY = 0.012;
     const s = Math.max((x1 - x0) / (aw * (1 - 2 * padX)), (y1 - y0) / (ah * (1 - 2 * padY)));   // tangent units per css px
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const left = cx - (ax + aw / 2) * s, top = cy + (ay + ah / 2) * s;
@@ -447,7 +454,7 @@ export class TableView {
       sx0 = Math.min(sx0, px); sx1 = Math.max(sx1, px); sy0 = Math.min(sy0, py); sy1 = Math.max(sy1, py);
     }
     // play zoom: the cabinet's widest part fills the area width, but at least ~58% of the table stays in view
-    const zPlay = portrait ? 1 : Math.max(1, Math.min(1.72, (aw * 0.985) / Math.max(1, sx1 - sx0)));
+    const zPlay = portrait ? 1 : Math.max(1, Math.min(this.band ? 2.1 : 1.72, (aw * 0.985) / Math.max(1, sx1 - sx0)));
     this.fit = { left, top, s, ax, ay, aw, ah, sx0, sx1, sy0, sy1, zPlay, inv };
     // the WebGL canvas covers only what can show the cabinet: the cabinet's box at the title, the whole area once zoomed
     // (pan and punch-ins move it); everything else is the painted studio, never cleared, shaded or composited per frame
@@ -524,7 +531,9 @@ export class TableView {
     const fb = this.fitPx(0, 0.03, 0, this.tmpP).y;
     // the whole playfield (top arch to the flippers) is always in frame: play zooms only as far as that allows, so the
     // zoom crops the apron and the cabinet front, never the bumpers or the top row of targets
-    const tableTop = this.fitPx(0, 1.112, 0.03, this.tmpV2).y;
+    // under the top band the follow may crop the top lanes while the ball is low (y 0.82 keeps the bumpers and every bank);
+    // a ball heading up, or an open cue's target, brings the rest back (the ball look-ahead and mustSee below)
+    const tableTop = this.fitPx(0, this.band && !v.attract ? 0.82 : 1.112, 0.03, this.tmpV2).y;
     let top = tableTop, low = 9, l = 1e9, r = -1e9;
     for (const b of v.balls) {
       if (!b) continue; low = Math.min(low, b.y);
@@ -535,7 +544,7 @@ export class TableView {
     // frame eases out to take in the whole top row; with the ball low the camera follows it and edge markers point at
     // whatever the follow cuts off (placeMarkers)
     let hiY = -9; for (const b of v.balls) if (b) hiY = Math.max(hiY, b.y);
-    const cueOpen = !!v.cueId && !v.attract; const want = cueOpen ? Math.min(1, Math.max(0, (hiY - 0.42) / 0.2)) : 0;
+    const cueOpen = !!v.cueId && !v.attract; const want = cueOpen ? (this.band ? 1 : Math.min(1, Math.max(0, (hiY - 0.42) / 0.2))) : 0;
     this.cueK += (want - this.cueK) * (this.viewSnap ? 1 : 1 - Math.exp(-dt * (want > this.cueK ? 2.6 : 1.4)));
     if (cueOpen && this.cueK > 0.002) {
       let tt = top; for (const id of this.mustSee(v)) { const q = this.objXY(id, 0.07); if (q) tt = Math.min(tt, this.fitPx(q.x, q.y, 0.03, this.tmpV2).y); }
@@ -558,7 +567,9 @@ export class TableView {
     }
     const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
     this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy)); else if (vis1 < 1e8) this.view.oy = vis1;   // never lose the flippers
-    this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
+    // under the band the title card sits over the right of the table area: the attract table moves left of it
+    const cxT = this.band && v.attract ? Math.max(f.ax + f.aw * 0.3, (f.aw - Math.min(560, f.aw * 0.52) - f.aw * 0.03) / 2) : f.ax + f.aw / 2;
+    this.cxS = this.viewSnap || !this.cxS ? cxT : this.cxS + (cxT - this.cxS) * (1 - Math.exp(-dt * 3.2)); this.view.ox = this.cxS - Z * (f.sx0 + f.sx1) / 2;
     // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     this.viewSnap = false;
@@ -576,7 +587,7 @@ export class TableView {
     const lvl = k < 0.01 ? '' : k.toFixed(2); if (lvl === this.lampLvl) return; this.lampLvl = lvl;
     room.classList.toggle('fin', !!lvl); room.style.setProperty('--lk', lvl || '0'); this.lampEl?.classList.toggle('blaze', k > 0.3); document.getElementById('onair')?.classList.toggle('blaze', k > 0.3);
   }
-  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0;
+  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false; private cueK = 0; private band = false; private cxS = 0;
   /** ids the player must be able to see while a cue is open: the called object and the armed temptations */
   private mustSee(v: ViewState): string[] { const out: string[] = []; if (v.cueId) out.push(v.cueId); for (const a of v.cue?.armed ?? []) if (a.id !== v.cueId && !out.includes(a.id)) out.push(a.id); return out; }
   /** table point of an object (target face pushed out along its normal by d, or a bumper's centre) */
@@ -687,9 +698,12 @@ export class TableView {
    *  the sound cue and the script (covers no play). Portrait: over the backglass band under the cue (the script line's
    *  place: the same words), so it never covers the table */
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
+  private castLine: HTMLElement | null = null;
   private placeCast(v: ViewState) {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
     const c = v.cast; const on = !!c && !v.attract && c.age < c.len;
+    // under the band the plate stands in for the script line: the line's own speaker and words are hidden, never peeking out round it
+    const lineEl = this.castLine ||= document.getElementById('line'); const hide = on && this.band; if (lineEl && lineEl.classList.contains('castover') !== hide) lineEl.classList.toggle('castover', hide);
     if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
     const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
     if (fresh) { this.castKey = key; (el.firstElementChild as HTMLElement).textContent = c!.who; (el.lastElementChild as HTMLElement).textContent = c!.text; el.className = 'show'; this.castOp = 1; }
@@ -700,7 +714,8 @@ export class TableView {
     if (fresh || now - B.t > 500) {
       B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
       if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
-        if (portrait) { B.w = r.width - 16; B.x = r.left + 8; B.y = Math.max(r.top + 4, Math.min(a.bottom + 4, r.bottom - h - 4)); }
+        if (this.band) { B.w = b.width + 12; B.x = b.left - 6; B.y = Math.max(r.top + 4, Math.min(b.top + (b.height - h) / 2, r.bottom - h - 6)); }   // the band: over the script line it speaks for
+        else if (portrait) { B.w = r.width - 16; B.x = r.left + 8; B.y = Math.max(r.top + 4, Math.min(a.bottom + 4, r.bottom - h - 4)); }
         else { B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); } }
       el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
     }

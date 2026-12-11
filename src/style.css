@@ -348,3 +348,60 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
   #tShowRow { flex-wrap: wrap; gap: 6px; }
   #tShowRow button { flex: 1 1 auto; white-space: nowrap; font-size: 14px; letter-spacing: .06em; padding: .5em .7em; min-height: 40px; }
 }
+
+/* ---------- landscape: the backglass is a lit band across the top, over the table (round 8 / u5) ----------
+   three columns over a painted wide glass (paintBackglass, wide branch): the show's marquee | the director's call and the
+   line on the air, big, on a dark script plate | the listeners meter and the status. Column widths match the painted plate. */
+html.band #bg { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: var(--bgh); border-left: 0; border-image: none; border-bottom: 3px solid var(--gold2);
+  display: grid; grid-template-columns: 24.5% 51% 24.5%; grid-template-rows: auto auto 1fr auto; column-gap: 0; row-gap: calc(4px * var(--ts));
+  padding: calc(12px * var(--ts)) calc(18px * var(--ts)) calc(11px * var(--ts)); box-shadow: 0 10px 28px rgba(0,0,0,.65); }
+html.band .marq { grid-column: 1; grid-row: 1; margin: 0; padding: 0 calc(8px * var(--ts)) calc(4px * var(--ts)); gap: calc(10px * var(--ts)); justify-content: flex-start; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid rgba(226,189,107,.35); }
+html.band .logo { font-size: calc(30px * var(--ts)); white-space: nowrap; }
+html.band .onair { font-size: calc(12px * var(--ts)); flex: none; }
+html.band #bg .scene { display: block; grid-column: 1; grid-row: 2; padding: 0 calc(8px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--ts)); line-height: 1.25; max-height: 1.3em; color: #d8c8a2; }
+html.band #bg .event { display: block; grid-column: 1; grid-row: 3 / 5; align-self: end; min-height: 0; border-top: 0; padding: 0 calc(8px * var(--ts)); }
+html.band .ev-t { font-size: calc(16px * var(--ts)); } html.band .ev-s { font-size: calc(12px * var(--ts)); line-height: 1.25; }
+html.band .score { grid-column: 3; grid-row: 1 / 4; align-self: start; text-align: right; padding: 0 calc(8px * var(--ts)); }
+html.band .score .lbl { font-size: calc(12px * var(--ts)); letter-spacing: .3em; }
+html.band .score .num { font-size: calc(44px * var(--ts)); line-height: 1; }
+html.band .delta { font-size: calc(13px * var(--ts)); }
+html.band .stat { grid-column: 3; grid-row: 4; font-size: calc(12px * var(--ts)); gap: .2em .6em; padding: calc(4px * var(--ts)) calc(8px * var(--ts)) 0; justify-content: flex-end; }
+html.band .stat .mode { width: 100%; text-align: right; letter-spacing: .1em; }
+html.band #bg .keys { display: none; }
+/* the director's call: one row, SOUND CUE | icon + PROP + what to do | seconds, the clock as a line under it */
+html.band .cue { grid-column: 2; grid-row: 1; margin: 0 calc(14px * var(--ts)); padding: calc(3px * var(--ts)) calc(12px * var(--ts)) calc(5px * var(--ts)); border-width: 1px; border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: calc(12px * var(--ts)); }
+html.band .cue-h { display: contents; }
+html.band .cue-h > span:first-child { grid-column: 1; grid-row: 1; font-size: calc(11px * var(--ts)); letter-spacing: .25em; line-height: 1.15; width: 5.5em; white-space: normal; }
+html.band .cue-h #cueSecs { grid-column: 3; grid-row: 1; font-size: calc(18px * var(--ts)); }
+html.band .cue-prop { grid-column: 2; grid-row: 1; margin: 0; font-size: calc(30px * var(--ts)); white-space: nowrap; overflow: hidden; min-width: 0; }
+html.band #cueIcon { width: 1em; height: 1em; }
+html.band #cueSub { display: inline; font-family: 'Poiret One', sans-serif; font-weight: 700; font-size: .5em; letter-spacing: .12em; color: #f0d79a; margin-left: .5em; }
+html.band .cue.idle #cueSub, html.band .cue.idle .cue-prop { color: #6b6352; }
+html.band .cue-bar { grid-column: 1 / -1; grid-row: 2; height: calc(4px * var(--ts)); margin-top: calc(3px * var(--ts)); }
+html.band .cue-label, html.band .cue-hint { display: none; }
+/* the line on the air: who, then the sentence being spoken, word-lit, two lines at most */
+html.band .line { grid-column: 2; grid-row: 2 / 5; margin: 0 calc(14px * var(--ts)); padding: calc(4px * var(--ts)) calc(12px * var(--ts)) 0; justify-content: flex-start; min-height: 0; overflow: hidden; }
+html.band .hist, html.band .line .text .sent.prev { display: none; }
+html.band .line .who { font-size: calc(15px * var(--ts)); line-height: 1.2; }
+html.band .line .text { font-size: calc(25px * var(--ts)); line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.band #castcap { padding: calc(4px * var(--ts)) calc(12px * var(--ts)) calc(6px * var(--ts)); background: radial-gradient(120% 140% at 50% 0%, #2a1b0a, #0e0904 70%); border: 1px solid rgba(226,189,107,.6); border-radius: 6px; }
+html.band #castcap .who { font-size: calc(14px * var(--ts)); } html.band #castcap .said { font-size: calc(25px * var(--ts)); line-height: 1.18; }
+#cueSub { display: none; }
+html.band .ev-s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.band .marq { padding-left: calc(14px * var(--ts)); } html.band #bg .scene, html.band #bg .event { padding-left: calc(14px * var(--ts)); }
+html.band .score .num { font-size: calc(40px * var(--ts)); }
+html.band .stat { font-size: calc(11.5px * var(--ts)); row-gap: .1em; padding-right: calc(12px * var(--ts)); }
+html.band .stat .mode { letter-spacing: .08em; }
+/* on the title the band is the evening's marquee: tonight's show, big, on the script plate; the call and the meter wait for air */
+html.band #title { padding-top: var(--bgh); }
+html.band:has(#title:not(.hidden)) #bg .cue, html.band:has(#title:not(.hidden)) #bg .line, html.band:has(#title:not(.hidden)) #bg .event, html.band:has(#title:not(.hidden)) #bg .stat, html.band:has(#title:not(.hidden)) #bg .score { visibility: hidden; }
+html.band:has(#title:not(.hidden)) #bg .scene { grid-column: 2; grid-row: 1 / 5; align-self: center; justify-self: center; text-align: center; max-height: none; padding: 0 calc(40px * var(--ts)); font-family: 'Limelight', serif; font-weight: 400; font-size: calc(30px * var(--ts)); line-height: 1.2; color: var(--gold); text-shadow: 0 0 18px rgba(226,189,107,.45); letter-spacing: .04em; text-wrap: balance; white-space: normal; overflow: visible; }
+html.band .stat .flag:not(.on) { display: none; }   /* the band shows the stories on the air, not the empty slots */
+
+/* u5: the speaker and the line never give up height to the line before them (the label was drawn under the previous line's
+   text at sign-off): only the earlier line shrinks, clipped from its top */
+.line > .who, .line > .text { flex-shrink: 0; }
+.line > .hist { flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.line > .hist p { flex-shrink: 0; }
+html.band #line.castover > * { visibility: hidden; }

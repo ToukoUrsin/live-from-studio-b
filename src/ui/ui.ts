@@ -54,7 +54,7 @@ export function buildDom(root: HTMLElement) {
   <div class="score"><div class="lbl">LISTENERS</div><div class="num" id="num">&mdash;</div><div class="delta" id="delta"></div></div>
   <section class="cue idle" id="cue">
     <div class="cue-h"><span>SOUND CUE</span><span id="cueSecs"></span></div>
-    <div class="cue-prop"><canvas id="cueIcon" width="112" height="112"></canvas><span id="cueProp">STAND BY</span></div>
+    <div class="cue-prop"><canvas id="cueIcon" width="112" height="112"></canvas><span id="cueProp">STAND BY</span><span id="cueSub"></span></div>
     <div class="cue-label" id="cueLabel">Wait for the director's call</div>
     <div class="cue-bar"><i id="cueBar"></i></div>
     <div class="cue-hint" id="cueHint"></div>
@@ -144,9 +144,11 @@ export class UI implements UIHooks {
     const el = $('#cue');
     if (!c && this.okT > 0) return; if (c) { this.okT = 0; this.lastProp = c.prop; }
     this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.demo ? 'THE WRONG ONE \u00b7 SHOOT IT' : c.rehearsal ? 'PRACTICE \u00b7 SHOOT IT' : c.hurry ? 'HURRY-UP \u00b7 SHOOT IT' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
-    if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
+    if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; $('#cueSub').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
+    // the band prints the call in one breath: SOUND CUE  [icon] COWBELL — SHOOT IT
+    $('#cueSub').textContent = '\u2014 ' + (c.prop === 'all' ? 'EVERY TARGET' : c.demo ? 'THE WRONG ONE \u00b7 SHOOT IT' : c.rehearsal ? 'PRACTICE \u00b7 SHOOT IT' : c.hurry ? 'HURRY-UP \u00b7 SHOOT IT' : 'SHOOT IT');
     $('#cueLabel').textContent = (c.rehearsal ? 'REHEARSAL \u00b7 ' : '') + c.label;
     $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.demo ? 'Red sounds come true. Try it: no score yet.' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : c.toyHint?.length ? 'Gold: the cue, wins listeners \u00b7 Red: ' + c.toyHint.join(' \u00b7 ') : 'Shoot the flashing target \u00b7 wrong sounds come true';
   }
@@ -179,7 +181,7 @@ export class UI implements UIHooks {
   event(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') {
     if (!this.enabled) return;
     if (kind === 'good' && title.startsWith('ON CUE')) {
-      const el = $('#cue'); el.className = 'cue ok'; this.cueIcon(this.lastProp); $('#cueProp').textContent = title.replace('ON CUE: ', ''); $('#cueLabel').textContent = 'ON THE AIR'; $('#cueSecs').textContent = ''; $('#cueHint').textContent = 'The real effect goes out to the nation';
+      const el = $('#cue'); el.className = 'cue ok'; this.cueIcon(this.lastProp); $('#cueProp').textContent = title.replace('ON CUE: ', ''); $('#cueLabel').textContent = 'ON THE AIR'; $('#cueSub').textContent = '\u2014 ON THE AIR'; $('#cueSecs').textContent = ''; $('#cueHint').textContent = 'The real effect goes out to the nation';
       this.callout(this.lastProp, title.replace('ON CUE: ', ''), 'ON THE AIR', 'ok');
       ($('#cueBar') as HTMLElement).style.transform = 'scaleX(1)'; this.lastBar = ''; this.lastSecs = ''; this.lastLow = false; this.okT = 1.5; this.flash('good');
     } else if (kind === 'chaos') this.flash('chaos');

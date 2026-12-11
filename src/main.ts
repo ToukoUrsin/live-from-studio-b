@@ -45,10 +45,12 @@ const muteUI = { enabled: false } as any;
 function bgWidth() { return Math.round(Math.min(420, Math.max(250, innerWidth * 0.22))); }
 function resize() {
   // portrait (phones): the backglass is a band across the top and the table fills the rest
-  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, bw = portrait ? 0 : bgWidth(), bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : 0;
-  const de = document.documentElement; de.classList.toggle('portrait', portrait);
+  // landscape: the backglass is a lit band across the top, over the table (the story where the eyes are); ?strip keeps the old side strip
+  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, band = !portrait && h >= 560 && !q.has('strip'), bw = portrait || band ? 0 : bgWidth();
+  const bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : band ? Math.round(Math.min(300, Math.max(132, h * 0.205))) : 0;
+  const de = document.documentElement; de.classList.toggle('portrait', portrait); de.classList.toggle('band', band);
   de.style.setProperty('--bgw', (portrait ? w : bw) + 'px'); de.style.setProperty('--bgh', bh + 'px');
-  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : Math.min(h / 900, bw / 330)).toFixed(3));
+  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : band ? Math.min(bh / 158, w / 1300) : Math.min(h / 900, bw / 330)).toFixed(3));
   v.backglassW = bw; view?.resize(w, h, bw, bh);
 }
 
@@ -277,8 +279,10 @@ function placeBanner() {
     const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
     const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
     if (top > innerHeight * 0.45 && h > 26) {
-      key = 'a' + [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',');
-      sty = { ...plate, left: tl.x + 'px', width: (br.x - tl.x) + 'px', top: top + 'px', height: h + 'px', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' };
+      // the font also fits the text to the plate's width (THE COW IS IN THE SHOW ran past a 390 px phone's apron)
+      const n = (el.textContent || '').length + 1, wd = br.x - tl.x;
+      key = 'a' + [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h), n].join(',');
+      sty = { ...plate, left: tl.x + 'px', width: wd + 'px', top: top + 'px', height: h + 'px', padding: '0 .4em', fontSize: Math.max(11, Math.min(32, h * 0.42, wd / (n * 0.74 + 0.8))) + 'px' };
     }
   }
   if (key === bannerOn) return; bannerOn = key; const s = el.style;
