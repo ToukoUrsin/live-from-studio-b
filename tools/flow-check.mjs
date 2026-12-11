@@ -56,7 +56,9 @@ try {
   ok('strayClickStays', stray.state === 'title', stray);
   await page.click('#go'); await sleep(1500); s = await G(page);
   ok('everyLineByGo', s.every && /EVERY/.test(lab2) && s.state === 'play', { lab2, ...s });
-  // 4) the backglass view: board fields populate during the rehearsal
+  // 4) the backglass view: board fields populate during the rehearsal (plunge the rehearsal ball as a player would: it waits in the lane for the player)
+  await waitFor(page, () => window.__b36.game.sim.ballOnPlunger(), 15000);
+  await page.evaluate(() => { window.__fcPlunge = setInterval(() => { const g = window.__b36.game; if (window.__b36.state === 'play' && g.sim.ballOnPlunger() && !g.plungerHeld) g.release(0.66); }, 1000); });
   await waitFor(page, () => { const b = window.__b36.v.board; return b && b.line && b.call; }, 30000);
   const bd = await page.evaluate(() => { const b = window.__b36.v.board; return b && { keys: Object.keys(b), line: b.line && { who: b.line.who, words: b.line.words.length, said: b.line.said }, call: b.call && { prop: b.call.prop, label: b.call.label, rehearsal: b.call.rehearsal, demo: b.call.demo }, rehearsal: b.rehearsal, onAir: b.onAir }; });
   ok('boardFields', bd && bd.line && bd.call && bd.call.prop === 'cowbell' && bd.rehearsal, bd);
@@ -70,10 +72,9 @@ try {
   await waitFor(page, () => { const g = window.__b36.game; return g.active && !g.active.done; }, 60000);
   const first = await page.evaluate(() => { const g = window.__b36.game; return { air: +(g.airT0 >= 0 ? g.airT0 : -1).toFixed(1), armed: g.active && g.active.armed, id: g.active && g.active.st.id }; });
   ok('cowbellStaysLit', aired && JSON.stringify(first.armed || '').includes('cowbell'), first);
-  // 5b) round 11: the director's dare is set a few seconds after the show goes on the air (view().replay.dare) and named on the goal line
-  const dared = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.dare; }, 20000);
-  const dr = await page.evaluate(() => ({ dare: window.__b36.v.replay && window.__b36.v.replay.dare, n: localStorage.getItem('bumper36.dare.' + window.__b36.game.ep.id) }));
-  ok('dareSet', !!dared && dr.dare && dr.dare.short && dr.dare.goal > 0 && dr.n, dr);
+  // 5b) round 12: a first show has no dare (it is set in the later show, step 8)
+  const d1 = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.dare; }, 8000);
+  ok('firstShowNoDare', !d1, { dare: d1 });
   // 5c) round 12: a lit red comes true only on purpose: a stray hit rattles it (its arrow blinks, the card says rung), one aimed shot puts it on the air
   await waitFor(page, () => { const g = window.__b36.game; return g.live && g.active && !g.active.done && g.active.armed.length && !g.active.st.demo && !g.active.st.pre; }, 90000);
   const red = await page.evaluate(async () => {
@@ -87,11 +88,12 @@ try {
   const red2 = await page.evaluate(() => { const g = window.__b36.game; const c = g.active; g.shotClean = true; g.onObject(red_id()); return { done: c.done }; function red_id() { return g.objOfProp(g.active.armed[0]).id; } });
   ok('redOnAimedShot', red.afterStray.done === false && red.afterStray.rattles > 0 && red.afterStray.rung && red.card && red.card.rung === true && red2.done === true, { ...red, aimed: red2 });
   // 6) the paper: input is ignored for 2 s, Space never starts AGAIN, Enter does after the lock
+  await page.evaluate(() => clearInterval(window.__fcPlunge));
   await page.evaluate(() => window.__b36.game.signOffEarly());
   await waitFor(page, () => window.__b36.state === 'paper', 120000);
   await page.keyboard.press('Enter'); await page.mouse.click(640, 360); await sleep(300); const locked = await G(page);
   await sleep(2000); await page.screenshot({ path: OUT + '/paper.png' }); const paperTxt = await page.evaluate(() => document.getElementById('paperCard')?.innerText || '');
-  ok('paperDareLine', /director's dare (MADE|missed)/i.test(paperTxt), { dare: (paperTxt.match(/director's dare.*/i) || [''])[0], twist: (paperTxt.match(/twist .*/i) || [''])[0] });
+  ok('firstPaperNoDare', !/director's dare/i.test(paperTxt), { dare: (paperTxt.match(/director's dare.*/i) || [''])[0] });
   await page.keyboard.press('Space'); await sleep(400); const sp = await G(page);
   await page.keyboard.press('Enter'); await sleep(1200); const ag = await G(page);
   ok('paperLock', locked.state === 'paper' && sp.state === 'paper' && ag.state === 'play', { locked: locked.state, space: sp.state, enter: ag.state });
@@ -100,6 +102,14 @@ try {
   const again = await page.evaluate(() => { const g = window.__b36.game; const v = window.__b36.v; return { live: g.live, rehearsal: g.rehearsal, skipReh: g.skipReh, goal: g.nextGoal(), boardReh: v.board && v.board.rehearsal, onAir: v.board && v.board.onAir }; });
   await page.screenshot({ path: OUT + '/again.png' });
   ok('againOnAir', again.live && !again.rehearsal && !/REHEARSAL/i.test(again.goal || '') && !again.boardReh, again);
+  // 8) round 11: in a later show the director's dare is set a few seconds after the show goes on the air (view().replay.dare), and the paper prints it
+  const dared = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.dare; }, 30000);
+  const dr = await page.evaluate(() => ({ dare: window.__b36.v.replay && window.__b36.v.replay.dare, n: localStorage.getItem('bumper36.dare.' + window.__b36.game.ep.id) }));
+  ok('dareSet', !!dared && dr.dare && dr.dare.short && dr.dare.goal > 0 && dr.n, dr);
+  await page.evaluate(() => window.__b36.game.signOffEarly());
+  await waitFor(page, () => window.__b36.state === 'paper', 120000); await sleep(2500);
+  const paper2 = await page.evaluate(() => document.getElementById('paperCard')?.innerText || '');
+  ok('paperDareLine', /director's dare (MADE|missed)/i.test(paper2), { dare: (paper2.match(/director's dare.*/i) || [''])[0], twist: (paper2.match(/twist .*/i) || [''])[0] });
 } catch (e) { rep.errors.push('flow: ' + String(e).slice(0, 400)); }
 fs.writeFileSync(OUT + '/flow.json', JSON.stringify(rep, null, 1));
 console.log(JSON.stringify(rep));
