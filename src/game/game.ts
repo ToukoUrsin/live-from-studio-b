@@ -145,12 +145,18 @@ export const FLOPS: Record<string, { head: string; sub: string }> = {
   'cow-horse-storm': { head: 'TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES', sub: 'Cow, horse and cloudburst in one broadcast, and the sponsor wants a word.' },
 };
 /** three ways a show can read in the morning paper:
- *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues), 65% of those answered on purpose and at most AIR_DRAINS drains on the air (dead air);
+ *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues), ANSWER_SHARE (60%) of those answered and at most drainCap drains on the air (dead air: 4 per 10 cues, 5 in a visit's first show of the episode);
  *  wild (the chaos route, played well): two or more stories taken on purpose (since round 12 every story is: two aimed shots at a lit temptation), WILD_WRONGS (3)+ wrong sounds on the air, 6+ answered, at most one stand-by ball;
  *  great (the clean broadcast): no stand-by ball and either 70% of the reached cues on the mark (5+), or 5+ on the mark, three clean in a row (a x4 run) and at most three aimed wrong shots;
  *  flop: anything else (random flipping lets a ball drain every half minute and sets off wrong sounds, whatever it sets loose) */
 export type Tier = 'great' | 'wild' | 'flop';
 export const AIR_DRAINS = 4;
+/** round 12: the share of reached cues a good headline needs answered (was 0.65 while a stray red hit still answered a cue) */
+export const ANSWER_SHARE = 0.6;
+/** dead air allowed scales with the script: AIR_DRAINS (first show: FIRST_AIR_DRAINS) per 10 cues, so the longer episode (201: 13 cues) is not the harder one */
+export const drainCap = (cues: number, perTen: number) => Math.max(perTen, Math.round(cues * perTen / 10));
+/** a longer script gets more balls: one more for every 3 cues over 10 */
+export const ballsFor = (cues: number) => 5 + Math.max(0, Math.round((cues - 10) / 3));
 /** wrong sounds a wild show needs: 3 since round 12 (each story takes two aimed shots, so three is a deliberate show) */
 export const WILD_WRONGS = 3;
 /** a visit's first show forgives two more drains (a newcomer's show) */
@@ -161,7 +167,7 @@ type TierIn = { clean: number; wrong: number; missed: number; endedEarly: boolea
 /** wrong sounds the player aimed (a held or slow ball flipped straight at the red); since round 12 only aimed shots set a wrong sound off, so this equals wrong */
 const shotWrongs = (r: TierIn) => r.wrongShots ?? r.wrong;
 export function endingTier(r: TierIn): Tier {
-  const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong, sb = r.standby || 0, dr = r.drains || 0; if (!n || ans / n < 0.65 || n < 0.6 * (r.cues || 0) || dr > (r.maxDrains ?? AIR_DRAINS)) return 'flop';
+  const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong, sb = r.standby || 0, dr = r.drains || 0; if (!n || ans / n < ANSWER_SHARE || n < 0.6 * (r.cues || 0) || dr > (r.maxDrains ?? AIR_DRAINS)) return 'flop';
   if ((r.flags || 0) >= 2 && r.wrong >= WILD_WRONGS && ans >= 6 && sb <= 1) return 'wild';
   // most of the cues on the mark is always the clean broadcast, whatever ricochets and streaks did
   if (sb === 0 && r.clean >= 5 && r.clean >= 0.7 * n) return 'great';
@@ -171,10 +177,10 @@ export function endingTier(r: TierIn): Tier {
 /** what a flop still needs, in one line for the paper (the nearest route first) */
 export function lockedWhy(r: TierIn): string {
   const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong, sb = r.standby || 0, dr = r.drains || 0;
-  if (!n || ans / n < 0.65 || n < 0.6 * (r.cues || 0)) return 'answer two cues in three';
+  if (!n || ans / n < ANSWER_SHARE || n < 0.6 * (r.cues || 0)) return 'answer three cues in five';
   if (dr > (r.maxDrains ?? AIR_DRAINS)) return 'keep the dead air to ' + (r.maxDrains ?? AIR_DRAINS) + ' drains or fewer';
   if ((r.flags || 0) >= 2 && r.wrong >= WILD_WRONGS) return sb > 1 ? 'a wild show takes at most one stand-by ball' : 'a wild show answers six cues';
-  if (shotWrongs(r) > 3) return (r.flags || 0) >= 2 ? 'a wild show takes four red ones' : 'keep wrong shots to three, or shoot two stories loose';
+  if (shotWrongs(r) > 3) return (r.flags || 0) >= 2 ? 'a wild show takes three red ones' : 'keep wrong shots to three, or shoot two stories loose';
   if (sb) return 'it needs a show with no stand-by ball';
   if ((r.bestCombo ?? 5) < 4) return 'it needs three clean cues in a row';
   if (r.clean < 5) return 'it needs five cues on the mark';
@@ -185,7 +191,7 @@ export function flopLine(r: TierIn): string {
   const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong, sb = r.standby || 0, dr = r.drains || 0;
   const pl = (k: number, w: string) => k + ' ' + w + (k === 1 ? '' : 's');
   if (!n || n < 0.6 * (r.cues || 0)) return 'Most of the cues never came up.';
-  if (ans / n < 0.65) return pl(r.missed, 'cue') + ' went by unanswered.';
+  if (ans / n < ANSWER_SHARE) return pl(r.missed, 'cue') + ' went by unanswered.';
   if (dr > (r.maxDrains ?? AIR_DRAINS)) return 'The station went to dead air ' + pl(dr, 'time') + '.';
   if ((r.flags || 0) >= 2 && r.wrong >= WILD_WRONGS) return sb > 1 ? 'The sound man ran out of balls ' + pl(sb, 'time') + '.' : 'Only ' + pl(ans, 'cue') + ' answered.';
   if (shotWrongs(r) > 3) return pl(shotWrongs(r), 'wrong sound') + ' shot straight onto the air.';
@@ -212,6 +218,9 @@ const ADLIB_SECS = 12; const ADLIB_PAY = 250;
 const BALL_SAVE = 7; const FIRST_SAVE = 20; const SCENE_SAVE = 15; const KICK_RELIGHT = 20;
 /** extra seconds on every cue clock in a player's first show of a session (the called target is hard to reach in 15 s the first time) */
 const FIRST_SHOW_EXTRA = 5;
+/** round 12: the director gives a hard shot more time (seconds added to its cue window, by table object; from the bots' hit rates per target, tools/show-sim.mjs),
+ *  so an episode whose script calls the far targets more often (201: SIREN, AUTO HORN) is not the harder show */
+export const FAR_SECS: Record<string, number> = { t_siren: 6, t_horn: 5, t_door_slam: 4, t_motor: 4, bumperR: 3, t_motor_up: 3, t_door_open: 2, t_knock: 2 };
 /** a speech cut to its kept word ranges: the audio segments to play, the caption and a retimed alignment the captions read */
 const TRIMS = new Map<string, { key: string; text: string; segs: [number, number][] }>();
 function trimmed(file: string, text: string, keep: number[][]) {
@@ -520,7 +529,7 @@ export class Game {
     if (x.id === 'firewatch') { this.mbLit = true; this.flash.set('arrow:t_siren', 2); }
     this.status();
   }
-  private twistPay(n: number, why: string) { if (this.twist) this.twist.pts += n; this.addListeners(n, why); }
+  private twistPay(n: number, why: string) { if (this.twist && this.live && !this.tilted) this.twist.pts += n; this.addListeners(n, why); }
   private twistObject(id: string) {
     const w = this.twist; if (!w || !this.twistOn(w.id) || !w.targets.includes(id) || w.got.includes(id)) return;
     w.got.push(id); this.twistPay(1500, w.name); this.audio.chime(988 + 200 * w.got.length, 0.3); this.flash.set('arrow:' + id, 2);
@@ -1112,7 +1121,7 @@ export class Game {
     const WHAT: Record<string, string> = { cow: 'THE COW', storm: 'THE STORM', horse: 'THE HORSE' };
     const toyHint = armed.map(p => { const o = this.objOfProp(p)!; return o.label + ' \u00d72 \u2192 ' + (this.flags.has(o.toy!) ? 'AD-LIB' : WHAT[o.toy!] || 'AD-LIB'); });
     return new Promise<{ outcome: 'hit' | 'wrong' | 'miss' | 'abort'; prop?: string; via?: string }>(res => {
-      this.active = { st, t: 0, T: (st.demo ? 13 : HURRY.has(st.id) ? 16 : st.pre ? 12 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead + (this.firstShow && !st.pre ? FIRST_SHOW_EXTRA : 0), objId: info ? info.id : null, armed, res, done: false }; this.rung.clear();
+      this.active = { st, t: 0, T: (st.demo ? 13 : HURRY.has(st.id) ? 16 : st.pre ? 12 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead + (this.firstShow && !st.pre ? FIRST_SHOW_EXTRA : 0) + (!st.pre && !st.demo && !HURRY.has(st.id) && info ? FAR_SECS[info.id] || 0 : 0), objId: info ? info.id : null, armed, res, done: false }; this.rung.clear();
       // the card adds its own REHEARSAL tag, so the script's "(REHEARSAL)" suffix is dropped; a rehearsal card can only show before air
       this.ui.cue({ prop: st.prop!, label: (st.label || '').replace(/\s*\(REHEARSAL\)\s*$/i, ''), objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre && this.rehearsal, hurry: HURRY.has(st.id), toyHint, demo: !!st.demo });
       this.audio.cueCall();
@@ -1201,6 +1210,7 @@ export class Game {
     this.ui.onAir(true); this.bn('ON THE AIR', 'good'); this.ev('ON THE AIR', '10,000 listeners tuned in. Every cue counts now.', 'good');
     void this.audio.play('audio/sfx/onair.mp3', 'onair', { gain: 0.7 });
     // the ball save starts with the ball in play: going on the air with it still in the plunger lane arms it for the launch
+    if (this.ballsTotal < 99) this.ballsTotal = ballsFor(this.showCues());   // (99: the tools' endless-ball runs)
     this.ball = 1; this.raisePost(15); if (this.ballInPlay()) this.saveUntil = Math.max(this.saveUntil, this.gt + this.newBallSave()); else this.saveArm = true; if (this.lifeStart >= 0) this.lifeStart = this.gt; this.flash.set('onair', 1); this.status(); this.airT0 = this.gt;
     this.later(3, () => this.ev('TWO WAYS TO WIN', ROUTES, 'info'));
     this.later(7, () => { if (this.live && !this.over && !this.closing) this.dareStart(); });
@@ -1222,9 +1232,9 @@ export class Game {
         this.clean++;
         // the cues are the show: a clean cue pays 1,500 a step of the clean run (x1 to x5), the playfield only small change
         let pts = (st.pencil ? 1200 : 1500) * this.combo;
-        if (this.twistOn('double')) { if (this.twist) this.twist.pts += pts; pts *= 2; }
+        const dbl = this.twistOn('double') ? pts : 0;   // DOUBLE TIME pays the same again, as its own notice
         if (HURRY.has(st.id)) { pts += this.lastHurry; this.bn('HURRY-UP ' + this.lastHurry.toLocaleString('en-US'), 'good'); }
-        this.addListeners(pts, 'ON CUE: ' + (info?.label || st.prop) + (this.combo > 1 ? ' (' + this.combo + '\u00d7)' : ''));
+        this.addListeners(pts, 'ON CUE: ' + (info?.label || st.prop) + (this.combo > 1 ? ' (' + this.combo + '\u00d7)' : '')); if (dbl) this.twistPay(dbl, 'DOUBLE TIME');
         this.combo = Math.min(5, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
         this.cleanSinceMb++; this.raisePost(10, true);
         // a clean cue relights both outlane kickers: good play keeps its balls, flailing does not
@@ -1380,7 +1390,7 @@ export class Game {
     this.sim.flippers.forEach(f => { f.dead = true; f.pressed = false; });
     const key = ['cow', 'horse', 'storm'].filter(f => this.flags.has(f)).join('-');
     // the gallery keeps the ending the paper celebrated (great or wild); a flop unlocks the Rough Night, so every finished show finds one
-    const tin = { maxDrains: this.firstShow ? this.firstAirDrains : AIR_DRAINS, wrongShots: this.wrongShots, clean: this.clean, wrong: this.wrongs, missed: this.missed, endedEarly: this.endedEarly, flags: this.aimedStories, cues: this.showCues(), standby: this.standby, bestCombo: this.bestCombo, drains: this.drains };
+    const tin = { maxDrains: drainCap(this.showCues(), this.firstShow ? this.firstAirDrains : AIR_DRAINS), wrongShots: this.wrongShots, clean: this.clean, wrong: this.wrongs, missed: this.missed, endedEarly: this.endedEarly, flags: this.aimedStories, cues: this.showCues(), standby: this.standby, bestCombo: this.bestCombo, drains: this.drains };
     const tier = endingTier(tin);
     const found = loadEndings(); const unlock = tier === 'flop' ? 'rough' : key; if (!found.includes(unlock)) { found.push(unlock); try { localStorage.setItem(SHOW.lsKey, JSON.stringify(found)); } catch { /* private mode */ } }
     await this.wait(this.finale ? 1.0 : 2.2);

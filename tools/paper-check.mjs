@@ -15,16 +15,19 @@ export function paperText(r) {
     'best clean run ×' + r.bestCombo + ' · ' + r.adlibs + ' ' + pl(r.adlibs, 'ad-lib'),
   ];
   if (r.finale?.steps) facts.push('gold run at the close ' + r.finale.hits + ' of ' + r.finale.steps);
+  // round 12: the director's dare and the twist
+  if (r.dare) facts.push("director's dare " + (r.dare.made ? 'MADE' : 'missed') + ' · ' + (r.dare.short || r.dare.text));
+  if (r.twist) facts.push('twist ' + r.twist.name + ' · ' + (r.twist.pts ? '+' + r.twist.pts.toLocaleString('en-US') : 'not paid'));
   return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'ENDING: rough \u00b7 STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending };
 }
 
 /** what the log says happened on the air */
 export function fromLog(log, cueLog, labelOf) {
-  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0 };
+  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0, dareMade: false, paid: {} };
   let air = false, run = 0;
   for (const e of log) {
     if (e.k === 'onair') { air = e.on; continue; }
-    if (e.k === 'score') { L.listeners = e.lis; if (!air) continue; if (/^DEAD AIR/.test(e.why)) L.drains++; if (/^STAND-BY BALL/.test(e.why)) L.standby++; continue; }
+    if (e.k === 'score') { L.listeners = e.lis; if (!air) continue; if (e.why && e.d) L.paid[e.why] = (L.paid[e.why] || 0) + e.d; if (/^DEAD AIR/.test(e.why)) L.drains++; if (/^STAND-BY BALL/.test(e.why)) L.standby++; continue; }
     if (!air) continue;
     if (e.k === 'tilt') { if (e.drain) L.drains++; continue; }
     if (e.k === 'event') {
@@ -34,6 +37,7 @@ export function fromLog(log, cueLog, labelOf) {
       continue;
     }
     if (e.k === 'banner') {
+      if (/^DARE MADE/.test(e.text)) L.dareMade = true;
       const toy = TOY_BANNER[e.text];
       if (toy === 'fire') L.story++; else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
@@ -81,11 +85,11 @@ export const CLAIMS = [
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
 ];
 const WHY = [
-  [/answer two cues in three/, (L, r, g) => { const n = L.clean + L.wrong + L.missed; return !n || (L.clean + L.wrong) / n < 0.65 || n < 0.6 * g.showCues(); }],
+  [/answer three cues in five/, (L, r, g) => { const n = L.clean + L.wrong + L.missed; return !n || (L.clean + L.wrong) / n < 0.6 || n < 0.6 * g.showCues(); }],
   [/keep the dead air to (\d+)/, (L, r, g, m) => L.drains > +m[1]],
   [/at most one stand-by ball/, (L) => L.standby > 1],
   [/a wild show answers six cues/, (L) => L.clean + L.wrong < 6],
-  [/a wild show takes four red ones|keep wrong shots to three/, (L) => L.wrongShots > 3],
+  [/a wild show takes (four|three) red ones|keep wrong shots to three/, (L) => L.wrongShots > 3],
   [/no stand-by ball/, (L) => L.standby > 0],
   [/three clean cues in a row/, (L) => L.bestCombo < 4],
   [/five cues on the mark/, (L) => L.clean < 5],
@@ -108,8 +112,10 @@ export function checkPaper(r, log, cueLog, g) {
   eq('came true', num(/(\d+) things? came true/, f), L.story);
   eq('best clean run', num(/best clean run ×(\d+)/, f), L.bestCombo);
   eq('ad-libs', num(/(\d+) ad-libs?/, f), L.adlibs);
-  if (r.finale?.steps) { eq('gold run hits', num(/gold run at the close (\d+)/, f), L.goldHits); eq('gold run steps', num(/ of (\d+)$/, f), L.goldSteps); }
+  if (r.finale?.steps) { eq('gold run hits', num(/gold run at the close (\d+)/, f), L.goldHits); eq('gold run steps', num(/gold run at the close \d+ of (\d+)/, f), L.goldSteps); }
   eq('listeners', P.listeners, L.listeners);
+  if (r.dare) eq("director's dare made", /director's dare MADE/.test(f), L.dareMade);
+  if (r.twist) { const tp = /twist .*? \+([\d,]+)/.exec(f); eq('twist paid', tp ? +tp[1].replace(/,/g, '') : 0, L.paid[r.twist.name] || 0); }
   const toys = ['cow', 'horse', 'storm'].filter(t => L.toys.has(t)).join('-'); eq('ending (stories on the air)', r.ending, toys);
   eq('cut to the closing early', !!r.endedEarly, L.outOfBalls);
   const text = P.head + ' ' + P.sub;
