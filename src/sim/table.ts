@@ -80,11 +80,11 @@ export function buildTable(): Table {
   S(XR, 0.765, XG, 0.74, { kind: 'gate', id: 'gallopGate', e: 0.45, r: 0.004 });
   sensor(XG, 0.62, XR, 0.62, 'gallop');
 
-  // top lanes N B C
+  // top lanes A I R (spell ON AIR)
   const topLanes: { id: string; x: number; y: number }[] = [];
   const lx = [-0.105, -0.045, 0.015, 0.075];
   for (const x of lx) { S(x + 0.0, 0.905, x + 0.0, 0.955, { r: 0.004, kind: 'rubber', e: 0.5 }); post(x, 0.955, 0.0045, 0.5); post(x, 0.905, 0.0045, 0.5); }
-  ['N', 'B', 'C'].forEach((id, i) => { const x = (lx[i] + lx[i + 1]) / 2; topLanes.push({ id: 'lane' + id, x, y: 0.93 }); sensor(lx[i], 0.93, lx[i + 1], 0.93, 'lane' + id); });
+  ['A', 'I', 'R'].forEach((id, i) => { const x = (lx[i] + lx[i + 1]) / 2; topLanes.push({ id: 'lane' + id, x, y: 0.93 }); sensor(lx[i], 0.93, lx[i + 1], 0.93, 'lane' + id); });
 
   // pop bumpers (the three pencil props of the show)
   const bumper = (id: string, x: number, y: number) => circles.push({ x, y, r: 0.026, e: 0.75, kind: 'bumper', id, kick: 1.15, on: true, vx: 0, vy: 0, layer: 1 });

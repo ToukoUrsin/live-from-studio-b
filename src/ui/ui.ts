@@ -1,0 +1,148 @@
+// The backglass and the screens around the table: title, pause, the morning paper, credits.
+import type { UIHooks, CueView, Result } from '../game/game.ts';
+import { ENDINGS, loadEndings } from '../game/game.ts';
+import ALIGN from '../data/align.json';
+
+const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+const WHO: Record<string, string> = { DIRECTOR: 'THE DIRECTOR', ANNOUNCER: 'ANNOUNCER' };
+export const ENDING_ORDER = ['', 'cow', 'horse', 'storm', 'cow-horse', 'cow-storm', 'horse-storm', 'cow-horse-storm'];
+
+export const KEYS_HTML = '<b>Z</b> <b>/</b> &middot; <b>Shift</b> &middot; <b>&larr; &rarr;</b> &middot; <b>mouse</b> flippers &nbsp; <b>Space</b> hold &amp; release plunger &nbsp; <b>X C</b> nudge &nbsp; <b>P</b> pause &nbsp; <b>N</b> mute';
+
+export function buildDom(root: HTMLElement) {
+  root.innerHTML = `
+<canvas id="table" aria-label="Pinball table"></canvas>
+<div id="banner" aria-live="polite"></div>
+<aside id="bg">
+  <header class="marq"><div class="logo">BUMPER <span>'36</span></div><div class="onair" id="onair">ON AIR</div></header>
+  <div class="scene" id="scene">Uncle Sam's Forest Rangers &middot; The Lost Mine</div>
+  <div class="score"><div class="lbl">LISTENERS</div><div class="num" id="num">&mdash;</div><div class="delta" id="delta"></div></div>
+  <section class="cue idle" id="cue">
+    <div class="cue-h"><span>SOUND CUE</span><span id="cueSecs"></span></div>
+    <div class="cue-prop" id="cueProp">STAND BY</div>
+    <div class="cue-label" id="cueLabel">Wait for the director's call</div>
+    <div class="cue-bar"><i id="cueBar"></i></div>
+    <div class="cue-hint" id="cueHint"></div>
+  </section>
+  <section class="line" id="line"><div class="who" id="who">&nbsp;</div><div class="text" id="text">&nbsp;</div></section>
+  <section class="event" id="event"><div class="ev-t" id="evT"></div><div class="ev-s" id="evS"></div></section>
+  <footer class="stat" id="stat"></footer>
+  <div class="keys">${KEYS_HTML}</div>
+</aside>
+<div id="title" class="ov">
+  <div class="tcard">
+    <div class="t-pre">NBC &middot; SATURDAY &middot; 1936 &middot; LIVE</div>
+    <h1>BUMPER <span>'36</span></h1>
+    <div class="t-sub">A pinball table that is a live radio western</div>
+    <p class="t-pitch">The director calls a sound. Shoot the lit target and the real effect goes out on air. Hit the wrong one and it comes true on the table &mdash; and the cast has to play along.</p>
+    <div class="t-ep">Tonight: <b>Uncle Sam's Forest Rangers &mdash; The Lost Mine</b></div>
+    <button id="go" class="go">PRESS SPACE TO GO ON AIR</button>
+    <div class="t-keys">${KEYS_HTML}</div>
+    <div class="t-links"><button id="tEnd">ENDINGS FOUND <span id="tEndN"></span></button><button id="tCred">CREDITS</button></div>
+  </div>
+</div>
+<div id="pause" class="ov hidden"><div class="pcard"><h2>STAND BY</h2><p>Paused. <b>P</b> or <b>Esc</b> to go back on the air.</p><p class="small"><b>N</b> mutes &middot; <button id="pQuit">SIGN OFF</button></p></div></div>
+<div id="paper" class="ov hidden"><div class="paper" id="paperCard"></div></div>
+<div id="credits" class="ov hidden"><div class="pcard cred">
+  <h2>CREDITS</h2>
+  <p><b>Built by AI agents (Claude) run by Touko Ursin.</b></p>
+  <p>Voices, sound effects and music made with ElevenLabs.</p>
+  <p>The two scripts are real NBC broadcasts of <i>Uncle Sam's Forest Rangers</i>, aired May 29 and June 5, 1936, from the National Farm and Home Hour (archive.org).</p>
+  <p>Fonts: Limelight, Poiret One and Courier Prime, SIL Open Font License, via Fontsource. 3D: three.js (MIT). All table art, toys and textures are drawn in code for this game. No network logos.</p>
+  <p class="small">Esc or click to close</p>
+</div></div>
+<div id="gallery" class="ov hidden"><div class="pcard"><h2>ENDINGS FOUND</h2><div class="gal" id="galGrid"></div><p class="small">Every wrong sound that comes true changes how the announcer signs off. Esc or click to close.</p></div></div>
+`;
+}
+
+export class UI implements UIHooks {
+  bg = $('#bg'); bannerEl = $('#banner'); bannerT = 0;
+  private words: { el: HTMLElement; t: number }[] = []; private wordFile = '';
+  private deltaT = 0; private lastScore = -1;
+  enabled = true;
+  line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director') {
+    if (!this.enabled) return;
+    const L = $('#line'); L.className = 'line on ' + kind;
+    $('#who').textContent = (WHO[who] || who) + (kind === 'adlib' ? '  \u00b7 AD-LIB' : '');
+    const al = (ALIGN as any)[file]; const parts = text.split(/(\s+)/); const words = parts.filter(p => p.trim());
+    const tEl = $('#text'); tEl.innerHTML = ''; this.words = []; this.wordFile = file;
+    const ws: number[] = al && al.w && al.w.length === words.length ? al.w.map((w: number[]) => w[0]) : words.map((_, i) => (al ? al.t0 + (al.t1 - al.t0) * i / words.length : i * 0.3));
+    let wi = 0;
+    for (const p of parts) { if (!p.trim()) { tEl.append(p); continue; } const s = document.createElement('span'); s.textContent = p; tEl.append(s); this.words.push({ el: s, t: ws[wi++] ?? 0 }); }
+  }
+  lineWords(file: string, t: number) { if (file !== this.wordFile) return; for (const w of this.words) w.el.classList.toggle('said', w.t <= t); }
+  lineEnd() { $('#line').classList.remove('on'); for (const w of this.words) w.el.classList.add('said'); }
+  cue(c: CueView | null) {
+    if (!this.enabled) return;
+    const el = $('#cue');
+    if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
+    el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
+    $('#cueProp').textContent = c.objLabel;
+    $('#cueLabel').textContent = (c.rehearsal ? 'REHEARSAL \u00b7 ' : '') + c.label;
+    $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : 'Shoot the flashing target \u00b7 wrong sounds come true';
+  }
+  cueTick(frac: number, secs: number, hurry: number | null) {
+    if (!this.enabled) return;
+    ($('#cueBar') as HTMLElement).style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(3) + ')';
+    $('#cueSecs').textContent = hurry != null ? fmt(hurry) + ' \u00b7 ' + Math.ceil(secs) + 's' : Math.ceil(secs) + 's';
+    $('#cue').classList.toggle('low', frac < 0.3);
+  }
+  event(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') {
+    if (!this.enabled) return;
+    const e = $('#event'); e.className = 'event ' + kind; void e.offsetWidth; e.classList.add('pop');
+    $('#evT').textContent = title.includes('ON AIR') && kind === 'chaos' ? title + ' \u2014 ' + sub : title; $('#evS').textContent = title.includes('ON AIR') && kind === 'chaos' ? '' : sub;
+  }
+  banner(text: string, kind: 'good' | 'bad' | 'chaos' | 'info' = 'info') { if (!this.enabled) return; const b = this.bannerEl; b.textContent = text; b.className = 'show ' + kind; void b.offsetWidth; b.classList.add('pop'); this.bannerT = 2.2; }
+  score(listeners: number, delta: number, why: string) {
+    if (!this.enabled) return;
+    $('#num').textContent = listeners > 0 || this.lastScore >= 0 ? fmt(listeners) : '\u2014'; this.lastScore = listeners;
+    if (delta) { const d = $('#delta'); d.textContent = (delta > 0 ? '+' : '\u2212') + fmt(Math.abs(delta)) + (why ? '  ' + why : ''); d.className = 'delta show ' + (delta > 0 ? 'up' : 'down'); this.deltaT = why ? 2.2 : 0.9; }
+  }
+  status(s: { ball: number; balls: number; combo: number; story: number; flags: string[]; mode: string; tiltWarn: number; save: boolean; plunger: boolean }) {
+    if (!this.enabled) return;
+    const f = (k: string, n: string) => '<span class="flag' + (s.flags.includes(k) ? ' on' : '') + '">' + n + '</span>';
+    $('#stat').innerHTML = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
+  }
+  onAir(on: boolean) { $('#onair').classList.toggle('lit', on); }
+  scene(title: string) { if (this.enabled) $('#scene').textContent = title; }
+  endedCb: (r: Result) => void = () => {};
+  ended(r: Result) { this.endedCb(r); }
+  tick(dt: number) {
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.className = ''; }
+    if (this.deltaT > 0) { this.deltaT -= dt; if (this.deltaT <= 0) $('#delta').classList.remove('show'); }
+  }
+  reset() {
+    this.lastScore = -1; $('#num').textContent = '\u2014'; $('#scene').textContent = "Uncle Sam's Forest Rangers \u00b7 The Lost Mine";
+    $('#text').innerHTML = '&nbsp;'; $('#who').innerHTML = '&nbsp;'; $('#evT').textContent = ''; $('#evS').textContent = ''; $('#event').className = 'event'; this.cue(null); this.onAir(false);
+  }
+  paper(r: Result, board: Promise<{ name: string; score: number; me: boolean }[] | null>) {
+    const e = ENDINGS[r.ending] || ENDINGS['']; const n = ENDING_ORDER.indexOf(r.ending) + 1;
+    const card = $('#paperCard');
+    card.innerHTML = `
+<div class="mast">THE MORNING RADIO HERALD</div>
+<div class="dateline"><span>SATURDAY, JUNE 6, 1936</span><span>RADIO EDITION</span><span>TWO CENTS</span></div>
+<h2 class="head">${esc(e.head)}</h2>
+<div class="sub">${esc(e.sub)}${r.endedEarly ? ' Station cut to the closing early.' : ''}</div>
+<div class="cols">
+  <div class="big"><div class="k">LISTENERS</div><div class="v">${fmt(r.listeners)}</div><div class="k2">tuned in at sign-off</div></div>
+  <div class="facts">
+    <div><b>${r.clean}</b> cues on the mark</div>
+    <div><b>${r.wrong}</b> wrong sounds on the air</div>
+    <div><b>${r.missed}</b> cues missed</div>
+    <div><b>${r.story}</b> things came true</div>
+    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ad-libs</div>
+  </div>
+</div>
+<div class="ending">ENDING ${n} OF 8: <b>${esc(e.name)}</b></div>
+<div class="gal small">${galleryHtml(r.endingsFound, r.ending)}</div>
+<div class="board" id="board">Leaderboard: checking&hellip;</div>
+<div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;
+    board.then(b => { const el = document.getElementById('board'); if (!el) return; el.innerHTML = b && b.length ? '<b>TOP LISTENERS</b> ' + b.map((x, i) => '<span' + (x.me ? ' class="me"' : '') + '>' + (i + 1) + '. ' + esc(x.name) + ' ' + fmt(x.score) + '</span>').join(' ') : ''; }).catch(() => {});
+  }
+}
+export function galleryHtml(found: string[], cur?: string) {
+  return ENDING_ORDER.map((k, i) => { const e = ENDINGS[k]; const has = found.includes(k); return '<div class="gcell' + (has ? ' has' : '') + (k === cur ? ' cur' : '') + '"><span class="gn">' + (i + 1) + '</span>' + (has ? esc(e.name) : '? ? ?') + '</div>'; }).join('');
+}
+export function showGallery() { $('#galGrid').innerHTML = galleryHtml(loadEndings()); }

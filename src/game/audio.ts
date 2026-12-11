@@ -1,0 +1,82 @@
+// Audio: five buses (voice, on-air effects, table mechanics, music, beds) into a gentle compressor.
+// While a line plays the table bus ducks by 10 dB so no cue is lost under the machine.
+// Table sounds are synthesised; on-air effects, lines and music are the recorded files in public/audio.
+export type BusName = 'voice' | 'onair' | 'table' | 'music' | 'bed';
+export interface Playing { src: AudioBufferSourceNode; gain: GainNode; dur: number; ended: Promise<void> }
+
+export class AudioEngine {
+  ctx: AudioContext; master: GainNode; buses: Record<BusName, GainNode>; duckNode: GainNode; musicDuck: GainNode;
+  private bufs = new Map<string, Promise<AudioBuffer | null>>();
+  private noise: AudioBuffer; private rollGain: GainNode; private rollFilter: BiquadFilterNode;
+  private voices = 0; muted = false; played: string[] = [];
+  constructor() {
+    const AC = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
+    const ctx = this.ctx = new AC({ latencyHint: 'interactive' });
+    this.master = ctx.createGain(); this.master.gain.value = 0.9;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
+    this.master.connect(comp); comp.connect(ctx.destination);
+    this.duckNode = ctx.createGain(); this.duckNode.connect(this.master);
+    this.musicDuck = ctx.createGain(); this.musicDuck.connect(this.master);
+    const bus = (g: number, dest: AudioNode) => { const n = ctx.createGain(); n.gain.value = g; n.connect(dest); return n; };
+    this.buses = { voice: bus(1.0, this.master), onair: bus(0.8, this.master), table: bus(0.42, this.duckNode), music: bus(0.42, this.musicDuck), bed: bus(0.32, this.musicDuck) };
+    const nb = this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = nb.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
+    const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true; this.rollFilter = ctx.createBiquadFilter(); this.rollFilter.type = 'lowpass'; this.rollFilter.frequency.value = 260; this.rollGain = ctx.createGain(); this.rollGain.gain.value = 0;
+    src.connect(this.rollFilter); this.rollFilter.connect(this.rollGain); this.rollGain.connect(this.buses.table); src.start();
+  }
+  get now() { return this.ctx.currentTime; }
+  resume() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
+  setMuted(m: boolean) { this.muted = m; this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.02); }
+  load(url: string): Promise<AudioBuffer | null> {
+    let p = this.bufs.get(url);
+    if (!p) { p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b)).catch(() => null); this.bufs.set(url, p); }
+    return p;
+  }
+  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number } = {}): Promise<Playing | null> {
+    const b = await this.load(url); if (!b) return null;
+    const ctx = this.ctx; const src = ctx.createBufferSource(); src.buffer = b; src.loop = !!o.loop; src.playbackRate.value = o.rate ?? 1;
+    const gain = ctx.createGain(); gain.gain.value = o.gain ?? 1; src.connect(gain); gain.connect(this.buses[bus]);
+    src.start(o.when ?? 0);
+    this.played.push(url.split('/').pop()!); if (this.played.length > 400) this.played.shift();
+    const ended = new Promise<void>(r => { src.onended = () => r(); });
+    if (bus === 'voice') { this.voiceOn(); void ended.then(() => this.voiceOff()); }
+    return { src, gain, dur: b.duration / (o.rate ?? 1), ended };
+  }
+  fadeOut(p: Playing | null, t = 0.4) { if (!p) return; try { p.gain.gain.setTargetAtTime(0, this.now, t / 3); p.src.stop(this.now + t + 0.1); } catch { /* already stopped */ } }
+  private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.05); }
+  private voiceOff() { this.voices = Math.max(0, this.voices - 1); if (!this.voices) { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); } }
+  get speaking() { return this.voices > 0; }
+  /** table mechanics on or off (off on the title, where the table plays itself) */
+  tableOn(on: boolean) { this.buses.table.gain.setTargetAtTime(on ? 0.42 : 0, this.now, 0.05); }
+
+  // ---------- synthesised table mechanics ----------
+  private nz(dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'bandpass', bus: BusName = 'table') {
+    const t = this.now, c = this.ctx; const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); s.connect(f); f.connect(g); g.connect(this.buses[bus]); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+  private tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', bus: BusName = 'table', delay = 0) {
+    const t = this.now + delay, c = this.ctx; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(this.buses[bus]); o.start(t); o.stop(t + dur + 0.05);
+  }
+  chime(f: number, gain = 0.35, delay = 0) { [1, 2.76, 5.4].forEach((m, i) => this.tone(f * m, f * m * 0.998, 1.3 / (i + 1), gain / (i * 1.8 + 1), 'sine', 'table', delay)); }
+  flip(up: boolean) { if (up) { this.nz(0.05, 2600, 1.4, 0.55); this.tone(150, 70, 0.07, 0.7, 'triangle'); } else this.nz(0.04, 1200, 1, 0.25); }
+  bumper() { this.tone(240, 80, 0.11, 0.9, 'triangle'); this.nz(0.05, 1400, 1, 0.6); this.chime(1046, 0.22); }
+  sling() { this.nz(0.07, 900, 0.8, 0.85); this.tone(170, 75, 0.06, 0.55, 'triangle'); }
+  target() { this.tone(320, 130, 0.08, 0.6, 'square'); this.nz(0.035, 2800, 2, 0.45); }
+  post(v: number) { this.nz(0.035, 1700, 1.2, Math.min(0.5, v * 0.2)); }
+  wall(v: number) { this.nz(0.03, 900, 0.8, Math.min(0.4, v * 0.12)); }
+  plunge(p: number) { this.nz(0.22, 380 + 900 * p, 0.7, 0.8); this.tone(95, 45, 0.18, 0.75, 'triangle'); }
+  pull() { this.nz(0.12, 300, 0.6, 0.15); }
+  drain() { this.tone(330, 110, 0.6, 0.45, 'triangle'); this.tone(220, 70, 0.8, 0.35, 'sine', 'table', 0.12); }
+  lane() { this.chime(1568, 0.18); }
+  rollover() { this.nz(0.03, 3500, 2, 0.25); this.chime(1318, 0.15); }
+  cueOk() { this.chime(784, 0.42); this.chime(988, 0.38, 0.11); this.chime(1175, 0.38, 0.22); }
+  miss() { this.tone(220, 180, 0.35, 0.3, 'sawtooth'); this.tone(165, 120, 0.45, 0.3, 'sawtooth', 'table', 0.12); }
+  knocker() { this.tone(70, 35, 0.25, 1.0, 'square'); this.nz(0.12, 300, 0.7, 0.9); }
+  tiltWarn() { this.tone(110, 100, 0.3, 0.6, 'sawtooth'); }
+  nudge() { this.nz(0.08, 160, 0.7, 0.7, 'lowpass'); }
+  jackpot() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.chime(f, 0.32, i * 0.07)); }
+  roll(speed: number, live: boolean) {
+    const g = live ? Math.min(0.55, speed * 0.16) : 0; this.rollGain.gain.setTargetAtTime(g, this.now, 0.05);
+    this.rollFilter.frequency.setTargetAtTime(180 + speed * 140, this.now, 0.05);
+  }
+}
