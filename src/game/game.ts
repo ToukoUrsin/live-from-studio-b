@@ -495,6 +495,7 @@ export class Game {
         this.kick[side] = false; b.vx = (side === 'L' ? 0.12 : -0.12); b.vy = 1.05; b.y = Math.max(b.y, 0.2);
         this.audio.knocker(); this.audio.sling(); this.shake = Math.max(this.shake, 0.6); this.flash.set('kick:' + side, 1.5);
         this.ui.banner('OUTLANE SAVE', 'good'); this.addListeners(250, 'OUTLANE SAVE');
+        this.ui.event('OUTLANE SAVE', 'The ' + (side === 'L' ? 'left' : 'right') + ' kicker fired. A clean cue or the A-I-R lanes relight its SAVE lamp', 'good');
       } else this.audio.chime(196, 0.14);
       return;
     }
