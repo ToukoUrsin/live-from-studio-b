@@ -21,7 +21,7 @@ function clearSpot(sim, x, y, m) {
   if (!insideCabinet(T, x, y)) return false;
   if (y > T.arc.cy && Math.hypot(x - T.arc.cx, y - T.arc.cy) > T.arc.r - R - m) return false;
   for (const s of T.segs) { if (!s.on) continue; const ex = s.bx - s.ax, ey = s.by - s.ay; let u = ((x - s.ax) * ex + (y - s.ay) * ey) / (s.len * s.len); u = Math.max(0, Math.min(1, u)); if (Math.hypot(x - s.ax - ex * u, y - s.ay - ey * u) < s.r + R + m) return false; }
-  for (const c of T.circles) if (Math.hypot(x - c.x, y - c.y) < c.r + R + m) return false;
+  for (const c of T.circles) if (c.on !== false && Math.hypot(x - c.x, y - c.y) < c.r + R + m) return false;
   for (const f of sim.flippers) { const ex = Math.cos(f.a) * f.len, ey = Math.sin(f.a) * f.len; let u = ((x - f.px) * ex + (y - f.py) * ey) / (f.len * f.len); u = Math.max(0, Math.min(1, u)); if (Math.hypot(x - f.px - ex * u, y - f.py - ey * u) < f.r0 + R + m + 0.01) return false; }
   return true;
 }
@@ -42,7 +42,7 @@ function checkStep(sim, b, log) {
     const ex = s.bx - s.ax, ey = s.by - s.ay; let u = ((b.x - s.ax) * ex + (b.y - s.ay) * ey) / (s.len * s.len); u = Math.max(0, Math.min(1, u));
     if (Math.hypot(b.x - s.ax - ex * u, b.y - s.ay - ey * u) < s.r + R * 0.5) { log.push({ why: 'deep in ' + s.kind, at: [b.x, b.y] }); return; }
   }
-  for (const c of T.circles) if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + R * 0.5) { log.push({ why: 'deep in ' + c.kind, at: [b.x, b.y] }); return; }
+  for (const c of T.circles) if (c.on !== false && Math.hypot(b.x - c.x, b.y - c.y) < c.r + R * 0.5) { log.push({ why: 'deep in ' + c.kind, at: [b.x, b.y] }); return; }
   for (const f of sim.flippers) { const ex = Math.cos(f.a) * f.len, ey = Math.sin(f.a) * f.len; let u = ((b.x - f.px) * ex + (b.y - f.py) * ey) / (f.len * f.len); u = Math.max(0, Math.min(1, u)); const rad = f.r0 + (f.r1 - f.r0) * u; if (Math.hypot(b.x - f.px - ex * u, b.y - f.py - ey * u) < rad) { log.push({ why: 'inside flipper', at: [b.x, b.y] }); return; } }
   if (!insideCabinet(T, b.x, b.y)) log.push({ why: 'left the cabinet', at: [b.x, b.y] });
 }
@@ -51,7 +51,7 @@ function checkStep(sim, b, log) {
 {
   const t0 = Date.now(); const rnd = mulberry32(12345); const fails = []; let steps = 0, fastSteps = 0, maxV = 0;
   for (let n = 0; n < N; n++) {
-    const sim = new Sim(1000 + n);
+    const sim = new Sim(1000 + n); if (n % 2) { const up = sim.table.circles.find(c => c.id === 'upPost'); if (up) up.on = true; }   // half the shots with the up-post raised
     let x, y, tries = 0; do { x = sim.table.bounds.x0 + rnd() * (sim.table.bounds.x1 - sim.table.bounds.x0); y = 0.05 + rnd() * (sim.table.bounds.y1 - 0.05); tries++; } while (!clearSpot(sim, x, y, 0.001) && tries < 1000);
     const ang = rnd() * Math.PI * 2; const v = rnd() < 0.5 ? MAX_SPEED : MAX_SPEED * (0.3 + 0.7 * rnd());
     const b = sim.addBall(x, y, Math.cos(ang) * v, Math.sin(ang) * v);

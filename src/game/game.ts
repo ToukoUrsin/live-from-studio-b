@@ -242,11 +242,11 @@ export class Game {
     if (this.ball > this.ballsTotal) { this.ball = this.ballsTotal; this.signOffEarly(); return; }
     this.ui.banner('BALL ' + this.ball, 'info'); this.drainHold = 1.4; this.status();
   }
-  private endMultiball() { this.multiball = false; this.ui.event('FIRE OUT', 'Multiball over. The truck rolls home.', 'info'); this.truckLeave = true; }
+  private endMultiball() { this.multiball = false; this.later(0.1, () => this.status()); this.ui.event('FIRE OUT', 'Multiball over. The truck rolls home.', 'info'); this.truckLeave = true; }
   truckLeave = false;
   startMultiball() {
     if (this.multiball || this.over) return;
-    this.multiball = true; this.multiUsed = true; this.mbLit = false; this.cleanSinceMb = 0; this.truck.on = true; this.truck.x = 0.34; this.truckLeave = false;
+    this.multiball = true; this.multiUsed = true; this.mbLit = false; this.jackpots = 0; this.later(0.1, () => this.status()); this.later(2, () => this.ui.event('FIRE TRUCK MULTIBALL', 'Two balls. The SIREN is the jackpot', 'good')); this.cleanSinceMb = 0; this.truck.on = true; this.truck.x = 0.34; this.truckLeave = false;
     this.serve(); this.autoLaunch(1.6); this.saveUntil = this.gt + 10;
     this.audio.knocker(); this.shake = 1;
   }
@@ -256,8 +256,20 @@ export class Game {
     if (!this.live || this.tilted) return;
     this.listeners = Math.max(0, Math.round(this.listeners + n)); this.ui.score(this.listeners, n, why);
   }
+  /** the goal ladder: what to shoot next, in one line under the ball count */
+  jackpots = 0;
+  nextGoal(): string {
+    if (this.wizard) return 'THE CLOSING LINE: HIT EVERYTHING';
+    if (this.rehearsal) return 'REHEARSAL: HIT THE CALLED TARGETS';
+    if (!this.live) return 'STAND BY';
+    if (this.multiball) return 'MULTIBALL: SIREN IS THE JACKPOT';
+    if (this.mbLit) return 'SHOOT THE SIREN: MULTIBALL';
+    if (this.extraLit) return 'EXTRA BALL LIT: SPONSOR ORBIT';
+    const need = (this.multiUsed ? 4 : 2) - this.cleanSinceMb;
+    return need + ' CLEAN CUE' + (need === 1 ? '' : 'S') + ' LIGHT MULTIBALL';
+  }
   status() {
-    this.ui.status({ ball: this.ball, balls: this.ballsTotal + this.extraBalls, combo: this.combo, story: this.story, flags: [...this.flags], mode: this.wizard ? 'THE CLOSING LINE' : this.multiball ? 'FIRE TRUCK MULTIBALL' : this.rehearsal ? 'REHEARSAL' : this.live ? 'LIVE' : 'STAND BY', tiltWarn: this.warnings, save: this.gt < this.saveUntil, plunger: !!this.sim.ballOnPlunger() });
+    this.ui.status({ ball: this.ball, balls: this.ballsTotal + this.extraBalls, combo: this.combo, story: this.story, flags: [...this.flags], mode: this.nextGoal(), tiltWarn: this.warnings, save: this.gt < this.saveUntil, plunger: !!this.sim.ballOnPlunger() });
   }
 
   /** stop everything this show still has playing (before a new show starts) */
@@ -387,7 +399,11 @@ export class Game {
       }
       // any other prop: a stray noise the cast ignores
       this.flash.set('arrow:' + id, 1);
-      if (info.toy !== 'fire' || !this.mbLit) return;
+      if (info.toy !== 'fire' || !(this.mbLit || this.multiball)) return;
+    }
+    // multiball: the siren is the jackpot, worth 1,000 more each time this multiball
+    if (info.toy === 'fire' && this.multiball && this.live && !this.closing) {
+      const v = (4000 + 1000 * this.jackpots++) * this.combo; this.addListeners(v, 'JACKPOT'); this.ui.banner('JACKPOT ' + v.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('arrow:' + id, 1); this.shake = 0.8; this.status(); return;
     }
     // the siren is the multiball start shot once it is lit
     if (info.toy === 'fire' && this.mbLit && this.live && !this.closing && !this.multiball) {
@@ -548,7 +564,7 @@ export class Game {
       if (st.k === 'scene') {
         if (!st.pre) this.ui.scene(st.title || '');
         // a new scene is a sponsor break: the orbit lights an extra ball (twice a show at most)
-        if (!st.pre && this.live && st.id !== this.firstSceneId && this.sceneXball < 2 && !this.extraLit) { this.sceneXball++; this.extraLit = true; this.ui.event('SPONSOR BREAK', 'Extra ball is lit at the sponsor orbit', 'good'); }
+        if (!st.pre && this.live && st.id !== this.firstSceneId && this.sceneXball < 2 && !this.extraLit) { this.sceneXball++; this.extraLit = true; this.status(); this.ui.event('SPONSOR BREAK', 'Extra ball is lit at the sponsor orbit', 'good'); }
         continue;
       }
       if (st.k === 'music') {
