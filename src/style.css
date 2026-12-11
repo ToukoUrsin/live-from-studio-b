@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .line { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: calc(4px * var(--ts)) 2px; }
 .line .who { font-family: 'Limelight', serif; font-size: calc(19px * var(--ts)); color: var(--gold); letter-spacing: .1em; }
 .line .text { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: calc(23px * var(--ts)); line-height: 1.32; color: rgba(246,234,208,.42); }
-.line .text span { transition: color .12s; }
+.line .text span { transition: none; }   /* a colour transition repaints the script on every frame it runs */
 .line .text span.said { color: var(--cream); }
 .line.adlib .who { color: #ff9f7a; } .line.director .who { color: var(--teal); }
 .line:not(.on) .text { color: rgba(246,234,208,.7); }
@@ -133,7 +133,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #bg > * { position: relative; z-index: 1; }
 /* the painted glass under the HUD, with the frame and its fans in front of it */
 #bg > #bgArt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
-#bg::before, #bg::after { z-index: 2; }
+/* the frame and the glass sheen are layers of their own: painted once, never again when a word of the script lights
+   (in the text's layer every karaoke word re-rastered the blurred frame and five gradients: about a third of a 1080p frame on software GL) */
+#bg::before, #bg::after { z-index: 2; will-change: transform; }
 /* the head of the cabinet: a walnut stile with a chrome bead where it meets the glass; the glass is bevelled into it */
 html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; border-image: linear-gradient(90deg, #1c0f07 0%, #4f2f18 18%, #6a4122 34%, #3d2313 55%, #2a170b 70%, #6d6d70 74%, #f4f4f2 79%, #a8a8ac 84%, #3c3c40 90%, #121212 100%) 1;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), inset 6px 0 10px rgba(0,0,0,.55), inset 0 0 60px rgba(255,180,90,.12), -16px 0 36px rgba(0,0,0,.65); }
@@ -142,7 +144,8 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 .logo { text-shadow: 0 0 14px rgba(255,200,110,.65), 0 0 34px rgba(255,170,70,.35), 0 2px 0 #3a2a10; }
 .score .num { text-shadow: 0 0 18px rgba(255,200,120,.55), 0 0 42px rgba(255,170,80,.25); }
 .cue-prop { display: flex; align-items: center; gap: .22em; }
-#cueIcon { width: .95em; height: .95em; flex: none; filter: drop-shadow(0 0 6px rgba(255,200,110,.5)); }
+/* the glow is a box-shadow, not a filter: a filter on a canvas is a blur pass the compositor runs on every frame */
+#cueIcon { width: .95em; height: .95em; flex: none; border-radius: 50%; box-shadow: 0 0 6px 1px rgba(255,200,110,.45); }
 .cue.idle #cueIcon { display: none; }
 .cue.ok { border-color: #8ff0a8; background: linear-gradient(180deg, rgba(120,255,160,.2), rgba(0,0,0,.4)); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 34px rgba(120,255,160,.45); animation: cueok .5s cubic-bezier(.2,1.6,.4,1); }
 .cue.ok .cue-prop { color: #f2fff4; text-shadow: 0 0 22px rgba(140,255,170,.8); }
@@ -151,6 +154,7 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 @keyframes cueok { from { transform: scale(1.1); } }
 /* the table flashes on the hit frame of a good cue (gold) and when a wrong sound comes true (red) */
 #flashfx { position: fixed; left: 0; top: var(--bgh, 0px); right: var(--bgw); bottom: 0; pointer-events: none; opacity: 0; }
+#flashfx:not(.on) { display: none; }   /* no idle full-screen layer */
 #flashfx.on.good { background: radial-gradient(70% 60% at 50% 55%, rgba(255,220,130,0) 40%, rgba(255,210,110,.45)); animation: flashok .7s ease-out forwards; }
 #flashfx.on.chaos { background: radial-gradient(70% 60% at 50% 55%, rgba(255,90,50,0) 40%, rgba(255,80,40,.42)); animation: flashok .8s ease-out forwards; }
 @keyframes flashok { 0% { opacity: 1; } 100% { opacity: 0; } }
