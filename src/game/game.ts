@@ -57,6 +57,8 @@ export const SKILL_BANDS: Record<string, [number, number]> = { A: [0.28, 0.42], 
 /** named combos: QUICK DRAW (on the mark within QUICK_SECS of the call), BACK TO BACK (two on the mark within B2B_SECS), ROUND TRIP (the sponsor orbit, then a top lane or the gallop lane within LOOP_SECS) */
 /** round-10 fun audit cuts: the pause after a drain (was 1.4 s) and how long an untouched ball waits in the plunger lane (was 3 s) */
 export const DRAIN_HOLD = 1.0, LANE_IDLE = 2.5;
+/** the show's first ball waits this long untouched in the plunger lane before it launches itself (round 10: was a 2.4 s auto launch, which took the skill shot away) */
+export const FIRST_IDLE = 8;
 export const QUICK_SECS = 3, B2B_SECS = 15, LOOP_SECS = 3;
 export interface UIHooks {
   line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director'): void;
@@ -306,7 +308,8 @@ export class Game {
   /** the title screen: the live table plays itself with the toys out, no show, no score */
   startAttract() { this.started = true; this.attractMode = true; this.bot = true; this.serve(); this.autoLaunch(0.6); this.spawnCow(); this.horse.on = true; this.gateOpen = 1; this.sim.setGate('gallopGate', false); }
   start() {
-    this.started = true; this.serve(); this.autoLaunch(2.4); this.status(); clearShow();
+    // the first ball is the player's to plunge (the skill shot): it only goes in by itself after FIRST_IDLE s untouched
+    this.started = true; this.serve(); this.firstIdle = true; this.status(); clearShow();
     this.ui.score(0, 0, '');
     void this.runShow(0);
   }
@@ -335,7 +338,7 @@ export class Game {
       // ball save: once per ball, for the first 8 s after its first launch (a saved ball does not earn another)
       this.audio.plunge(p); if (this.newBall) { this.newBall = false; this.raisePost(15); }
       // the skill shot: the strength at let-go, against the lit band (the bots launch blind: their numbers never include it)
-      const L = this.skillLane; this.skillLane = ''; this.launchAt = this.gt;
+      const L = this.skillLane; this.skillLane = ''; this.launchAt = this.gt; this.firstIdle = false;
       if (L && !this.bot && !this.attractMode && p >= SKILL_BANDS[L][0] && p <= SKILL_BANDS[L][1]) this.skillShot(L);
     }
   }
@@ -355,7 +358,7 @@ export class Game {
 
   // ---------------- balls ----------------
   serve() { if (this.sim.ballOnPlunger()) return; this.sim.serveBall(); this.laneIdle = 0; this.skillLane = ['A', 'I', 'R'][Math.floor(this.sim.rng() * 3)]; }
-  skillShots = 0; launchAt = -99;
+  skillShots = 0; launchAt = -99; firstIdle = false;
   private skillShot(L: string) {
     this.skillShots++; this.comboCount['SKILL SHOT'] = (this.comboCount['SKILL SHOT'] || 0) + 1;
     this.lanes.add(L); this.flash.set('lane:lane' + L, 2);
@@ -492,7 +495,7 @@ export class Game {
     // a ball resting in the lane too long still lets the cue clock run
     if (this.sim.ballOnPlunger() && !this.ballInPlay() && !this.plungerHeld) this.laneIdle += dt; else this.laneIdle = 0;
     // a ball left in the lane goes in by itself after LANE_IDLE s (the cue clocks wait for it meanwhile)
-    if (this.laneIdle > LANE_IDLE && this.autoLaunchAt < 0 && !this.over) { this.laneIdle = 0; this.release2(); }
+    if (this.laneIdle > (this.firstIdle ? FIRST_IDLE : LANE_IDLE) && this.autoLaunchAt < 0 && !this.over) { this.laneIdle = 0; this.release2(); }
     // cue clock
     const c = this.active;
     if (c && !c.done && this.endedEarly) this.endCue('abort');
@@ -693,7 +696,7 @@ export class Game {
     this.combo = s.combo; this.bestCombo = s.bestCombo; this.ball = s.ball; this.ballsTotal = s.ballsTotal; this.extraBalls = s.extraBalls;
     this.sceneXball = s.sceneXball; this.xballGiven = s.xballGiven; this.multiUsed = s.multiUsed; this.cleanSinceMb = s.cleanSinceMb; this.mbLit = s.mbLit; this.standby = s.standby || 0; this.drains = s.drains || 0; this.aimedStories = s.aimed || 0; this.wrongShots = s.wrongShots ?? s.wrongs; this.saveAt = s.at;
     for (const f of s.flags) { this.flags.add(f); this.applyToy(f); }
-    this.airT0 = this.gt - s.air; this.serve(); this.raisePost(15);
+    this.airT0 = this.gt - s.air; this.serve(); this.firstIdle = true; this.raisePost(15);
     this.ui.onAir(true); this.ui.score(this.listeners, 0, ''); if (s.scene) this.ui.scene(s.scene);
     this.bn('BACK ON THE AIR', 'good'); this.ev('BACK ON THE AIR', 'The show picks up after the last cue', 'good'); this.status();
     void this.runShow(s.at);

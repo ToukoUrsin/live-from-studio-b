@@ -7,6 +7,7 @@ register(new URL('./json-loader.mjs', import.meta.url));
 const { TABLE_OPTS } = await import('../src/sim/table.ts');
 const { DEFAULT_PARAMS } = await import('../src/sim/physics.ts');
 // a tuning variant: node tools/show-sim.mjs 6 aim 2 inf '{"table":{"sepX":0.198},"sim":{"slingKick":0.8},"game":{"saveStart":15}}'
+const HEAT = { all: {}, quiet: {}, cross: {}, crossQuiet: {}, shows: 0 };
 const TRACES = [];
 // a variant: 'every' (every line), b64:<base64 JSON> (quotes do not survive drun), or plain JSON
 const A6 = process.argv[6] || ''; const VAR = A6 === 'every' ? { game: { everyLine: true } } : A6.startsWith('b64:') ? JSON.parse(Buffer.from(A6.slice(4), 'base64').toString()) : JSON.parse(A6 || '{}'); Object.assign(TABLE_OPTS, VAR.table || {}); Object.assign(DEFAULT_PARAMS, VAR.sim || {});
@@ -85,10 +86,17 @@ async function runShow(seed, skill, epNo) {
   g.sim.drainEvents = () => { const ev = origDrain(); for (const e of ev) { const s = Math.floor(g.gt); if (s <= FUN && ((e.type === 'hit' && HITK.has(e.kind)) || (e.type === 'sensor' && (/^lane[AIR]$/.test(e.id) || e.id === 'orbitL' || e.id === 'gallop')))) busy[s] = act[s] = 1; }
     for (const e of ev) { if (e.type === 'sensor' && (e.id === 'outL' || e.id === 'outR') && e.dir < 0) lastOut[e.id[3]] = g.gt; if (e.type === 'drain' && g.live) { if (g.gt - lastOut.L < 2.5) drains.outL++; else if (g.gt - lastOut.R < 2.5) drains.outR++; else { drains.centre++; if (TRACES.length < 40) TRACES.push(ring.slice(-150)); } } } return ev; };
   const H = 1 / 60; let t = 0, n = 0;
-  while (!ui.endedR && t < 1800) { g.update(H); t += H; const s = Math.floor(g.gt); if (s <= FUN) { if (g.active && !g.active.done) busy[s] = act[s] = 1; if (!stateAt[s]) { const inPlay = g.sim.balls.some(b => b.live && !b.inLane); stateAt[s] = g.drainHold > 0 || !g.sim.balls.length ? 'between' : !inPlay ? 'plunger' : g.sim.balls.length > 1 ? 'multi' : (g.sim.balls[0].y < 0.32 ? 'low' : 'high'); } } if ((++n & 3) === 0) await new Promise(r => setImmediate(r)); else await null; }
+  // HEAT=1: where the single ball is during each second (every 4th frame), for the quiet-time heat map below
+  const posAt = process.env.HEAT ? Array.from({ length: FUN + 1 }, () => []) : null;
+  // HEAT=1 also counts balls crossing candidate rollover / spinner lines (look-notes round 10 proposal), per show over the whole show
+  const prevB = new Map(); const CAND = [['sideL', -0.196, -0.152, 0.40], ['sideR', 0.152, 0.196, 0.40], ['spinOrbit', -0.235, -0.193, 0.70], ['midC', -0.05, 0.05, 0.40]];
+  while (!ui.endedR && t < 1800) { g.update(H); t += H; const s = Math.floor(g.gt);
+    if (posAt) for (const b of g.sim.balls) { const p = prevB.get(b.id); if (p && !b.inLane) for (const [id, x0, x1, y] of CAND) if ((p[1] - y) * (b.y - y) < 0) { const xc = p[0] + (b.x - p[0]) * (y - p[1]) / (b.y - p[1]); if (xc >= x0 && xc <= x1) { HEAT.cross[id] = (HEAT.cross[id] || 0) + 1; if (s <= FUN && !act[s]) HEAT.crossQuiet[id] = (HEAT.crossQuiet[id] || 0) + 1; } } prevB.set(b.id, [b.x, b.y]); } if (posAt && s <= FUN && (n & 3) === 0 && g.sim.balls.length === 1 && !g.sim.balls[0].inLane) posAt[s].push([g.sim.balls[0].x, g.sim.balls[0].y]); if (s <= FUN) { if (g.active && !g.active.done) busy[s] = act[s] = 1; if (!stateAt[s]) { const inPlay = g.sim.balls.some(b => b.live && !b.inLane); stateAt[s] = g.drainHold > 0 || !g.sim.balls.length ? 'between' : !inPlay ? 'plunger' : g.sim.balls.length > 1 ? 'multi' : (g.sim.balls[0].y < 0.32 ? 'low' : 'high'); } } if ((++n & 3) === 0) await new Promise(r => setImmediate(r)); else await null; }
   for (const [a0, a1] of audio.voiceIv) for (let s = Math.max(0, Math.floor(a0)); s <= Math.min(FUN, Math.floor(a1)); s++) busy[s] = 1;
   // strict: lines do not count (only a hit, a lane or a live cue): the stretches where the player has nothing to shoot at and nothing happens on the table
   const quiet = { dead: 0, stretches: [], byState: {}, deadAt: [] }; { let run = 0, st0 = 0; for (let s = 0; s <= FUN; s++) { if (!act[s]) { quiet.dead++; quiet.byState[stateAt[s] || '?'] = (quiet.byState[stateAt[s] || '?'] || 0) + 1; if (!run) st0 = s; run++; } if ((act[s] || s === FUN) && run) { quiet.stretches.push(run); if (run >= 6) quiet.deadAt.push([st0, run, stateAt[st0]]); run = 0; } } }
+  if (posAt) HEAT.shows++;
+  if (posAt) for (let s = 0; s <= FUN; s++) for (const [x, y] of posAt[s]) { const k = Math.floor(x / 0.04) + ':' + Math.floor(y / 0.05); HEAT.all[k] = (HEAT.all[k] || 0) + 1; if (!act[s] && stateAt[s] === 'high') HEAT.quiet[k] = (HEAT.quiet[k] || 0) + 1; }
   const fun = { dead: 0, stretches: [], byState: {}, deadAt: [], quiet }; { let run = 0, st0 = 0; for (let s = 0; s <= FUN; s++) { if (!busy[s]) { fun.dead++; fun.byState[stateAt[s] || '?'] = (fun.byState[stateAt[s] || '?'] || 0) + 1; if (!run) st0 = s; run++; } if ((busy[s] || s === FUN) && run) { fun.stretches.push(run); if (run >= 4) fun.deadAt.push([st0, run, stateAt[st0]]); run = 0; } } }
   const r = ui.endedR || {};
   const paper = ui.endedR ? checkPaper(r, plog, g.cueLog, g).bad : null;
@@ -117,4 +125,5 @@ for (const skill of SKILL === 'both' ? ['aim', 'dumb'] : SKILL === 'all' ? ['fla
   console.log(key, JSON.stringify(out[key]));
   fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/runs-' + skill + '-ep' + epNo + (INF ? '-inf' : '') + (VAR.game?.everyLine ? '-every' : '') + (SEED0 !== 1000 ? '-s' + SEED0 : '') + '.json', JSON.stringify(runs.map(r => ({ seed: r.seed, secs: r.secs, air: r.air, tier: r.tier, ending: r.ending, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story, standby: r.standby, demoAt: r.demoAt, airAt: r.airAt, aimed: r.aimed, bestCombo: r.bestCombo, cues: r.cues, flags: r.flags, redLog: r.redLog, cleanLog: r.cleanLog, airDrains: r.airDrains, wizShare: r.wizShare, lives: r.lives, cover: r.cover, finale: r.finale, listeners: r.listeners, endedEarly: r.endedEarly, reached: r.reached, dump: r.dump }))));
 }
+if (process.env.HEAT) { fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/quiet-heat-' + SKILL + '-' + EPS + '.json', JSON.stringify(HEAT)); }
 fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/drain-traces.json', JSON.stringify(TRACES.map(t => t.map(p => [p[0], p[1]])))); fs.writeFileSync('test-out/drain-traces-full.json', JSON.stringify(TRACES)); fs.writeFileSync('test-out/show-sim-' + SKILL + '-' + EPS + (INF ? '-inf' : '') + (VAR.game?.everyLine ? '-every' : '') + '.json', JSON.stringify(out, null, 1));
