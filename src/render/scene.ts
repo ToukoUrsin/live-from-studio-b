@@ -26,6 +26,10 @@ export interface ViewState {
   storm: number; lightning: number; lightsOut: number;
   shake: number; attract: boolean; t: number;
   backglassW: number;                    // px the backglass covers on the right
+  guide?: { x: number; y: number; tx: number; ty: number; on: number } | null;
+  upPost?: number;                       // 0..1 how far the centre up-post has risen
+  // the cue, for drawing it on the playfield: called object id, the armed temptations (object id + what comes true), clock 1..0 and seconds left
+  cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
 const P = (x: number, y: number, h = 0) => new THREE.Vector3(x, h, -y);
@@ -126,7 +130,7 @@ export class TableView {
       const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); eg.translate(0, 0.019, 0); plast.push(eg);
     }
     for (const c of T.circles) {
-      if (c.kind !== 'post') continue;
+      if (c.kind !== 'post' || c.id === 'upPost') continue;
       const p = new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 10); p.translate(c.x, 0.015, -c.y); posts.push(p);
       const ring = new THREE.TorusGeometry(c.r - 0.002, 0.0028, 6, 16); ring.rotateX(Math.PI / 2); ring.translate(c.x, 0.009, -c.y); rub.push(ring);
       const cap = new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12); cap.translate(c.x, 0.031, -c.y); posts.push(cap);
@@ -394,7 +398,41 @@ export class TableView {
     const sh = v.shake; this.shakeV.set((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, 0).multiplyScalar(0.006);
     this.camera.position.copy(this.camBase).add(this.shakeV); this.camera.position.x += this.follow.x * 0.5;
     this.look.copy(this.lookBase); this.look.x += this.follow.x; this.look.z -= this.follow.y; this.camera.lookAt(this.look);
+    this.updateGuide(v, now); this.updateUpPost(v);
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+  }
+
+  // shot guide (hook for the game): a ring where the ball must be when you flip again, and a faint line to the called target
+  private guideObj: { root: THREE.Group; ring: THREE.Mesh; arm: THREE.Group; line: THREE.Mesh; mat: THREE.MeshBasicMaterial } | null = null;
+  private updateGuide(v: ViewState, now: number) {
+    const gd = v.guide;
+    if (!gd || gd.on <= 0) { if (this.guideObj) this.guideObj.root.visible = false; return; }
+    if (!this.guideObj) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.8, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const root = new THREE.Group(); const ring = new THREE.Mesh(new THREE.RingGeometry(0.010, 0.0135, 28), mat); ring.rotation.x = -Math.PI / 2;
+      const arm = new THREE.Group(); const line = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.003), mat); line.rotation.x = -Math.PI / 2; line.position.x = 0.5; arm.add(line);
+      root.add(ring, arm); root.renderOrder = 5; ring.renderOrder = 5; line.renderOrder = 5; this.group.add(root); this.guideObj = { root, ring, arm, line, mat };
+    }
+    const o = this.guideObj; o.root.visible = true;
+    o.ring.position.copy(P(gd.x, gd.y, 0.0025)); o.arm.position.copy(P(gd.x, gd.y, 0.0025));
+    const dx = gd.tx - gd.x, dy = gd.ty - gd.y; o.arm.rotation.y = Math.atan2(dy, dx); o.arm.scale.x = Math.hypot(dx, dy);
+    o.mat.opacity = Math.min(1, gd.on) * (0.55 + 0.35 * Math.sin(now * 10));
+  }
+
+  private upPostObj: THREE.Group | null = null;
+  private updateUpPost(v: ViewState) {
+    const k = v.upPost ?? 0;
+    if (!this.upPostObj) {
+      const c = this.table.circles.find(q => q.id === 'upPost'); if (!c) return;
+      const g = new THREE.Group(); g.position.copy(P(c.x, c.y, 0));
+      const metal = new THREE.MeshStandardMaterial({ color: 0xd8c89a, metalness: 0.9, roughness: 0.3 });
+      const rubber = new THREE.MeshStandardMaterial({ color: 0xf1e6c8, roughness: 0.6, emissive: 0xffb347, emissiveIntensity: 0.4 });
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 10), metal); rod.position.y = 0.015;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(c.r - 0.002, 0.0028, 6, 16), rubber); ring.rotation.x = Math.PI / 2; ring.position.y = 0.009;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12), metal); cap.position.y = 0.031;
+      g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
+    }
+    const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
   }
 
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', now = 0) {

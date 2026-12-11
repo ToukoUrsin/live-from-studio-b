@@ -81,7 +81,7 @@ export class UI implements UIHooks {
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
     $('#cueLabel').textContent = (c.rehearsal ? 'REHEARSAL \u00b7 ' : '') + c.label;
-    $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : 'Shoot the flashing target \u00b7 wrong sounds come true';
+    $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : c.toyHint?.length ? 'Gold: the cue, wins listeners \u00b7 Red: ' + c.toyHint.join(' \u00b7 ') : 'Shoot the flashing target \u00b7 wrong sounds come true';
   }
   cueTick(frac: number, secs: number, hurry: number | null) {
     if (!this.enabled) return;
@@ -123,8 +123,8 @@ export class UI implements UIHooks {
     card.innerHTML = `
 <div class="mast">THE MORNING RADIO HERALD</div>
 <div class="dateline"><span>SATURDAY, JUNE 6, 1936</span><span>RADIO EDITION</span><span>TWO CENTS</span></div>
-<h2 class="head">${esc(e.head)}</h2>
-<div class="sub">${esc(e.sub)}${r.endedEarly ? ' Station cut to the closing early.' : ''}</div>
+<h2 class="head">${esc(r.head || e.head)}</h2>
+<div class="sub">${esc(r.sub || e.sub)}${r.endedEarly ? ' Station cut to the closing early.' : ''}</div>
 <div class="cols">
   <div class="big"><div class="k">LISTENERS</div><div class="v">${fmt(r.listeners)}</div><div class="k2">tuned in at sign-off</div></div>
   <div class="facts">
@@ -135,7 +135,7 @@ export class UI implements UIHooks {
     <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ad-libs</div>
   </div>
 </div>
-<div class="ending">ENDING ${n} OF 8: <b>${esc(e.name)}</b></div>
+<div class="ending">ENDING ${n} OF ${ENDING_ORDER.length}: <b>${esc(e.name)}</b></div>
 <div class="gal small">${galleryHtml(r.endingsFound, r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>
 <div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;

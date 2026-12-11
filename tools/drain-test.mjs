@@ -1,9 +1,11 @@
 // Ball life with a simple reactive flipper player (flip when the ball is over a flipper): how long a ball lasts and where it drains.
 // node tools/drain-test.mjs [balls]
-import { Sim, DT } from '../src/sim/physics.ts';
+import { Sim, DT, DEFAULT_PARAMS } from '../src/sim/physics.ts';
+import { TABLE_OPTS } from '../src/sim/table.ts';
+const VAR = JSON.parse(process.argv[3] || '{}'); Object.assign(TABLE_OPTS, VAR.table || {}); Object.assign(DEFAULT_PARAMS, VAR.sim || {});
 const N = +(process.argv[2] || 40); const SEEDS = 7; const lives = []; const where = { outlane: 0, centre: 0, timeout: 0 };
 for (let n = 0; n < N; n++) {
-  const s = new Sim(100 + n, undefined, JSON.parse(process.env.P || '{}')); s.serveBall(); s.launch(0.42 + ((n * 7919) % 97) / 97 * 0.58);
+  const s = new Sim(100 + n); s.serveBall(); s.launch(0.42 + ((n * 7919) % 97) / 97 * 0.58);
   let lastOut = -9, hold = [0, 0], cool = [0, 0], t = 0, drained = false;
   for (let k = 0; k < 960 * 300 && !drained; k++) {
     t = k * DT;
@@ -20,4 +22,4 @@ for (let n = 0; n < N; n++) {
   lives.push(+t.toFixed(1));
 }
 lives.sort((a, b) => a - b);
-console.log(JSON.stringify({ balls: N, medianLife: lives[N >> 1], meanLife: +(lives.reduce((a, b) => a + b, 0) / N).toFixed(1), where, lives }));
+console.log(JSON.stringify({ variant: process.argv[3] || 'base', balls: N, medianLife: lives[N >> 1], meanLife: +(lives.reduce((a, b) => a + b, 0) / N).toFixed(1), where }));

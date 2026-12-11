@@ -92,10 +92,10 @@ function aimShot(side, delayMs, holdMs = 400, mode = 'cradle') {
   const { sim, b } = mode === 'cradle' ? cradle(side) : inlane(side); if (!b.live) return { first: 'lost-cradle' };
   const start = [b.x, b.y]; const trace = [[b.x, b.y]];
   sim.setFlipper(side, false);
-  const tRe = delayMs / 1000; let first = null, firstT = 0;
+  const tRe = delayMs / 1000; let first = null, firstT = 0, at = null;
   for (let k = 0; k < 960 * 4 && !first; k++) {
     const t = k * DT;
-    if (t >= tRe && t < tRe + holdMs / 1000) sim.setFlipper(side, true); else if (t >= tRe + holdMs / 1000) sim.setFlipper(side, false);
+    if (t >= tRe && t < tRe + holdMs / 1000) { if (!at && sim.balls[0]) at = [+sim.balls[0].x.toFixed(4), +sim.balls[0].y.toFixed(4)]; sim.setFlipper(side, true); } else if (t >= tRe + holdMs / 1000) sim.setFlipper(side, false);
     sim.step(); if (k % 8 === 0 && sim.balls[0]) trace.push([sim.balls[0].x, sim.balls[0].y]);
     for (const e of sim.drainEvents()) {
       if (e.type === 'drain') { first = 'drain'; firstT = t; }
@@ -103,14 +103,14 @@ function aimShot(side, delayMs, holdMs = 400, mode = 'cradle') {
     }
     if (!sim.balls.length) break;
   }
-  return { first: first || 'none', t: +firstT.toFixed(2), start, trace };
+  return { first: first || 'none', t: +firstT.toFixed(2), start, trace, at };
 }
 {
   const table = {}; const reach = {}; const traces = [];
   for (const mode of ['cradle', 'inlane']) for (const side of [0, 1]) {
     const name = mode + '-' + (side === 0 ? 'left' : 'right'); table[name] = [];
     for (let d = (mode === 'cradle' ? 0 : 850); d <= (mode === 'cradle' ? 520 : 1250); d += 5) {
-      const r = aimShot(side, d, 400, mode); table[name].push([d, r.first, r.t]);
+      const r = aimShot(side, d, 400, mode); table[name].push([d, r.first, r.t, ...(r.at || [])]);
       if (!reach[r.first]) reach[r.first] = []; reach[r.first].push(name + '@' + d);
       if (d % 50 === 0 && mode === 'inlane') traces.push(r.trace);
     }

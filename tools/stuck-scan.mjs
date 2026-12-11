@@ -1,9 +1,11 @@
 // Wedge scan: drop a resting ball on a grid over the whole playfield, flippers down, and look for spots where it stays put.
 // A real table has none: every ball must reach the drain, the plunger or a flipper. node tools/stuck-scan.mjs
-import { Sim, DT } from '../src/sim/physics.ts';
-const stuck = []; let n = 0;
+import { Sim, DT, DEFAULT_PARAMS } from '../src/sim/physics.ts';
+import { TABLE_OPTS } from '../src/sim/table.ts';
+const VAR = JSON.parse(process.argv[2] || '{}'); Object.assign(TABLE_OPTS, VAR.table || {}); Object.assign(DEFAULT_PARAMS, VAR.sim || {});
+const stuck = []; const pinned = []; let n = 0, rests = 0;
 for (let y = 0.06; y < 1.04; y += 0.01) for (let x = -0.23; x < 0.27; x += 0.01) {
-  const s = new Sim(1); const T = s.table;
+  const s = new Sim(1); const T = s.table; if (VAR.post) T.circles.find(c => c.id === 'upPost').on = true;
   // skip spots inside solids
   const R = T.ballR; let inside = false;
   for (const q of T.segs) { if (q.on === false) continue; const dx = q.bx - q.ax, dy = q.by - q.ay, L2 = dx * dx + dy * dy || 1e-9; let t = ((x - q.ax) * dx + (y - q.ay) * dy) / L2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - (q.ax + t * dx), y - (q.ay + t * dy)) < q.r + R) { inside = true; break; } }
@@ -17,6 +19,8 @@ for (let y = 0.06; y < 1.04; y += 0.01) for (let x = -0.23; x < 0.27; x += 0.01)
   if (!s.balls.length) continue;
   const atPlunger = b.x > 0.235 && b.y < 0.1; const onFlipper = b.y < 0.2 && Math.abs(b.x) < 0.17;
   if (still > 960 && !atPlunger && !onFlipper) stuck.push([+x.toFixed(3), +y.toFixed(3), +b.x.toFixed(3), +b.y.toFixed(3)]);
+  // a ball resting by the flippers must leave when they fire (e.g. nestled between the up-post and a flipper tip)
+  if (still > 960 && onFlipper) { rests++; const x0 = b.x, y0 = b.y; s.flippers.forEach(f => (f.pressed = true)); for (let i = 0; i < 960 * 0.3; i++) s.step(DT); s.flippers.forEach(f => (f.pressed = false)); for (let i = 0; i < 960 * 1.5 && s.balls.length; i++) s.step(DT); if (s.balls.length && Math.hypot(b.x - x0, b.y - y0) < 0.02) pinned.push([+b.x.toFixed(3), +b.y.toFixed(3)]); }
 }
 const spots = {}; for (const s of stuck) { const k = s[2].toFixed(2) + ',' + s[3].toFixed(2); spots[k] = (spots[k] || 0) + 1; }
-console.log(JSON.stringify({ dropped: n, stuck: stuck.length, restingSpots: spots }));
+console.log(JSON.stringify({ variant: process.argv[2] || 'base', dropped: n, stuck: stuck.length, restingSpots: spots, flipperRests: rests, pinned: pinned.length, pinnedAt: pinned.slice(0, 8) }));

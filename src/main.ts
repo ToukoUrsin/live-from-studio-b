@@ -91,6 +91,7 @@ addEventListener('keydown', e => {
   if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } return; }
   if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } return; }
   if (c === 'KeyP' || c === 'Escape') { setPaused(!paused); return; }
+  if (c === 'KeyS' && game.skipRehearsal()) { ui.banner('STRAIGHT TO AIR', 'info'); return; }
   if (c === 'KeyN') { userMuted = !userMuted; audio.setMuted(userMuted); ui.banner(userMuted ? 'SOUND OFF' : 'SOUND ON', 'info'); return; }
   if (paused) return;
   if (LEFT.has(c)) game.flipper(0, true);

@@ -37,7 +37,9 @@ try {
     await page.keyboard.press('Escape'); await sleep(300); rep.unpausedEsc = !(await G(page)).paused;
     await page.keyboard.press('KeyN'); await sleep(100); rep.muted = await page.evaluate(() => window.__b36.game.audio.muted); await page.keyboard.press('KeyN');
     // story chaos on the table: cow, horse, storm, fire truck multiball
-    await page.evaluate(() => { const g = window.__b36.game; g.live = true; g.rehearsal = false; g.comeTrue('cow', 'COWBELL'); g.comeTrue('horse', 'HOOVES'); });
+    // go on the air the way a player does (S skips the rehearsal), then bring the toys in
+    await page.keyboard.press('KeyS'); await page.waitForFunction(() => window.__b36.game.live, null, { timeout: 15000 }).catch(() => {}); rep.skipToAir = await page.evaluate(() => window.__b36.game.live);
+    await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('cow', 'COWBELL'); g.comeTrue('horse', 'HOOVES'); });
     await sleep(3500); await page.screenshot({ path: OUT + '/' + TAG + '04-cow-horse.png' });
     await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('storm', 'THUNDER'); g.comeTrue('fire', 'SIREN'); });
     await sleep(4000); await page.screenshot({ path: OUT + '/' + TAG + '05-storm-multiball.png' }); rep.chaos = await G(page);
@@ -45,6 +47,8 @@ try {
     // a cue on the backglass
     await page.waitForFunction(() => document.querySelector('#cue.live'), null, { timeout: 60000 }).catch(() => {});
     await sleep(500); await page.screenshot({ path: OUT + '/' + TAG + '06-cue.png' }); rep.cue = await G(page);
+    rep.cueCard = await page.evaluate(() => ({ prop: document.querySelector('#cueProp').textContent, label: document.querySelector('#cueLabel').textContent, onair: document.querySelector('#onair').className }));
+    rep.rehearsalLeak = rep.cue.live && /REHEARSAL/.test(rep.cueCard.label);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(() => window.__b36.game.signOffEarly());
     await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }).catch(() => {}); await sleep(1500);
