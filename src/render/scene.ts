@@ -339,9 +339,10 @@ export class TableView {
     specs.push({ key: 'gallop', shape: 'arrow', text: '', color: amber }); places.push({ key: 'gallop', x: 0.168, y: 0.535, ang: Math.atan2(0.06, 0.04), w: 0.022, h: 0.03 });
     for (const sd of [-1, 1]) { const k = 'kick:' + (sd < 0 ? 'L' : 'R'); specs.push({ key: k, shape: 'oval', text: 'SAVE', color: jade }); places.push({ key: k, x: sd * 0.212, y: 0.235, ang: Math.PI / 2, w: 0.026, h: 0.016 }); }
     specs.push({ key: 'onair', shape: 'oval', text: 'ON AIR', color: red }); places.push({ key: 'onair', x: 0, y: 0.455, ang: Math.PI / 2, w: 0.04, h: 0.024 });
-    // FOOTSTEPS: two star rollovers and a walk of 16 footprints from one to the other, lit step by step (lamps roll:L/R, step:1..16)
+    // FOOTSTEPS: two star rollovers and a walk of 8 footprints from one to the other (dipping under the label row, over the stars), each lit by every second step of the
+    // game's 16 (lamps roll:L/R, step:2,4..16): fewer, bigger prints, wide enough across the table's tilt to read as feet at 1280
     for (const r of T.rollovers ?? []) { const k = 'roll:' + r.id.slice(4); specs.push({ key: k, shape: 'star', text: '', color: white }); places.push({ key: k, x: r.x, y: r.y, ang: Math.PI / 2, w: 0.034, h: 0.034 }); }
-    for (let i = 0; i < 16; i++) { const x = -0.1275 + i * 0.017, side = i % 2 ? -1 : 1, y = 0.39 + 0.018 * (1 - (x / 0.14) ** 2) + side * 0.011; specs.push({ key: 'step:' + (i + 1), shape: side > 0 ? 'footL' : 'footR', text: '', color: amber }); places.push({ key: 'step:' + (i + 1), x, y, ang: -0.25 * x / 0.14, w: 0.022, h: 0.048, hs: 1.05 }); }
+    for (let i = 0; i < 8; i++) { const x = -0.1275 + i * 0.0364, side = i % 2 ? -1 : 1, y = 0.40 - 0.045 * (1 - (x / 0.174) ** 2) + side * 0.0125; const key = 'step:' + (2 * i + 2); specs.push({ key, shape: side > 0 ? 'footL' : 'footR', text: '', color: amber }); places.push({ key, x, y, ang: -0.25 * x / 0.14, w: 0.03, h: 0.042, hs: 1.05 }); }
     const atlas = new THREE.CanvasTexture(paintInsertAtlas(specs)); atlas.colorSpace = THREE.SRGBColorSpace;
     const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
     const hpos: number[] = [], huv: number[] = [], hcol: number[] = [], hidx: number[] = [];
@@ -952,10 +953,14 @@ export class TableView {
       if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.25 + 0.55 * Math.sin(now * 5 + Math.PI);
       if (this.markT < 0.6) { const ic = this.insertXY(i), d = Math.hypot(ic[0] - this.markX, ic[1] - this.markY), r = this.markT * 1.7; lv += 2.4 * Math.exp(-(((d - r) / 0.075) ** 2)) * (1 - this.markT / 0.6); }
       if (v.lightsOut > 0 && !isCue) lv *= 1 - v.lightsOut * 0.95;
-      if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
-      const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
+      const foot = k.startsWith('step:');
+      // the title's light show: the inserts wave, the footprints walk from one star to the other
+      if (v.attract) lv = foot ? ((now * 4) % 11 >= +k.slice(5) / 2 - 1 ? 1.3 : 0.05) : Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
+      const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = foot ? 0.3 : 0.16;   // an unlit print still shows its shape
+      // a lit print stays a print: no brighter than 0.75 and a faint halo, never a blob of glow
+      if (foot) lv = Math.min(lv, 0.75);
       const k2 = dim + lv * 1.6;
-      const hk = Math.max(0, lv) * 0.55;
+      const hk = Math.max(0, lv) * (foot ? 0.2 : 0.55);
       for (let q = 0; q < 4; q++) { c[(i * 4 + q) * 3] = base[0] * k2; c[(i * 4 + q) * 3 + 1] = base[1] * k2; c[(i * 4 + q) * 3 + 2] = base[2] * k2; hc[(i * 4 + q) * 3] = base[0] * hk; hc[(i * 4 + q) * 3 + 1] = base[1] * hk; hc[(i * 4 + q) * 3 + 2] = base[2] * hk; }
       const on = hk > 0.012; if (on !== this.haloOn[i]) { this.haloOn[i] = on; for (let q = 0; q < 12; q++) hp[i * 12 + q] = on ? hp0[i * 12 + q] : hp0[i * 12 + (q % 3)]; hpDirty = true; }
     });
