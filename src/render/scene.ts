@@ -1069,6 +1069,9 @@ export class TableView {
   /** removes what this view put in the page (screen-space names, the ring, edge markers) and frees its GL context */
   dispose() {
     this.dead = true; this.onBroken = null; this.plqBox?.remove(); this.mkBox?.remove(); this.plqBox = this.mkBox = null; this.coEl?.classList.remove('up');
+    // the side cast is this view's DOM too: a rebuilt view (another show, a blank-frame recovery) left the old cut-outs, mics,
+    // booth and APPLAUSE sign standing under the new ones, a doubled 'afterimage' (u7 judge)
+    this.castFig?.destroy(); this.castFig = null; this.castLine?.classList.remove('castover'); if (this.castEl) this.castEl.className = '';
     for (const e of this.lampEls) e.remove(); this.lampEls = []; this.studioEl?.parentElement?.classList.remove('fin'); this.lampEl?.classList.remove('blaze'); document.getElementById('onair')?.classList.remove('blaze');
     try { const gl = this.renderer.getContext(); this.renderer.dispose(); if (!gl.isContextLost()) this.renderer.forceContextLoss(); } catch { /* already gone */ }
   }
