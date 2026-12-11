@@ -59,12 +59,32 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
   // inlane / outlane chevrons
   const chevron = (x: number, y: number, ang: number, col: string, sc = 1) => { g.save(); g.translate(tx(x), ty(y)); g.rotate(ang); g.scale(sc, sc); g.fillStyle = col; g.beginPath(); g.moveTo(0, -s(0.011)); g.lineTo(s(0.009), s(0.005)); g.lineTo(0, 0); g.lineTo(-s(0.009), s(0.005)); g.closePath(); g.fill(); g.restore(); };
   for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { chevron(sd * 0.172, 0.30 - k * 0.022, Math.PI, 'rgba(241,230,200,0.55)'); chevron(sd * 0.213, 0.30 - k * 0.022, Math.PI, 'rgba(184,50,31,0.7)'); }
-  // labels: each target's prop name in deco type, set in from its face
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const t of T.targets) {
+  // plaques: each target's pictogram on a cream disc and its name in deco type, set in from its face, so the called
+  // target is easy to find (the same pictogram is on the backglass cue card)
+  g.textBaseline = 'middle';
+  type Pl = { bx0: number; bx1: number; by0: number; by1: number; txX: number; txY: number; align: CanvasTextAlign; cx: number; cy: number };
+  const PR = 0.0165; const placed: Pl[] = [];
+  const layout = (t: typeof T.targets[number], label: string, dr: number): Pl => {
+    const side = Math.abs(t.nx) > 0.9; const cx = t.x + t.nx * dr, cy = t.y + t.ny * dr; const tw = g.measureText(label).width;
+    if (side) { const dir = t.nx > 0 ? 1 : -1; const txX = tx(cx) + dir * s(PR + 0.006), e0 = tx(cx) - dir * s(PR + 0.004), e1 = txX + dir * (tw + s(0.006)); return { cx, cy, txX, txY: ty(cy), align: dir > 0 ? 'left' : 'right', bx0: Math.min(e0, e1), bx1: Math.max(e0, e1), by0: ty(cy) - s(PR + 0.004), by1: ty(cy) + s(PR + 0.004) }; }
+    const txX = tx(cx), txY = ty(cy) + s(PR + 0.011);
+    return { cx, cy, txX, txY, align: 'center', bx0: Math.min(tx(cx) - s(PR + 0.004), txX - tw / 2 - s(0.005)), bx1: Math.max(tx(cx) + s(PR + 0.004), txX + tw / 2 + s(0.005)), by0: ty(cy) - s(PR + 0.004), by1: txY + s(0.009) };
+  };
+  const hit = (a: Pl, b: Pl) => { const m = s(0.003); return a.bx0 < b.bx1 + m && b.bx0 < a.bx1 + m && a.by0 < b.by1 + m && b.by0 < a.by1 + m; };
+  // wall banks first (fixed, close to their faces), then the free-standing targets slide along their normal until clear
+  const order = [...T.targets].sort((a, b) => (Math.abs(b.nx) > 0.9 ? 1 : 0) - (Math.abs(a.nx) > 0.9 ? 1 : 0));
+  for (const t of order) {
     const p = props.find(q => q.id === t.id); if (!p) continue;
-    const lx = t.x + t.nx * 0.085, ly = t.y + t.ny * 0.085;
-    g.save(); g.translate(tx(lx), ty(ly)); g.font = `${Math.round(s(0.0115))}px "Poiret One"`; g.fillStyle = 'rgba(241,230,200,0.85)'; g.fillText(p.label, 0, 0); g.restore();
+    g.font = Math.round(s(0.0128)) + 'px Limelight';
+    const side = Math.abs(t.nx) > 0.9; let L: Pl | null = null; let best: Pl | null = null, bestN = 1e9;
+    for (const dr of side ? [0.052, 0.06, 0.07] : [0.07, 0.08, 0.09, 0.1, 0.11, 0.06, 0.12, 0.13]) { const c = layout(t, p.label, dr); const n = placed.filter(q => hit(c, q)).length; if (n === 0) { L = c; break; } if (n < bestN) { bestN = n; best = c; } }
+    L = L || best!; placed.push(L);
+    const { bx0, bx1, by0, by1, txX, txY, align, cx, cy } = L;
+    g.fillStyle = 'rgba(8,5,3,0.78)'; g.strokeStyle = 'rgba(216,178,90,0.8)'; g.lineWidth = s(0.0016); g.beginPath(); g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, s(0.008)); g.fill(); g.stroke();
+    const dg = g.createRadialGradient(tx(cx) - s(PR * 0.3), ty(cy) - s(PR * 0.3), 0, tx(cx), ty(cy), s(PR)); dg.addColorStop(0, '#fff8e6'); dg.addColorStop(1, p.toy ? '#e8b4a0' : '#e6d3a6');
+    g.fillStyle = dg; g.beginPath(); g.arc(tx(cx), ty(cy), s(PR), 0, Math.PI * 2); g.fill(); g.strokeStyle = p.toy ? '#b8321f' : '#8a6a2a'; g.lineWidth = s(0.002); g.stroke();
+    drawIcon(g, p.prop, tx(cx), ty(cy), s(PR * 1.45), p.toy ? '#a3241a' : '#3a1d0e');
+    g.textAlign = align; g.fillStyle = p.toy ? '#ff9a7a' : '#f6e7c4'; g.fillText(p.label, txX, txY + s(0.0008));
   }
   // bumper halos
   for (const cc of T.circles) if (cc.kind === 'bumper') { const rg = g.createRadialGradient(tx(cc.x), ty(cc.y), s(cc.r * 0.8), tx(cc.x), ty(cc.y), s(cc.r * 2.0)); rg.addColorStop(0, 'rgba(216,178,90,0.5)'); rg.addColorStop(1, 'rgba(216,178,90,0)'); g.fillStyle = rg; g.beginPath(); g.arc(tx(cc.x), ty(cc.y), s(cc.r * 2.0), 0, Math.PI * 2); g.fill(); }
@@ -106,18 +126,20 @@ export function paintWalnut(w = 512, h = 1024, seed = 5): HTMLCanvasElement {
 }
 
 /** small label cards for stand-up targets and bumper caps */
-export function paintLabel(text: string, w = 256, h = 96, bg = CREAM, fg = '#7d2c1c'): HTMLCanvasElement {
+export function paintLabel(text: string, w = 256, h = 96, bg = CREAM, fg = '#7d2c1c', prop = ''): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10);
+  if (prop) { drawIcon(g, prop, w / 2, h / 2, h * 0.78, fg); return c; }
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 44; g.font = fs + 'px Limelight'; while (g.measureText(text).width > w - 26 && fs > 18) { fs -= 2; g.font = fs + 'px Limelight'; } g.fillText(text, w / 2, h / 2 + 2);
   return c;
 }
-export function paintBumperCap(text: string): HTMLCanvasElement {
+export function paintBumperCap(text: string, prop = ''): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!;
   const rg = g.createRadialGradient(128, 110, 10, 128, 128, 128); rg.addColorStop(0, '#fff3d6'); rg.addColorStop(0.7, '#f0c878'); rg.addColorStop(1, '#b87a2a'); g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
   g.strokeStyle = '#7d2c1c'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; g.strokeStyle = 'rgba(125,44,28,0.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70); g.lineTo(128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104); g.stroke(); }
-  g.fillStyle = '#7d2c1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 52; g.font = fs + 'px Limelight'; while (g.measureText(text).width > 150 && fs > 20) { fs -= 2; g.font = fs + 'px Limelight'; } g.fillText(text, 128, 132);
+  g.fillStyle = '#7d2c1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 46; g.font = fs + 'px Limelight'; while (g.measureText(text).width > 150 && fs > 20) { fs -= 2; g.font = fs + 'px Limelight'; }
+  if (prop) { drawIcon(g, prop, 128, 96, 86, '#7d2c1c'); g.fillText(text, 128, 172); } else g.fillText(text, 128, 132);
   return c;
 }
 
@@ -144,26 +166,28 @@ export function paintInsertAtlas(specs: InsertSpec[]): HTMLCanvasElement {
 function shade(hex: string, k: number) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) * k | 0, gg = ((n >> 8) & 255) * k | 0, b = (n & 255) * k | 0; return `rgb(${r},${gg},${b})`; }
 
 /** tin lithograph sheets for the wind-up toys */
-export function paintTin(kind: 'cow' | 'horse' | 'truck'): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!; const r = rng(kind.length * 7);
-  if (kind === 'cow') {
-    g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 9; i++) { g.fillStyle = '#1b1612'; g.beginPath(); const x = r() * 512, y = r() * 256; for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; const rr = 24 + r() * 26; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8); } g.closePath(); g.fill(); }
-    g.fillStyle = '#c8432b'; g.fillRect(0, 118, 512, 20); g.fillStyle = GOLD; g.fillRect(0, 122, 512, 4);
-  } else if (kind === 'horse') {
-    const bg = g.createLinearGradient(0, 0, 0, 256); bg.addColorStop(0, '#8a4b22'); bg.addColorStop(1, '#5b2e14'); g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(40,18,6,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(r() * 512, r() * 256); g.lineTo(r() * 512, r() * 256); g.stroke(); }
-    g.fillStyle = '#1e4f8a'; g.fillRect(170, 0, 170, 256); g.fillStyle = GOLD; g.fillRect(170, 0, 6, 256); g.fillRect(334, 0, 6, 256);
-    g.fillStyle = '#c8432b'; for (let x = 182; x < 330; x += 22) { g.beginPath(); g.arc(x + 8, 128, 6, 0, Math.PI * 2); g.fill(); }
+export function paintTin(kind: 'cow' | 'horse' | 'truck' | 'cowhead' | 'horsehead'): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d')!; const r = rng(kind.length * 7 + 3);
+  const W = 256, H = 128;
+  if (kind === 'cow' || kind === 'cowhead') {
+    g.fillStyle = '#f6efe0'; g.fillRect(0, 0, W, H);
+    const blots = kind === 'cow' ? 5 : 2;
+    for (let i = 0; i < blots; i++) { g.fillStyle = '#17120e'; g.beginPath(); const x = kind === 'cow' ? 20 + i * 52 + r() * 10 : 40 + i * 150, y = kind === 'cow' ? 20 + r() * 60 : 40; for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2; const rr = 22 + r() * 16; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.75); } g.closePath(); g.fill(); }
+    if (kind === 'cow') { g.fillStyle = '#c8432b'; g.fillRect(0, 104, W, 12); g.fillStyle = GOLD; g.fillRect(0, 106, W, 3); g.fillRect(0, 112, W, 2); }
+  } else if (kind === 'horse' || kind === 'horsehead') {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#a35a28'); bg.addColorStop(1, '#6a3415'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(40,18,6,0.25)'; g.lineWidth = 2; g.beginPath(); const x = r() * W; g.moveTo(x, 0); g.quadraticCurveTo(x + 20, H / 2, x - 10, H); g.stroke(); }
+    if (kind === 'horse') { g.fillStyle = '#1e4f8a'; g.fillRect(90, 0, 76, H); g.fillStyle = GOLD; g.fillRect(90, 0, 4, H); g.fillRect(162, 0, 4, H); g.fillStyle = '#f1e6c8'; for (let y = 12; y < H; y += 22) { g.beginPath(); g.arc(128, y, 5, 0, Math.PI * 2); g.fill(); } }
+    else { g.fillStyle = '#f3ead6'; g.beginPath(); g.ellipse(W * 0.7, H / 2, 70, 16, 0, 0, Math.PI * 2); g.fill(); }
   } else {
-    g.fillStyle = '#b3261e'; g.fillRect(0, 0, 512, 256);
-    g.fillStyle = GOLD; g.fillRect(0, 40, 512, 8); g.fillRect(0, 208, 512, 8);
-    g.font = '54px Limelight'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FIRE  DEPT', 256, 128);
-    g.fillStyle = '#f1e6c8'; g.font = '22px "Poiret One"'; g.fillText('No. 36', 256, 176);
+    g.fillStyle = '#c42a1f'; g.fillRect(0, 0, W, H);
+    g.fillStyle = GOLD; g.fillRect(0, 16, W, 5); g.fillRect(0, 107, W, 5);
+    g.font = '34px Limelight'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe9a8'; g.fillText('FIRE  DEPT', W / 2, 58);
+    g.fillStyle = '#f1e6c8'; g.font = '18px Limelight'; g.fillText('No. 36', W / 2, 88);
   }
   // tin seams and printed rivets
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(3, 3, 506, 250);
-  g.fillStyle = 'rgba(255,255,255,0.4)'; for (let x = 12; x < 512; x += 40) { g.beginPath(); g.arc(x, 10, 2.5, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x, 246, 2.5, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(2, 2, W - 4, H - 4);
+  g.fillStyle = 'rgba(255,255,255,0.45)'; for (let x = 8; x < W; x += 24) { g.beginPath(); g.arc(x, 6, 1.6, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x, H - 6, 1.6, 0, Math.PI * 2); g.fill(); }
   return c;
 }
 
@@ -173,5 +197,134 @@ export function paintRain(w = 512, h = 1024): HTMLCanvasElement {
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, l = 20 + r() * 90; const lg = g.createLinearGradient(x, y, x, y + l); lg.addColorStop(0, 'rgba(220,235,255,0)'); lg.addColorStop(1, 'rgba(220,235,255,0.55)'); g.strokeStyle = lg; g.lineWidth = 1 + r() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke(); g.fillStyle = 'rgba(230,240,255,0.6)'; g.beginPath(); g.arc(x, y + l, 1.6 + r() * 1.6, 0, Math.PI * 2); g.fill(); }
   for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(230,240,255,' + (0.2 + r() * 0.4) + ')'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 2.5, 0, Math.PI * 2); g.fill(); }
+  return c;
+}
+
+/** beaded drops sitting on the cabinet glass: each a small lens, bright on its upper rim, dark below (alpha carries coverage) */
+export function paintDrops(w = 512, h = 1024): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; const r = rng(23);
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 420; i++) {
+    const x = r() * w, y = r() * h, rad = 1.6 + Math.pow(r(), 2.2) * 7, sq = 0.8 + r() * 0.35;
+    g.save(); g.translate(x, y); g.scale(1, sq);
+    const body = g.createRadialGradient(0, rad * 0.25, rad * 0.1, 0, 0, rad);
+    body.addColorStop(0, 'rgba(150,175,210,0.10)'); body.addColorStop(0.75, 'rgba(120,150,190,0.22)'); body.addColorStop(1, 'rgba(20,30,45,0.55)');
+    g.fillStyle = body; g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(245,250,255,0.9)'; g.beginPath(); g.ellipse(-rad * 0.32, -rad * 0.38, rad * 0.32, rad * 0.2, -0.6, 0, Math.PI * 2); g.fill();
+    g.restore();
+    if (rad > 5.5 && r() < 0.5) { const lg = g.createLinearGradient(x, y, x, y + 40 + r() * 80); lg.addColorStop(0, 'rgba(200,220,250,0.4)'); lg.addColorStop(1, 'rgba(200,220,250,0)'); g.strokeStyle = lg; g.lineWidth = rad * 0.5; g.beginPath(); g.moveTo(x, y + rad * 0.5); g.lineTo(x + (r() - 0.5) * 4, y + 40 + r() * 80); g.stroke(); }
+  }
+  return c;
+}
+
+
+// ---------------- sound icons: one pictogram per prop, on the targets, the playfield plaques and the backglass cue ----------------
+/** draws the prop's pictogram centred at (cx, cy) inside a box of size px */
+export function drawIcon(g: CanvasRenderingContext2D, prop: string, cx: number, cy: number, size: number, col: string) {
+  const u = size / 2; g.save(); g.translate(cx, cy); g.scale(u, u); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 0.13; g.lineCap = 'round'; g.lineJoin = 'round';
+  const gear = (x: number, y: number, r: number) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const rr = i % 2 ? r : r * 1.28; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, r * 0.42, 0, Math.PI * 2); g.fill(); g.restore(); };
+  const door = (open: boolean) => { g.lineWidth = 0.12; g.strokeRect(-0.55, -0.85, 1.1, 1.7); if (open) { g.beginPath(); g.moveTo(-0.55, -0.85); g.lineTo(0.2, -0.65); g.lineTo(0.2, 0.95); g.lineTo(-0.55, 0.85); g.closePath(); g.fill(); } else { g.fillRect(-0.55, -0.85, 1.1, 1.7); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0.32, 0.05, 0.1, 0, Math.PI * 2); g.fill(); g.restore(); } };
+  const bell = (x: number, y: number, s: number) => { g.beginPath(); g.moveTo(x - 0.62 * s, y + 0.5 * s); g.quadraticCurveTo(x - 0.5 * s, y - 0.75 * s, x, y - 0.75 * s); g.quadraticCurveTo(x + 0.5 * s, y - 0.75 * s, x + 0.62 * s, y + 0.5 * s); g.closePath(); g.fill(); g.beginPath(); g.arc(x, y + 0.62 * s, 0.16 * s, 0, Math.PI * 2); g.fill(); };
+  const waves = (x: number, y: number, dir: number, n = 2) => { for (let k = 1; k <= n; k++) { g.beginPath(); g.arc(x, y, 0.22 + k * 0.2, dir - 0.6, dir + 0.6); g.stroke(); } };
+  switch (prop) {
+    case 'motor': gear(0, 0, 0.62); break;
+    case 'motor_up': gear(-0.25, 0.15, 0.5); g.beginPath(); g.moveTo(0.62, -0.95); g.lineTo(0.95, -0.45); g.lineTo(0.75, -0.45); g.lineTo(0.75, 0.3); g.lineTo(0.5, 0.3); g.lineTo(0.5, -0.45); g.lineTo(0.3, -0.45); g.closePath(); g.fill(); break;
+    case 'motor_stop': gear(-0.2, 0, 0.5); g.lineWidth = 0.2; g.beginPath(); g.moveTo(-0.95, 0.85); g.lineTo(0.75, -0.85); g.stroke(); break;
+    case 'door_open': door(true); break;
+    case 'door_slam': g.save(); g.translate(-0.2, 0); g.scale(0.8, 0.9); door(false); g.restore(); g.lineWidth = 0.12; for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(0.45 + Math.cos(a) * 0.15, Math.sin(a) * 0.6); g.lineTo(0.45 + Math.cos(a) * 0.5, Math.sin(a) * 1.1); g.stroke(); } break;
+    case 'knock': case 'phone':
+      if (prop === 'phone') { g.fillRect(-0.12, -0.5, 0.24, 1.2); g.beginPath(); g.ellipse(0, 0.85, 0.55, 0.15, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(0, -0.62, 0.3, 0.22, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.1; g.beginPath(); g.moveTo(0.12, -0.2); g.quadraticCurveTo(0.7, -0.3, 0.6, 0.3); g.stroke(); g.fillRect(0.45, 0.3, 0.3, 0.12); break; }
+      // a door knocker: ring hanging from a plate, with knock marks
+      g.beginPath(); g.ellipse(-0.15, -0.55, 0.32, 0.22, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.16; g.beginPath(); g.arc(-0.15, 0.1, 0.48, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 0.11; for (const [x, y] of [[0.62, -0.25], [0.78, 0.15], [0.62, 0.55]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.25, y); g.stroke(); } break;
+    case 'horn': g.beginPath(); g.ellipse(-0.62, 0.0, 0.3, 0.38, 0, 0, Math.PI * 2); g.fill(); g.fillRect(-0.4, -0.08, 0.6, 0.16); g.beginPath(); g.moveTo(0.15, -0.12); g.lineTo(0.75, -0.55); g.lineTo(0.75, 0.55); g.lineTo(0.15, 0.12); g.closePath(); g.fill(); waves(0.6, 0, 0, 1); break;
+    case 'siren': g.beginPath(); g.moveTo(-0.6, 0.55); g.lineTo(-0.45, -0.25); g.quadraticCurveTo(0, -0.75, 0.45, -0.25); g.lineTo(0.6, 0.55); g.closePath(); g.fill(); g.fillRect(-0.75, 0.55, 1.5, 0.22); waves(0, -0.1, -Math.PI / 2 - 0.9, 1); waves(0, -0.1, -Math.PI / 2 + 0.9, 1); break;
+    case 'thunder': g.beginPath(); g.arc(-0.3, -0.45, 0.35, Math.PI, Math.PI * 1.9); g.arc(0.2, -0.5, 0.42, Math.PI * 1.2, 0); g.lineTo(0.62, -0.2); g.lineTo(-0.65, -0.2); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0.1, -0.1); g.lineTo(-0.35, 0.45); g.lineTo(0.0, 0.45); g.lineTo(-0.25, 1.0); g.lineTo(0.45, 0.25); g.lineTo(0.08, 0.25); g.lineTo(0.35, -0.1); g.closePath(); g.fill(); break;
+    case 'squeal': case 'gunshot':
+      if (prop === 'gunshot') { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const r = i % 2 ? 0.45 : 0.95; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); break; }
+      g.lineWidth = 0.18; g.beginPath(); g.arc(0.25, 0, 0.55, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0.25, 0, 0.16, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.11; for (const y of [-0.35, 0, 0.35]) { g.beginPath(); g.moveTo(-0.95, y + 0.25); g.lineTo(-0.45, y + 0.25); g.stroke(); } break;
+    case 'cowbell': case 'bell': bell(0, -0.05, 1.2); if (prop === 'cowbell') { g.lineWidth = 0.12; g.beginPath(); g.arc(0, -0.92, 0.18, Math.PI, 0); g.stroke(); } break;
+    case 'coconuts': g.lineWidth = 0.3; g.beginPath(); g.arc(0, -0.05, 0.62, Math.PI * 0.72, Math.PI * 2.28); g.stroke(); break;
+    case 'bird': g.beginPath(); g.moveTo(-0.95, -0.3); g.quadraticCurveTo(-0.45, -0.75, 0, -0.05); g.quadraticCurveTo(0.45, -0.75, 0.95, -0.3); g.quadraticCurveTo(0.45, -0.35, 0, 0.35); g.quadraticCurveTo(-0.45, -0.35, -0.95, -0.3); g.fill(); break;
+    case 'wind': g.lineWidth = 0.14; g.beginPath(); g.moveTo(-0.9, -0.35); g.lineTo(0.35, -0.35); g.arc(0.35, -0.6, 0.25, Math.PI / 2, -Math.PI * 0.9, true); g.stroke(); g.beginPath(); g.moveTo(-0.9, 0.05); g.lineTo(0.55, 0.05); g.stroke(); g.beginPath(); g.moveTo(-0.9, 0.45); g.lineTo(0.2, 0.45); g.arc(0.2, 0.7, 0.25, -Math.PI / 2, Math.PI * 0.9, false); g.stroke(); break;
+    case 'cellophane': g.beginPath(); g.moveTo(0, -0.95); g.bezierCurveTo(0.7, -0.2, 0.75, 0.25, 0.5, 0.7); g.quadraticCurveTo(0, 1.05, -0.5, 0.7); g.bezierCurveTo(-0.75, 0.3, -0.5, -0.1, -0.2, -0.3); g.quadraticCurveTo(-0.1, 0.0, 0.05, 0.1); g.quadraticCurveTo(0.1, -0.4, 0, -0.95); g.fill(); break;
+    case 'gears': gear(-0.32, -0.25, 0.42); gear(0.42, 0.38, 0.34); break;
+    case 'punch': g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const r = i % 2 ? 0.5 : 0.98; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); break;
+    default: g.beginPath(); g.arc(0, 0, 0.6, 0, Math.PI * 2); g.fill();
+  }
+  if (prop === 'coconuts') { // horseshoe with nail holes
+    g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 6; i++) { const a = Math.PI * 0.85 + i * Math.PI * 1.3 / 5; g.beginPath(); g.arc(Math.cos(a) * 0.62, -0.05 + Math.sin(a) * 0.62, 0.06, 0, Math.PI * 2); g.fill(); } g.restore();
+  }
+  g.restore();
+}
+
+/** a printed plaque on the playfield: a cream disc with the prop's pictogram, its name in deco type beside it */
+export function plaqueSize() { return { w: 0.074, h: 0.03 }; }
+
+/** the baked look for the unlit tiers: the playfield as the fixed camera sees it under the studio lamp (lacquer sheen
+ *  painted in, since the view never moves) */
+export function bakePlayfield(src: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d')!;
+  g.drawImage(src, 0, 0); const W = c.width, H = c.height;
+  const { X0, X1, Y0, Y1 } = ART; const PX = H / (Y1 - Y0); const tx = (x: number) => (x - X0) * PX, ty = (y: number) => (Y1 - y) * PX;
+  g.globalCompositeOperation = 'screen';
+  // the lamp's reflection in the lacquer: a broad soft oval up the middle and a tighter hot core
+  for (const [x, y, rx, ry, a] of [[0.02, 0.66, 0.26, 0.42, 0.10], [0.03, 0.74, 0.08, 0.16, 0.08]] as const) {
+    g.save(); g.translate(tx(x), ty(y)); g.scale(rx / ry, 1); const rg = g.createRadialGradient(0, 0, 0, 0, 0, ry * PX); rg.addColorStop(0, 'rgba(255,232,196,' + a + ')'); rg.addColorStop(1, 'rgba(255,232,196,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, ry * PX, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  g.globalCompositeOperation = 'source-over';
+  // the far corners and the lane edges fall off into shadow
+  const vg = g.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, 'rgba(0,0,0,0.18)'); vg.addColorStop(0.25, 'rgba(0,0,0,0)'); vg.addColorStop(0.85, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.25)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+/** the glass: what it reflects of the studio from the player's seat (additive, black = clear) */
+export function paintSheen(w = 256, h = 512): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  // a tall window of the control booth, reflected as a cool diagonal band
+  g.save(); g.translate(w * 0.72, h * 0.28); g.rotate(-0.35); const bg = g.createLinearGradient(-w * 0.12, 0, w * 0.12, 0); bg.addColorStop(0, 'rgba(120,140,160,0)'); bg.addColorStop(0.5, 'rgba(120,140,160,0.13)'); bg.addColorStop(1, 'rgba(120,140,160,0)'); g.fillStyle = bg; g.fillRect(-w * 0.12, -h * 0.25, w * 0.24, h * 0.5); g.restore();
+  g.save(); g.translate(w * 0.83, h * 0.2); g.rotate(-0.35); const b2 = g.createLinearGradient(-w * 0.03, 0, w * 0.03, 0); b2.addColorStop(0, 'rgba(160,180,200,0)'); b2.addColorStop(0.5, 'rgba(160,180,200,0.12)'); b2.addColorStop(1, 'rgba(160,180,200,0)'); g.fillStyle = b2; g.fillRect(-w * 0.03, -h * 0.2, w * 0.06, h * 0.4); g.restore();
+  // a warm sconce reflection near the left rail
+  const rg = g.createRadialGradient(w * 0.12, h * 0.16, 0, w * 0.12, h * 0.16, w * 0.22); rg.addColorStop(0, 'rgba(255,190,120,0.16)'); rg.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  // dust and smudges
+  const r = rng(77); for (let i = 0; i < 220; i++) { g.fillStyle = 'rgba(255,240,220,' + (0.03 + r() * 0.05) + ')'; g.fillRect(r() * w, r() * h, 1, 1); }
+  return c;
+}
+
+/** matcaps for the unlit tiers: a sphere lit by the studio (warm lamp overhead, a sconce on the left, the jade playfield below) */
+export function paintMatcap(kind: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark', S = 256): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!; const id = g.createImageData(S, S); const d = id.data;
+  const L1 = norm(-0.25, 0.85, 0.45), L2 = norm(-0.85, 0.25, 0.45), L3 = norm(0.7, 0.35, 0.6);
+  const tint = kind === 'brass' ? [1.0, 0.76, 0.4] : kind === 'steel' ? [0.78, 0.78, 0.8] : kind === 'dark' ? [0.35, 0.33, 0.32] : [1, 1, 1];
+  const sharp = kind === 'chrome' ? 1 : kind === 'brass' ? 0.6 : kind === 'tin' ? 0.35 : 0.3;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const nx = (x + 0.5) / S * 2 - 1, ny = 1 - (y + 0.5) / S * 2; const q = nx * nx + ny * ny; const i = (y * S + x) * 4;
+    if (q > 1) { d[i + 3] = 255; continue; }
+    const nz = Math.sqrt(1 - q); const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1; // reflection of the view ray
+    let e = 0;
+    if (ry < -0.05) { e = 0.09 + 0.05 * Math.min(1, -ry); } else e = 0.1 + 0.14 * Math.exp(-ry * 6) + 0.05 * ry;
+    const s1 = Math.max(0, rx * L1[0] + ry * L1[1] + rz * L1[2]), s2 = Math.max(0, rx * L2[0] + ry * L2[1] + rz * L2[2]), s3 = Math.max(0, rx * L3[0] + ry * L3[1] + rz * L3[2]);
+    const p1 = 12 + 140 * sharp, p2 = 8 + 60 * sharp;
+    let col = [e, e * 0.95, e * 0.85];
+    if (ry < -0.05) col = [e * 0.6, e * 1.3, e * 1.1];                                                  // jade below
+    const sp = Math.pow(s1, p1) * (1.6 + 2 * sharp) + Math.pow(s1, 6) * 0.25, sc = Math.pow(s2, p2) * 0.9, sw = Math.pow(s3, p2) * 0.5;
+    const diff = kind === 'tin' || kind === 'steel' || kind === 'dark' ? 0.55 * Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]) + 0.2 : 0;
+    const r = (col[0] + diff + sp) * tint[0] + sc * 1.0 + sw * 0.55, gg = (col[1] + diff + sp) * tint[1] + sc * 0.78 + sw * 0.62, b = (col[2] + diff + sp) * tint[2] + sc * 0.5 + sw * 0.75;
+    d[i] = Math.min(255, Math.pow(r, 1 / 2.2) * 255); d[i + 1] = Math.min(255, Math.pow(gg, 1 / 2.2) * 255); d[i + 2] = Math.min(255, Math.pow(b, 1 / 2.2) * 255); d[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function norm(x: number, y: number, z: number) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
+
+/** the lit glass in the cabinet head, as the studio painting shows it */
+export function paintBackboxArt(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1c3b33'); bg.addColorStop(0.6, '#0e211c'); bg.addColorStop(1, '#3a1a0c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2, h * 1.05); for (let i = 0; i < 30; i++) { g.rotate(Math.PI / 30); g.fillStyle = i % 2 ? 'rgba(255,190,90,0.18)' : 'rgba(255,230,180,0.05)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-h * 0.05, -h * 1.6); g.lineTo(h * 0.05, -h * 1.6); g.closePath(); g.fill(); } g.restore();
+  g.strokeStyle = GOLD; g.lineWidth = Math.max(1, h * 0.025); g.strokeRect(h * 0.04, h * 0.04, w - h * 0.08, h - h * 0.08);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = h * 0.34; g.font = fs + 'px Limelight'; while (g.measureText("BUMPER '36").width > w * 0.84 && fs > 6) { fs -= 1; g.font = fs + 'px Limelight'; }
+  g.shadowColor = 'rgba(255,160,60,0.9)'; g.shadowBlur = h * 0.08; g.fillStyle = '#ffd98a'; g.fillText("BUMPER '36", w / 2, h * 0.42);
+  g.shadowBlur = 0; g.fillStyle = '#ff6a48'; g.font = Math.round(fs * 0.34) + 'px Limelight'; g.fillText('LIVE  ·  ON  THE  AIR', w / 2, h * 0.74);
   return c;
 }

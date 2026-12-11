@@ -38,10 +38,12 @@ const muteUI = { enabled: false } as any;
 
 function bgWidth() { return Math.round(Math.min(560, Math.max(300, innerWidth * 0.3))); }
 function resize() {
-  const w = innerWidth, h = innerHeight, bw = bgWidth();
-  document.documentElement.style.setProperty('--bgw', bw + 'px');
-  document.documentElement.style.setProperty('--ts', Math.min(h / 900, bw / 440).toFixed(3));
-  v.backglassW = bw; view?.resize(w, h, bw);
+  // portrait (phones): the backglass is a band across the top and the table fills the rest
+  const w = innerWidth, h = innerHeight, portrait = h > w * 1.15, bw = portrait ? 0 : bgWidth(), bh = portrait ? Math.round(Math.min(h * 0.3, 330)) : 0;
+  const de = document.documentElement; de.classList.toggle('portrait', portrait);
+  de.style.setProperty('--bgw', (portrait ? w : bw) + 'px'); de.style.setProperty('--bgh', bh + 'px');
+  de.style.setProperty('--ts', (portrait ? Math.min(bh / 300, w / 420) : Math.min(h / 900, bw / 440)).toFixed(3));
+  v.backglassW = bw; view?.resize(w, h, bw, bh);
 }
 
 function attract() {
@@ -132,9 +134,10 @@ document.getElementById('pQuit')!.onclick = () => { setPaused(false); game.signO
 for (const id of ['credits', 'gallery']) document.getElementById(id)!.addEventListener('click', () => document.getElementById(id)!.classList.add('hidden'));
 
 // ---------------- quality: tier at start, then adapted on frame time ----------------
-const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.6 };
+// the ladder prefers sharpness: drop effects (tier) before pixels, and never go below a readable floor
+const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_MIN: Record<Tier, number> = { high: 1, mid: 0.75, low: 0.5 };
 const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
-let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.45 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.7 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
 function adapt(dt: number) {
@@ -146,9 +149,10 @@ function adapt(dt: number) {
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
-    if (pr > 0.42) { pr = Math.max(0.4, pr - 0.15); view.setPixelRatio(pr); }
-    else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
-  } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.15); view.setPixelRatio(pr); }
+    if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
+    else if (pr > PR_MIN[tier] + 0.01) { pr = Math.max(PR_MIN[tier], pr - 0.1); view.setPixelRatio(pr); }
+    else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
+  } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
   (window as any).__perf = { avg, pr, tier };
 }
 

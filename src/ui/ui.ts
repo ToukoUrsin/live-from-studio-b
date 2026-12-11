@@ -2,6 +2,7 @@
 import type { UIHooks, CueView, Result } from '../game/game.ts';
 import { ENDINGS, loadEndings } from '../game/game.ts';
 import ALIGN from '../data/align.json';
+import { drawIcon } from '../render/art.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -13,7 +14,9 @@ export const KEYS_HTML = '<b>Z</b> <b>/</b> &middot; <b>Shift</b> &middot; <b>&l
 
 export function buildDom(root: HTMLElement) {
   root.innerHTML = `
+<div id="room" aria-hidden="true"><canvas id="studio"></canvas><div id="roomfx"></div><div id="lamp"><span>ON AIR</span></div></div>
 <canvas id="table" aria-label="Pinball table"></canvas>
+<div id="flashfx" aria-hidden="true"></div>
 <div id="banner" aria-live="polite"></div>
 <aside id="bg">
   <header class="marq"><div class="logo">BUMPER <span>'36</span></div><div class="onair" id="onair">ON AIR</div></header>
@@ -21,7 +24,7 @@ export function buildDom(root: HTMLElement) {
   <div class="score"><div class="lbl">LISTENERS</div><div class="num" id="num">&mdash;</div><div class="delta" id="delta"></div></div>
   <section class="cue idle" id="cue">
     <div class="cue-h"><span>SOUND CUE</span><span id="cueSecs"></span></div>
-    <div class="cue-prop" id="cueProp">STAND BY</div>
+    <div class="cue-prop"><canvas id="cueIcon" width="112" height="112"></canvas><span id="cueProp">STAND BY</span></div>
     <div class="cue-label" id="cueLabel">Wait for the director's call</div>
     <div class="cue-bar"><i id="cueBar"></i></div>
     <div class="cue-hint" id="cueHint"></div>
@@ -59,6 +62,7 @@ export function buildDom(root: HTMLElement) {
 
 export class UI implements UIHooks {
   bg = $('#bg'); bannerEl = $('#banner'); bannerT = 0;
+  private lastBar = ''; private lastSecs = ''; private lastLow = false; private lastStat = '';
   private words: { el: HTMLElement; t: number }[] = []; private wordFile = '';
   private deltaT = 0; private lastScore = -1;
   enabled = true;
@@ -75,8 +79,11 @@ export class UI implements UIHooks {
   lineWords(file: string, t: number) { if (file !== this.wordFile) return; for (const w of this.words) w.el.classList.toggle('said', w.t <= t); }
   lineEnd() { $('#line').classList.remove('on'); for (const w of this.words) w.el.classList.add('said'); }
   cue(c: CueView | null) {
+    this.lastBar = ''; this.lastSecs = ''; this.lastLow = false;
     if (!this.enabled) return;
     const el = $('#cue');
+    if (!c && this.okT > 0) return; if (c) { this.okT = 0; this.lastProp = c.prop; }
+    this.cueIcon(c ? c.prop : '');
     if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
@@ -85,12 +92,26 @@ export class UI implements UIHooks {
   }
   cueTick(frac: number, secs: number, hurry: number | null) {
     if (!this.enabled) return;
-    ($('#cueBar') as HTMLElement).style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(3) + ')';
-    $('#cueSecs').textContent = hurry != null ? fmt(hurry) + ' \u00b7 ' + Math.ceil(secs) + 's' : Math.ceil(secs) + 's';
-    $('#cue').classList.toggle('low', frac < 0.3);
+    // called every frame: touch the DOM only when something visible changed (each write repaints the backglass)
+    const tf = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(3) + ')'; if (tf !== this.lastBar) { this.lastBar = tf; ($('#cueBar') as HTMLElement).style.transform = tf; }
+    const st = hurry != null ? fmt(hurry) + ' \u00b7 ' + Math.ceil(secs) + 's' : Math.ceil(secs) + 's'; if (st !== this.lastSecs) { this.lastSecs = st; $('#cueSecs').textContent = st; }
+    const low = frac < 0.3; if (low !== this.lastLow) { this.lastLow = low; $('#cue').classList.toggle('low', low); }
   }
+  private okT = 0; private lastProp = '';
+  private cueIcon(prop: string) {
+    const cv = $('#cueIcon') as HTMLCanvasElement; const g = cv.getContext('2d')!; g.clearRect(0, 0, cv.width, cv.height);
+    cv.style.display = prop && prop !== 'all' ? '' : 'none'; if (!prop || prop === 'all') return;
+    g.fillStyle = '#f6ead0'; g.beginPath(); g.arc(56, 56, 52, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#d9b25a'; g.lineWidth = 5; g.stroke();
+    drawIcon(g, prop, 56, 56, 74, '#3a1d0e');
+  }
+  /** the hit frame of a good cue: the card stamps ON THE AIR, the table flashes gold; chaos flashes the table red */
+  private flash(kind: string) { const f = $('#flashfx'); f.className = ''; void f.offsetWidth; f.className = 'on ' + kind; }
   event(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') {
     if (!this.enabled) return;
+    if (kind === 'good' && title.startsWith('ON CUE')) {
+      const el = $('#cue'); el.className = 'cue ok'; this.cueIcon(this.lastProp); $('#cueProp').textContent = title.replace('ON CUE: ', ''); $('#cueLabel').textContent = 'ON THE AIR'; $('#cueSecs').textContent = ''; $('#cueHint').textContent = 'The real effect goes out to the nation';
+      ($('#cueBar') as HTMLElement).style.transform = 'scaleX(1)'; this.lastBar = ''; this.lastSecs = ''; this.lastLow = false; this.okT = 1.5; this.flash('good');
+    } else if (kind === 'chaos') this.flash('chaos');
     const e = $('#event'); e.className = 'event ' + kind; void e.offsetWidth; e.classList.add('pop');
     $('#evT').textContent = title.includes('ON AIR') && kind === 'chaos' ? title + ' \u2014 ' + sub : title; $('#evS').textContent = title.includes('ON AIR') && kind === 'chaos' ? '' : sub;
   }
@@ -103,18 +124,20 @@ export class UI implements UIHooks {
   status(s: { ball: number; balls: number; combo: number; story: number; flags: string[]; mode: string; tiltWarn: number; save: boolean; plunger: boolean }) {
     if (!this.enabled) return;
     const f = (k: string, n: string) => '<span class="flag' + (s.flags.includes(k) ? ' on' : '') + '">' + n + '</span>';
-    $('#stat').innerHTML = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
+    const html = '<span class="mode">' + esc(s.mode) + '</span><span>BALL <b>' + s.ball + '</b>/' + s.balls + '</span><span>CLEAN \u00d7<b>' + s.combo + '</b></span><span>STORY <b>' + s.story + '</b></span>' + f('cow', 'COW') + f('storm', 'STORM') + f('horse', 'HORSE') + (s.save ? '<span class="save">BALL SAVE</span>' : '') + (s.tiltWarn ? '<span class="tilt">TILT ' + '\u25cf'.repeat(s.tiltWarn) + '</span>' : '') + (s.plunger ? '<span class="plg">PULL SPACE</span>' : '');
+    if (html !== this.lastStat) { this.lastStat = html; $('#stat').innerHTML = html; }
   }
-  onAir(on: boolean) { $('#onair').classList.toggle('lit', on); }
+  onAir(on: boolean) { $('#onair').classList.toggle('lit', on); $('#lamp').classList.toggle('lit', on); }
   scene(title: string) { if (this.enabled) $('#scene').textContent = title; }
   endedCb: (r: Result) => void = () => {};
   ended(r: Result) { this.endedCb(r); }
   tick(dt: number) {
+    if (this.okT > 0) { this.okT -= dt; if (this.okT <= 0 && $('#cue').classList.contains('ok')) this.cue(null); }
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.className = ''; }
     if (this.deltaT > 0) { this.deltaT -= dt; if (this.deltaT <= 0) $('#delta').classList.remove('show'); }
   }
   reset() {
-    this.lastScore = -1; $('#num').textContent = '\u2014'; $('#scene').textContent = "Uncle Sam's Forest Rangers \u00b7 The Lost Mine";
+    this.lastScore = -1; this.okT = 0; $('#num').textContent = '\u2014'; $('#scene').textContent = "Uncle Sam's Forest Rangers \u00b7 The Lost Mine";
     $('#text').innerHTML = '&nbsp;'; $('#who').innerHTML = '&nbsp;'; $('#evT').textContent = ''; $('#evS').textContent = ''; $('#event').className = 'event'; this.cue(null); this.onAir(false);
   }
   paper(r: Result, board: Promise<{ name: string; score: number; me: boolean }[] | null>) {

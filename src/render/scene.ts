@@ -10,7 +10,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
-import { ART, paintPlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, type InsertSpec } from './art.ts';
+import { ART, paintPlayfield, bakePlayfield, paintApron, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, type InsertSpec } from './art.ts';
+import { paintStudio } from './studio.ts';
 import { makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
 
 export type Tier = 'high' | 'mid' | 'low';
@@ -28,6 +29,7 @@ export interface ViewState {
   backglassW: number;                    // px the backglass covers on the right
 }
 
+const CREAM_CARD = '#f1e6c8';
 const P = (x: number, y: number, h = 0) => new THREE.Vector3(x, h, -y);
 
 export class TableView {
@@ -45,25 +47,34 @@ export class TableView {
   private haloColors!: THREE.BufferAttribute;
   private plungerRod!: THREE.Mesh; private gate!: THREE.Group;
   private cueArrow!: THREE.Mesh; private cueHalo!: THREE.Sprite;
-  private glass!: THREE.Mesh; private rain!: THREE.Mesh; private rainTex!: THREE.CanvasTexture;
+  private glass!: THREE.Mesh; private rain!: THREE.Mesh; private rainTex!: THREE.CanvasTexture; private rainU!: { [k: string]: { value: any } };
   private cow: Toy; private horse: Toy; private truck: Toy;
   private camBase = new THREE.Vector3(); private lookBase = new THREE.Vector3(); private look = new THREE.Vector3();
   private shakeV = new THREE.Vector3(); private follow = new THREE.Vector2();
   private ballQuat: THREE.Quaternion[] = [];
-  private w = 0; private h = 0; private bgW = 0;
+  private w = 0; private h = 0; private bgW = 0; private bgH = 0;
+  private baseP8 = 0; private baseP9 = 0; private shakePx = { x: 0, y: 0 };
+  private cabBox = new THREE.Box3(); private cw = 1; private ch = 1;
+  private studioEl: HTMLCanvasElement | null = null; private lampEl: HTMLElement | null = null; private roomFx: HTMLElement | null = null;
+  private pfTex!: THREE.CanvasTexture; private pfBakedTex: THREE.CanvasTexture | null = null; private pfCanvas!: HTMLCanvasElement;
+  private litMats: { m: { color: THREE.Color }; base: THREE.Color }[] = [];
+  private sheen!: THREE.Mesh; private roomFxKey = '';
+  // hit-frame juice: a pool of additive light bursts, flash rising edges, the called target that was just hit
+  private bursts: { sp: THREE.Sprite; age: number; dur: number; size: number; k: number }[] = []; private prevFlash = new Map<string, number>(); private prevCue: string | null = null; private shakeKick = 0;
 
   constructor(canvas: HTMLCanvasElement, table: Table, props: PropInfo[], tier: Tier) {
     this.table = table; this.props = props; this.tier = tier;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier !== 'low', powerPreference: 'high-performance', stencil: false });
+    // MSAA only on the high tier: on integrated GPUs it costs more than a sharper pixel ratio buys
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', alpha: true, powerPreference: 'high-performance', stencil: false });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = tier === 'high'; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.02, 20);
-    this.scene.background = new THREE.Color(0x0b0705);
-    this.scene.fog = new THREE.Fog(0x0b0705, 2.2, 6);
+    // the studio around the cabinet is a painted canvas behind this one (see studio.ts): the WebGL clear stays transparent
     const T0 = performance.now(); const marks: Record<string, number> = {}; (window as any).__sceneT = marks;
     // the environment map only feeds the PBR tiers; the low tier (Phong) never samples it, and PMREM costs seconds on software GL
-    if (tier !== 'low') {
+    if (tier === 'high') {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       pmrem.dispose();
@@ -75,8 +86,11 @@ export class TableView {
     this.build(); marks.build = performance.now() - T0;
     this.cow = makeCow(); this.horse = makeHorse(); this.truck = makeTruck();
     for (const t of [this.cow, this.horse, this.truck]) { t.root.visible = false; this.group.add(t.root); t.root.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = tier === 'high'; } }); }
+    const bt = new THREE.CanvasTexture(burstCanvas());
+    for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 8; this.group.add(sp); this.bursts.push({ sp, age: 9, dur: 0.4, size: 0.05, k: 1 }); }
     this.setTier(tier); marks.tier = performance.now() - T0;
     this.renderer.compile(this.scene, this.camera); marks.compile = performance.now() - T0;
+    this.studioEl = document.getElementById('studio') as HTMLCanvasElement | null; this.lampEl = document.getElementById('lamp'); this.roomFx = document.getElementById('roomfx');
   }
 
   private lights() {
@@ -97,14 +111,14 @@ export class TableView {
     const plastic = new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 0.35, metalness: 0 });
     const blackWall = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.4, metalness: 0.2 });
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
-    const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 });
+    const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 }); walnut.userData.kind = 'walnut';
     // ---------- playfield ----------
-    const pfc = paintPlayfield(T, this.props, this.tier === 'low' ? 1024 : 2048);
-    const pft = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = this.renderer.capabilities.getMaxAnisotropy() >= 8 ? 8 : 1;
+    const pfc = this.pfCanvas = paintPlayfield(T, this.props, this.tier === 'low' ? 1280 : 2048);
+    const pft = this.pfTex = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })
       : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02, envMapIntensity: 0.6 });
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(ART.X1 - ART.X0, ART.Y1 - ART.Y0), pfMat);
-    pf.rotation.x = -Math.PI / 2; pf.position.copy(P((ART.X0 + ART.X1) / 2, (ART.Y0 + ART.Y1) / 2, 0)); pf.receiveShadow = hi; g.add(pf);
+    pf.rotation.x = -Math.PI / 2; pf.position.copy(P((ART.X0 + ART.X1) / 2, (ART.Y0 + ART.Y1) / 2, 0)); pf.receiveShadow = hi; pfMat.userData.kind = 'playfield'; g.add(pf);
     // ---------- walls, rails, posts (merged per material) ----------
     const wood: THREE.BufferGeometry[] = [], rails: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], rub: THREE.BufferGeometry[] = [], posts: THREE.BufferGeometry[] = [], plast: THREE.BufferGeometry[] = [];
     const box = (s: Seg, h: number, th: number, y0 = 0) => { const L = Math.hypot(s.bx - s.ax, s.by - s.ay); const b = new THREE.BoxGeometry(L + th * 0.5, h, th); b.rotateY(Math.atan2(s.by - s.ay, s.bx - s.ax)); b.translate((s.ax + s.bx) / 2, y0 + h / 2, -(s.ay + s.by) / 2); return b; };
@@ -143,7 +157,7 @@ export class TableView {
       const body = new THREE.Group(); bg.add(body);
       const capMat = new THREE.MeshStandardMaterial({ color: 0xf0d9a8, roughness: 0.25, emissive: 0xff9a40, emissiveIntensity: 0 });
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.86, c.r * 0.92, 0.02, 28), capMat); cap.position.y = 0.025; body.add(cap);
-      const lt = new THREE.CanvasTexture(paintBumperCap(info ? info.label : '')); lt.colorSpace = THREE.SRGBColorSpace;
+      const lt = new THREE.CanvasTexture(paintBumperCap(info ? info.label : '', info ? info.prop : '')); lt.colorSpace = THREE.SRGBColorSpace;
       const topMat = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.2, emissive: 0xffffff, emissiveMap: lt, emissiveIntensity: 0.15 });
       const top = new THREE.Mesh(new THREE.CircleGeometry(c.r * 0.86, 28), topMat); top.rotation.x = -Math.PI / 2; top.position.y = 0.0352; body.add(top);
       g.add(bg); bg.traverse(o => { (o as THREE.Mesh).castShadow = hi; });
@@ -155,7 +169,7 @@ export class TableView {
     const lpos: number[] = [], luv: number[] = [], lcol: number[] = [], lidx: number[] = [];
     T.targets.forEach((t, i) => {
       const info = this.props.find(p => p.id === t.id);
-      const cx = i % 4, cy = Math.floor(i / 4); lg.drawImage(paintLabel(info ? info.label : t.id, 256, 128), cx * 256, cy * 128);
+      const cx = i % 4, cy = Math.floor(i / 4); lg.drawImage(paintLabel(info ? info.label : t.id, 256, 128, CREAM_CARD, info?.toy ? '#a3241a' : '#5a2a14', info ? info.prop : ''), cx * 256, cy * 128);
       const b = new THREE.BoxGeometry(t.w, 0.02, 0.004); b.rotateY(Math.atan2(t.nx, -t.ny)); const bp = P(t.x - t.nx * 0.0012, t.y - t.ny * 0.0012, 0.016); b.translate(bp.x, bp.y, bp.z); dark.push(b);
       const post = new THREE.BoxGeometry(0.004, 0.012, 0.004); const pp = P(t.x - t.nx * 0.005, t.y - t.ny * 0.005, 0.006); post.translate(pp.x, pp.y, pp.z); dark.push(post);
       const rx = -t.ny, ry = t.nx, fx = t.x + t.nx * 0.0012, fy = t.y + t.ny * 0.0012, hw = t.w / 2, b0 = lpos.length / 3;
@@ -193,7 +207,9 @@ export class TableView {
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 14), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 })); tip.rotation.x = Math.PI / 2; tip.position.y = 0.045; this.plungerRod.add(tip);
     const apT = new THREE.CanvasTexture(paintApron()); apT.colorSpace = THREE.SRGBColorSpace;
     const apb = new THREE.BoxGeometry(0.47, 0.012, 0.12); const app = P(0, 0.005, 0.012); apb.translate(app.x, app.y, app.z); dark.push(apb);
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.12), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.3, metalness: 0.3 }));
+    apT.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const apMat = new THREE.MeshStandardMaterial({ map: apT, roughness: 0.3, metalness: 0.3 }); apMat.userData.kind = 'apron';
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.12), apMat);
     apron.rotation.x = -Math.PI / 2; apron.position.set(app.x, app.y + 0.0062, app.z); apron.receiveShadow = hi; g.add(apron);
     const sideGeo = new THREE.BoxGeometry(0.035, 0.16, 1.2);
     for (const x of [-0.235 - 0.0175 - 0.006, L.x1 + 0.0175 + 0.006]) wood.push(sideGeo.clone().translate(x, -0.03, -0.52));
@@ -204,10 +220,27 @@ export class TableView {
     add(steelG, new THREE.MeshStandardMaterial({ color: 0x9a9690, metalness: 1, roughness: 0.38 }));
     add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.04, transparent: true, opacity: 0.06, envMapIntensity: 2.2, depthWrite: false });
-    this.glass = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), glassMat); this.glass.rotation.x = -Math.PI / 2; this.glass.position.set(0.018, 0.058, -0.52); g.add(this.glass);
-    this.rainTex = new THREE.CanvasTexture(paintRain()); this.rainTex.wrapS = this.rainTex.wrapT = THREE.RepeatWrapping; this.rainTex.repeat.set(1, 1.6);
-    this.rain = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), new THREE.MeshBasicMaterial({ map: this.rainTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, color: 0xcfe0ff }));
+    // glass: a painted reflection of the studio lamps, added on top (one texture fetch; the camera never moves, so a baked
+    // reflection reads as real glass). Replaces a PBR glass pass.
+    const shT = new THREE.CanvasTexture(paintSheen()); shT.colorSpace = THREE.SRGBColorSpace;
+    this.sheen = this.glass = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), new THREE.MeshBasicMaterial({ map: shT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 1 }));
+    this.glass.rotation.x = -Math.PI / 2; this.glass.position.set(0.018, 0.058, -0.52); this.glass.renderOrder = 6; g.add(this.glass);
+    // rain on the glass: one quad, one pass (overdraw capped at a single layer). Two streak layers at different scales and
+    // speeds give depth; beaded drops sit still on the glass and catch the lightning.
+    this.rainTex = new THREE.CanvasTexture(paintRain()); this.rainTex.wrapS = this.rainTex.wrapT = THREE.RepeatWrapping;
+    const dropTex = new THREE.CanvasTexture(paintDrops()); dropTex.wrapS = dropTex.wrapT = THREE.RepeatWrapping;
+    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 } };
+    const rainMat = new THREE.ShaderMaterial({
+      uniforms: this.rainU, transparent: true, depthWrite: false, toneMapped: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
+        'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35)); vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n' +
+        ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
+        ' float s = a.a * 0.85 + b.a * 0.45; vec3 c = vec3(0.80, 0.88, 1.0) * (s * (0.75 + fl * 1.6));\n' +
+        ' c = c * (1.0 - d.a) + d.rgb * d.a * (0.8 + fl * 2.2);\n' +
+        ' float al = clamp(s * 0.9 + d.a, 0.0, 1.0) * op; gl_FragColor = vec4(c / max(al / op, 0.001), al); }',
+    });
+    this.rain = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), rainMat);
     this.rain.rotation.x = -Math.PI / 2; this.rain.position.set(0.018, 0.0585, -0.52); this.rain.renderOrder = 5; g.add(this.rain);
     // ---------- cue arrow + halo ----------
     const ag = new THREE.Shape(); ag.moveTo(0, 0.04); ag.lineTo(0.03, 0); ag.lineTo(0.012, 0); ag.lineTo(0.012, -0.04); ag.lineTo(-0.012, -0.04); ag.lineTo(-0.012, 0); ag.lineTo(-0.03, 0); ag.closePath();
@@ -269,54 +302,111 @@ export class TableView {
   setTier(tier: Tier) {
     this.tier = tier;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.pr = tier === 'high' ? Math.min(dpr, 1.5) : tier === 'mid' ? Math.min(dpr, 1) : 0.6;
+    this.pr = tier === 'high' ? Math.min(dpr, 1.5) : tier === 'mid' ? Math.min(dpr, 1) : 0.7;
     if (tier === 'high' && !this.composer) {
       this.composer = new EffectComposer(this.renderer); this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.3, 0.93); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+      // bloom adds light but must not add coverage: keep the alpha of the table so the painted studio shows through, glow and all
+      const bm = (this.bloom as any).blendMaterial as THREE.ShaderMaterial; bm.blending = THREE.CustomBlending; bm.blendEquation = THREE.AddEquation;
+      bm.blendSrc = THREE.SrcAlphaFactor; bm.blendDst = THREE.OneFactor; bm.blendSrcAlpha = THREE.ZeroFactor; bm.blendDstAlpha = THREE.OneFactor;
     }
-    if (this.glass) this.glass.visible = tier !== 'low';
-    if (tier === 'low') this.cheapMaterials();
-    this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW);
+    if (tier !== 'high') { this.bakedMaterials(); this.renderer.shadowMap.enabled = false; }
+    this.sheen.visible = tier !== 'low';
+    this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW, this.bgH);
   }
-  /** low tier (software GL, weak iGPUs): Lambert and Phong instead of PBR with an environment, about a third of the fragment cost */
-  private cheapMaterials() {
+  /** mid and low tiers: no per-pixel PBR anywhere. The playfield, apron and walnut are unlit textures with the light baked
+   *  in (the camera is fixed, so even the lacquer sheen can be painted); metals are matcaps (one texture fetch for a
+   *  chrome or brass look); the rest is Lambert. Lightning and the storm scale the baked colours instead of lights. */
+  private bakedMaterials() {
     if (this.cheap) return; this.cheap = true;
     const swap = new Map<THREE.Material, THREE.Material>();
+    const caps: Record<string, THREE.Texture> = {};
+    const cap = (k: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark') => { if (!caps[k]) { const t = new THREE.CanvasTexture(paintMatcap(k)); t.colorSpace = THREE.SRGBColorSpace; caps[k] = t; } return caps[k]; };
+    const lit = <M extends { color: THREE.Color }>(m: M) => { this.litMats.push({ m, base: m.color.clone() }); return m; };
     const conv = (m: THREE.Material): THREE.Material => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
       let n = swap.get(m); if (n) return n;
-      const base = { map: m.map, color: m.color, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side, vertexColors: m.vertexColors };
-      if (m.metalness > 0.5) n = new THREE.MeshPhongMaterial({ ...base, color: m.color.clone().multiplyScalar(0.55), specular: m.color.clone().lerp(new THREE.Color(0xffffff), 0.4), shininess: 30 + (1 - m.roughness) * 120 });
-      else n = new THREE.MeshPhongMaterial({ ...base, specular: new THREE.Color(0x3a3228).multiplyScalar(1 - m.roughness), shininess: 20 + (1 - m.roughness) * 60 });
-      swap.set(m, n); return n;
+      const kind = m.userData.kind as string | undefined;
+      const base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side };
+      if (kind === 'playfield') {
+        if (!this.pfBakedTex) { this.pfBakedTex = new THREE.CanvasTexture(bakePlayfield(this.pfCanvas)); this.pfBakedTex.colorSpace = THREE.SRGBColorSpace; this.pfBakedTex.anisotropy = this.pfTex.anisotropy; }
+        n = lit(new THREE.MeshBasicMaterial({ ...base, map: this.pfBakedTex, color: new THREE.Color(1, 1, 1) }));
+      } else if (kind === 'walnut' || kind === 'apron') n = lit(new THREE.MeshBasicMaterial({ ...base, map: m.map, color: new THREE.Color(kind === 'apron' ? 0.95 : 0.8, kind === 'apron' ? 0.92 : 0.72, kind === 'apron' ? 0.86 : 0.66) }));
+      else if (m.userData.cap) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(m.userData.cap), map: m.map, color: m.map ? new THREE.Color(1.12, 1.12, 1.12) : m.color.clone().multiplyScalar(m.userData.cap === 'tin' ? 1.25 : 1) }));
+      else if (m.metalness > 0.5) {
+        const c = m.color; const k = m.map ? 'tin' : c.r > 0.9 && c.b > 0.9 ? 'chrome' : c.r > c.b * 1.4 ? 'brass' : c.r < 0.2 ? 'dark' : 'steel';
+        n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap(k), map: m.map, color: m.map ? new THREE.Color(1.15, 1.15, 1.15) : k === 'brass' || k === 'chrome' ? new THREE.Color(1, 1, 1) : c.clone().multiplyScalar(1.6) }));
+      } else if (m.metalness > 0.3 && m.map) n = lit(new THREE.MeshMatcapMaterial({ ...base, matcap: cap('tin'), map: m.map, color: new THREE.Color(1.1, 1.1, 1.1) }));
+      else n = new THREE.MeshLambertMaterial({ ...base, map: m.map, color: m.color, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity });
+      n.userData = { ...m.userData }; swap.set(m, n); return n;
     };
     this.scene.traverse(o => { const me = o as THREE.Mesh; if (!me.isMesh) return; me.material = Array.isArray(me.material) ? me.material.map(conv) : conv(me.material); });
     for (const b of this.bumpers.values()) { b.cap = (swap.get(b.cap as unknown as THREE.Material) ?? b.cap) as any; b.top = (swap.get(b.top as unknown as THREE.Material) ?? b.top) as any; }
     this.hemiBase = 1.25;
   }
   private hemiBase = 0.55;
-  setPixelRatio(pr: number) { this.pr = pr; this.resize(this.w, this.h, this.bgW); }
+  setPixelRatio(pr: number) { this.pr = pr; this.resize(this.w, this.h, this.bgW, this.bgH); }
 
-  resize(w: number, h: number, backglassW: number) {
-    this.w = w; this.h = h; this.bgW = backglassW;
-    this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false);
-    if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); }
-    // fit the whole table into the area left of the backglass
-    const wt = Math.max(200, w - backglassW);
+  /** the camera: a fixed 3/4 player view; an off-centre frustum fits the cabinet tightly into the table area (left of the
+   *  backglass, or under it in portrait), whatever the window's aspect. */
+  resize(w: number, h: number, backglassW: number, backglassH = 0) {
+    this.w = w; this.h = h; this.bgW = backglassW; this.bgH = backglassH;
+    const ax = 0, ay = backglassH, aw = Math.max(160, w - backglassW), ah = Math.max(160, h - backglassH);
     const cam = this.camera;
-    this.camBase.set(0.018, 0.64, 0.36); this.lookBase.set(0.018, 0.02, -0.5);
-    cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
-    const pts: THREE.Vector3[] = [];
-    for (const [x, y] of [[-0.27, -0.06], [0.31, -0.06], [-0.27, 1.08], [0.31, 1.08], [-0.27, 0.5], [0.31, 0.5]]) { const v = P(x, y, 0.06); this.group.localToWorld(v); pts.push(v); }
     this.group.updateMatrixWorld();
-    const inv = cam.matrixWorldInverse; let ty = 0, tx = 0;
-    for (const p of pts) { const v = p.clone().applyMatrix4(inv); ty = Math.max(ty, Math.abs(v.y / -v.z)); tx = Math.max(tx, Math.abs(v.x / -v.z)); }
-    const tanY = Math.max(ty / 0.93, tx / 0.95 / (wt / h));
-    cam.fov = 2 * Math.atan(tanY) * 180 / Math.PI;
-    const fullW = 2 * w - wt; cam.aspect = fullW / h;
-    cam.setViewOffset(fullW, h, w - wt, 0, w, h);
-    cam.updateProjectionMatrix();
-    if (this.bloom) this.bloom.resolution.set(w * this.pr / 2, h * this.pr / 2);
+    const C = P(0.025, 0.52, 0); this.group.localToWorld(C);
+    const el = 40 * Math.PI / 180, dist = 1.62;
+    this.camBase.set(C.x, C.y + dist * Math.sin(el), C.z + dist * Math.cos(el)); this.lookBase.copy(C);
+    cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
+    const inv = cam.matrixWorldInverse.clone();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y, hh] of [[-0.29, -0.1, 0.05], [0.315, -0.1, 0.05], [-0.29, 1.112, 0.05], [0.315, 1.112, 0.05], [-0.29, 0.5, 0.05], [0.315, 0.5, 0.05]]) {
+      const v = P(x, y, hh); this.group.localToWorld(v); v.applyMatrix4(inv); const tx = v.x / -v.z, ty = v.y / -v.z;
+      x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
+    }
+    const portrait = backglassH > 0; const padX = portrait ? 0.01 : 0.03, padY = 0.012;
+    const s = Math.max((x1 - x0) / (aw * (1 - 2 * padX)), (y1 - y0) / (ah * (1 - 2 * padY)));   // tangent units per css px
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const left = cx - (ax + aw / 2) * s, top = cy + (ay + ah / 2 - (portrait ? 0 : 0)) * s;
+    const n = cam.near;
+    // the WebGL canvas covers only the cabinet (plus a margin for shake and glow): everything around it is the painted
+    // studio, so no pixel outside the table is cleared, shaded or composited each frame
+    if (this.cabBox.isEmpty()) this.group.traverseVisible(o => { if ((o as THREE.Mesh).isMesh && !this.ballMeshes.includes(o as THREE.Mesh)) this.cabBox.expandByObject(o); });
+    let sx0 = 1e9, sx1 = -1e9, sy0 = 1e9, sy1 = -1e9; const bb = this.cabBox;
+    for (let k = 0; k < 8; k++) {
+      const v = new THREE.Vector3(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).applyMatrix4(inv);
+      const px = (v.x / -v.z - left) / s, py = (top - v.y / -v.z) / s;
+      sx0 = Math.min(sx0, px); sx1 = Math.max(sx1, px); sy0 = Math.min(sy0, py); sy1 = Math.max(sy1, py);
+    }
+    const M = 18;
+    const cx0 = Math.max(ax, Math.floor(sx0 - M)), cx1 = Math.min(ax + aw, Math.ceil(sx1 + M));
+    const cy0 = Math.max(ay, Math.floor(sy0 - M)), cy1 = Math.min(h, Math.ceil(sy1 + M));
+    const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; (window as any).__crop = [cx0, cy0, cw, ch];
+    const cv = this.renderer.domElement;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    // padding keeps the whole window as the canvas's hit area (touch flippers) while the bitmap fills only the content box
+    cv.style.padding = cy0 + 'px ' + Math.max(0, w - cx0 - cw) + 'px ' + Math.max(0, h - cy0 - ch) + 'px ' + cx0 + 'px';
+    this.renderer.setPixelRatio(this.pr); this.renderer.setSize(cw, ch, false);
+    if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(cw, ch); }
+    cam.projectionMatrix.makePerspective((left + cx0 * s) * n, (left + (cx0 + cw) * s) * n, (top - cy0 * s) * n, (top - (cy0 + ch) * s) * n, n, cam.far);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    this.baseP8 = cam.projectionMatrix.elements[8]; this.baseP9 = cam.projectionMatrix.elements[9];
+    if (this.bloom) this.bloom.resolution.set(cw * this.pr / 2, ch * this.pr / 2);
+    // paint the studio in this camera's perspective
+    if (this.studioEl) {
+      const toScreen = (qx: number, qy: number, qz: number): [number, number] => [(qx / -qz - left) / s, (top - qy / -qz) / s];
+      const toCam = (qx: number, qy: number, qz: number): [number, number, number] => { const v = new THREE.Vector3(qx, qy, qz).applyMatrix4(inv); return [v.x, v.y, v.z]; };
+      const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
+      const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(2, window.devicePixelRatio || 1), toScreen(tc.x, tc.y, tc.z));
+      if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
+    }
+  }
+  /** screen-space shake: the image (table and painted studio together) moves by whole css pixels */
+  private applyShake(dx: number, dy: number) {
+    const e = this.camera.projectionMatrix.elements; e[8] = this.baseP8 - 2 * dx / this.cw; e[9] = this.baseP9 + 2 * dy / this.ch;
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+    const room = this.studioEl?.parentElement;
+    if (room && (Math.abs(dx - this.shakePx.x) > 0.2 || Math.abs(dy - this.shakePx.y) > 0.2)) { this.shakePx.x = dx; this.shakePx.y = dy; room.style.transform = dx || dy ? 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)' : ''; }
   }
 
   /** draw one frame */
@@ -343,7 +433,7 @@ export class TableView {
       const out = v.lightsOut > 0.5 && !cued ? 0.1 : 1;
       b.cap.emissiveIntensity = (f * 2.4 + (cued ? 0.9 + 0.7 * Math.sin(now * 10) : 0) + lamp * 0.5) * out;
       b.top.emissiveIntensity = (0.12 + f * 0.8 + (cued ? 0.6 : 0)) * out;
-      b.body.position.y = -f * 0.004;
+      b.body.position.y = -f * 0.004; const pop = 1 + f * f * 0.2; b.body.scale.set(pop, 1 + f * f * 0.08, pop);
     }
     const lc = this.labelColors.array as Float32Array; const dimL = v.lightsOut > 0.5 ? 0.25 : 0.62;
     for (const [id, t] of this.targets) {
@@ -353,6 +443,21 @@ export class TableView {
     }
     this.labelColors.needsUpdate = true;
     for (const [id, m] of this.slings) { const f = v.flash.get(id) ?? 0; m.scale.set(1, 1, 1 + f * 0.6); }
+    // rising edges of the hit flashes: light bursts on the hit frame
+    for (const [id, f] of v.flash) {
+      const was = this.prevFlash.get(id) ?? 0;
+      if (f > was + 0.3 && f >= 0.9) {
+        const bm = T.circles.find(q => q.id === id); const tg = T.targets.find(q => q.id === id);
+        if (bm) { this.burst(bm.x, bm.y, 0xffc070, 0.11, 1, 0.04); }
+        else if (tg) { this.burst(tg.x + tg.nx * 0.01, tg.y + tg.ny * 0.01, id === this.prevCue ? 0xfff0b0 : 0xffd8a0, id === this.prevCue ? 0.2 : 0.085, 1, 0.02); }
+        else if (id === 'slingL' || id === 'slingR') { const sd = id === 'slingL' ? -1 : 1; this.burst(sd * 0.13, 0.31, 0xfff2d8, 0.06, 0.7, 0.015); }
+      }
+    }
+    this.prevFlash.clear(); for (const [id, f] of v.flash) this.prevFlash.set(id, f);
+    // the called sound went out on the air: a big gold burst over the target and a kick
+    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.7) { const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.shakeKick = Math.max(this.shakeKick, 0.45); } }
+    this.prevCue = v.cueId;
+    this.updateBursts(dt);
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array;
     this.insertKeys.forEach((k, i) => {
@@ -381,28 +486,52 @@ export class TableView {
     // gate
     this.gate.rotation.y = (this.gate.userData.base as number) + v.gateOpen * 1.3;
     // toys
-    this.placeToy(this.cow, v.cow, 'walk'); this.placeToy(this.horse, v.horse, 'rock'); this.placeToy(this.truck, v.truck, 'truck', now);
+    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt);
     // storm: rain on the glass, lightning on the key light
-    (this.rain.material as THREE.MeshBasicMaterial).opacity = v.storm * 0.7; this.rain.visible = v.storm > 0.01;
-    if (v.storm > 0) this.rainTex.offset.y -= dt * 0.35;
-    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + v.lightning * 7;
+    this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = v.lightning; this.rain.visible = v.storm > 0.01;
+    if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
+    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + v.lightning * 4.5; this.key.color.setRGB(1, 0.85 + v.lightning * 0.1, 0.66 + v.lightning * 0.4, THREE.SRGBColorSpace);
     this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + v.lightning * 1.5;
     this.scene.environmentIntensity = 0.38 + v.lightning * 0.8;
-    // camera: fixed 3/4 view, slight follow on the lowest ball, short shake on big hits
-    let fx = 0, fy = 0.4; if (v.balls.length) { const lb = v.balls.reduce((a, b) => (b.y < a.y ? b : a)); fx = lb.x; fy = lb.y; }
-    this.follow.x += (fx * 0.06 - this.follow.x) * Math.min(1, dt * 3); this.follow.y += ((fy - 0.45) * 0.05 - this.follow.y) * Math.min(1, dt * 3);
-    const sh = v.shake; this.shakeV.set((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, 0).multiplyScalar(0.006);
-    this.camera.position.copy(this.camBase).add(this.shakeV); this.camera.position.x += this.follow.x * 0.5;
-    this.look.copy(this.lookBase); this.look.x += this.follow.x; this.look.z -= this.follow.y; this.camera.lookAt(this.look);
-    if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+    // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
+    this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
+    this.applyShake((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
+    // baked tiers: lightning and the storm scale the unlit colours
+    if (this.litMats.length) { const L = v.lightning, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 1.1; const kr = k * (1 - L * 0.12), kb = k * (1 + L * 0.22); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    // the room: lightning flashes it blue-white, lights-out dims it
+    if (this.roomFx) { const key = v.lightning.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = v.lightning; this.roomFx.style.background = fl > 0.02 ? 'rgba(200,220,255,' + (fl * 0.55).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
+    if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
-  private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', now = 0) {
+  /** a light burst on the hit frame at a playfield point */
+  burst(x: number, y: number, color: number, size: number, k = 1, h = 0.03) {
+    let b = this.bursts[0]; for (const q of this.bursts) if (q.age > b.age) b = q;
+    b.age = 0; b.dur = 0.22 + size * 2.2; b.size = size; b.k = k; b.sp.position.copy(P(x, y, h)); (b.sp.material as THREE.SpriteMaterial).color.setHex(color); b.sp.visible = true;
+  }
+  private updateBursts(dt: number) {
+    for (const b of this.bursts) {
+      if (!b.sp.visible) continue; b.age += dt; const u = b.age / b.dur; if (u >= 1) { b.sp.visible = false; continue; }
+      const s = b.size * (0.55 + 0.9 * Math.sqrt(u)); b.sp.scale.set(s, s, 1); b.sp.material.rotation = u * 0.6; b.sp.material.opacity = b.k * (1 - u) * (1 - u);
+    }
+  }
+  private toyWas = { cow: false, horse: false, truck: false }; private toyT = { cow: 9, horse: 9, truck: 9 };
+  /** toys arrive with a moment: dropped onto the glass-less playfield from above, a squash on landing, two clockwork hops,
+   *  the key spinning hard as it unwinds; then they move like wind-up toys */
+  private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (!s.on) return;
-    t.root.position.copy(P(s.x, s.y, -0.03 * (1 - s.rise)));
-    t.root.rotation.y = s.heading;
-    if (mode === 'walk') poseWalker(t, s.phase, s.gait); else if (mode === 'rock') poseRocker(t, s.phase, s.gait); else poseTruck(t, s.phase, now);
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xffd27a, t.size * 1.6, 0.9); }
+    this.toyWas[name] = s.on; if (!s.on) return;
+    const a = this.toyT[name] += dt;
+    let hgt = 0, sq = 0;
+    if (mode === 'truck') { hgt = 0.018; if (a < 0.7) hgt += Math.abs(Math.sin(a * 13)) * 0.006 * (1 - a / 0.7); }
+    else if (a < 0.38) hgt = 0.16 * (1 - (a / 0.38) ** 2);                                       // the drop
+    else if (a < 1.1) { const b = (a - 0.38) / 0.72; const hop = Math.abs(Math.sin(b * Math.PI * 2)) * 0.014 * (1 - b); hgt = hop; sq = b < 0.12 ? (1 - b / 0.12) : 0; }
+    if (a >= 0.38 && a < 0.42 && mode !== 'truck') this.shakeKick = Math.max(this.shakeKick, 0.25);
+    t.root.position.copy(P(s.x, s.y, hgt));
+    t.root.rotation.y = s.heading + (mode !== 'truck' && a < 0.38 ? (1 - a / 0.38) * 2.2 : 0);
+    const k = (t.root.userData.k0 ??= t.root.scale.x) as number; t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
+    const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
+    if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
   }
 
   info() { const i = this.renderer.info.render; return { calls: i.calls, tris: i.triangles, pr: this.pr, tier: this.tier }; }
@@ -413,3 +542,10 @@ let _blob: THREE.Texture | null = null;
 function blobTex() { if (_blob) return _blob; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); _blob = new THREE.CanvasTexture(c); return _blob; }
 let _halo: THREE.Texture | null = null;
 function haloTexture() { if (_halo) return _halo; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); _halo = new THREE.CanvasTexture(c); return _halo; }
+
+function burstCanvas() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,240,210,0.8)'); r.addColorStop(0.5, 'rgba(255,200,120,0.18)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  g.translate(64, 64); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const lg = g.createLinearGradient(0, 0, 0, -62); lg.addColorStop(0, 'rgba(255,250,230,0.9)'); lg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = lg; const w = i % 2 ? 2.2 : 4.5; g.beginPath(); g.moveTo(-w, 0); g.lineTo(0, i % 2 ? -44 : -62); g.lineTo(w, 0); g.closePath(); g.fill(); }
+  return c;
+}
