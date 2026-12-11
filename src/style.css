@@ -405,3 +405,5 @@ html.band .stat .flag:not(.on) { display: none; }   /* the band shows the storie
 .line > .hist { flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
 .line > .hist p { flex-shrink: 0; }
 html.band #line.castover > * { visibility: hidden; }
+/* the band's line panel is its own dark glass: play's soft backing for the strip line (over the sunset art) would only smudge it */
+html.band #line > .hist, html.band #line > .who, html.band #line > .text { background: none; box-shadow: none; }
