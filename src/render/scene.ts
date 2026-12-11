@@ -517,8 +517,9 @@ export class TableView {
   private updateView(v: ViewState, dt: number) {
     const f = this.fit; if (!f) return;
     const mT = f.ah * 0.035, mB = f.ah * 0.03;
-    // just under the flipper tips; while the fire truck rolls in on the apron the frame takes in the apron too
-    const fb = Math.max(this.fitPx(0, 0.1, 0, this.tmpP).y, this.alarm > 0.6 && v.truck.on ? this.fitPx(0, -0.02, 0, this.tmpV2).y : -1e9);
+    // the lowest line kept in frame: below the flipper tips, the drain and the top of the apron, so the flippers always have
+    // breathing room under them (y 0.1 is the tips' line: at 0.03 they sit a tenth of the window up, not on its edge)
+    const fb = this.fitPx(0, 0.03, 0, this.tmpP).y;
     // the whole playfield (top arch to the flippers) is always in frame: play zooms only as far as that allows, so the
     // zoom crops the apron and the cabinet front, never the bumpers or the top row of targets
     const tableTop = this.fitPx(0, 1.112, 0.03, this.tmpV2).y;
