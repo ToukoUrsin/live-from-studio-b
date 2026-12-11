@@ -13,12 +13,12 @@ for (const SITE of DIRS) {
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rep = { errors: [], runs: [] };
-async function run(di, w, h, qs, css, label) {
+async function run(di, w, h, qs, css, label, js) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('pageerror', e => rep.errors.push(String(e).slice(0, 300)));
   await page.goto('http://localhost:' + ports[di] + '/' + qs); await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
   if (css) await page.addStyleTag({ content: css });
-  await page.keyboard.press('Space'); await page.evaluate(() => { window.__b36.game.bot = true; }); await sleep(4000);
+  await page.keyboard.press('Space'); await page.evaluate(() => { window.__b36.game.bot = true; }); if (js) await page.evaluate(js); await sleep(4000);
   const s = await page.evaluate(secs => new Promise(r => { const ts = []; const f = t => { ts.push(t); if (t - ts[0] < secs * 1000) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); r({ fps: +(1000 * d.length / (ts.at(-1) - ts[0])).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1), crop: window.__crop || null, perf: window.__perf || null }); } }; requestAnimationFrame(f); }), 6);
   rep.runs.push({ site: path.basename(DIRS[di]), label, w, h, qs, ...s }); console.log(JSON.stringify(rep.runs.at(-1)));
   if (label.startsWith('shot')) await page.screenshot({ path: OUT + '/' + path.basename(DIRS[di]) + '-' + label + '.png' });

@@ -431,28 +431,52 @@ export class TableView {
     const f = this.fit!; const v = this.tmpV.set(x, z, -y); this.group.localToWorld(v); v.applyMatrix4(f.inv);
     out.x = (v.x / -v.z - f.left) / f.s; out.y = (f.top - v.y / -v.z) / f.s; return out;
   }
-  /** the follow camera: zoom toward the play zoom, keep the lowest ball near mid-screen, never past the cabinet's ends */
+  /** the follow camera: zoom toward the play zoom and follow the lowest ball, but the flippers and every ball always stay
+   *  in frame: a ball heading up the table zooms the view out as far as it needs (never past the whole cabinet) */
   private updateView(v: ViewState, dt: number) {
     const f = this.fit; if (!f) return;
-    const zT = v.attract ? 1 : f.zPlay; const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * 2.2);
-    this.view.z += (zT - this.view.z) * k; const Z = this.view.z;
-    let by = 0.12; let any = false; for (const b of v.balls) if (b && (!any || b.y < by)) { by = b.y; any = true; }
-    const py = this.fitPx(0.02, Math.max(0.16, by), 0, this.tmpP).y; // never chase a ball below the flippers (drain, plunger lane)
+    const mT = f.ah * 0.07, mB = f.ah * 0.03;
+    const fb = this.fitPx(0, 0.1, 0, this.tmpP).y;                    // just under the flipper tips
+    let top = fb, low = 9, l = 1e9, r = -1e9;
+    for (const b of v.balls) {
+      if (!b) continue; low = Math.min(low, b.y);
+      const p = this.fitPx(b.x, Math.min(1.13, b.y + Math.max(0, b.vy) * 0.16), 0.03, this.tmpV2); top = Math.min(top, p.y); l = Math.min(l, p.x); r = Math.max(r, p.x);
+    }
+    if (low > 8) low = 0.12;
+    const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb - top));
+    const zT = v.attract ? 1 : Math.min(f.zPlay, zNeed);
+    const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (zT < this.view.z ? 7 : 1.6));
+    this.view.z += (zT - this.view.z) * k; if (!v.attract) this.view.z = Math.min(this.view.z, Math.max(1, zNeed)); const Z = this.view.z;
+    const py = this.fitPx(0.02, Math.max(0.16, low), 0, this.tmpP).y;   // never chase a ball below the flippers (drain, plunger lane)
     const apB = Math.min(f.sy1, this.fitPx(0, -0.062, 0, this.tmpV2).y); // lowest edge worth showing: the apron, not the cabinet front
-    let oyT: number;
+    let oyT: number, vis0 = -1e9, vis1 = 1e9;
     if (Z * (f.sy1 - f.sy0) <= f.ah) oyT = f.ay + f.ah / 2 - Z * (f.sy0 + f.sy1) / 2;
-    else { const lo = f.ay + f.ah - Z * (apB + 4), hi = f.ay - Z * (f.sy0 - 4); oyT = Math.min(hi, Math.max(lo, f.ay + f.ah * 0.56 - Z * py)); }
+    else {
+      const lo = f.ay + f.ah - Z * (apB + 4), hi = f.ay - Z * (f.sy0 - 4);
+      if (!v.attract) { vis0 = f.ay + mT - Z * top; vis1 = f.ay + f.ah - mB - Z * (fb + 6); }
+      oyT = Math.min(hi, Math.max(lo, f.ay + f.ah * 0.56 - Z * py));
+    }
     const ko = this.viewSnap ? 1 : 1 - Math.exp(-dt * 3.2);
-    this.view.oy += (oyT - this.view.oy) * ko; this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
+    this.view.oy += (oyT - this.view.oy) * ko; if (vis0 <= vis1) this.view.oy = Math.min(vis1, Math.max(vis0, this.view.oy));
+    this.view.ox = f.ax + f.aw / 2 - Z * (f.sx0 + f.sx1) / 2;
+    // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
+    const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     this.viewSnap = false;
   }
+  private keep = { t: 0, b: 0, l: 0, r: 0 }; private ballLow = false;
   /** apply zoom + pan + punch-in + shake: one 2D transform for the table's frustum and the studio layer */
   private applyView(dx: number, dy: number) {
     const f = this.fit; if (!f) return;
     // a comes-true arrival punches the lens in on the toy (zoom about its screen point), then eases back
-    const nt = this.nudge.t, env = nt >= 1.4 ? 0 : nt < 0.18 ? Math.sin(nt / 0.18 * Math.PI / 2) : 0.5 + 0.5 * Math.cos((nt - 0.18) / 1.22 * Math.PI);
-    const nz = 1 + (env > 0 && !REDUCED.matches ? 0.09 * env : 0);
-    const Z = this.view.z * nz, ox = nz * this.view.ox + (1 - nz) * this.nudge.x + dx, oy = nz * this.view.oy + (1 - nz) * this.nudge.y + dy;
+    const nt = this.nudge.t, env = nt >= 0.8 ? 0 : nt < 0.12 ? Math.sin(nt / 0.12 * Math.PI / 2) : 0.5 + 0.5 * Math.cos((nt - 0.12) / 0.68 * Math.PI);
+    let nz = 1 + (env > 0 && !REDUCED.matches ? 0.08 * env : 0), cx = this.nudge.x, cy = this.nudge.y;
+    if (nz > 1) {
+      // zoom about the toy, slid so the flippers and the balls stay in frame; no room for that, no punch-in
+      const K = this.keep, d = nz - 1, x0 = f.ax, x1 = f.ax + f.aw, y0 = f.ay, y1 = f.ay + f.ah;
+      const cyL = (nz * K.b - y1) / d, cyU = (nz * K.t - y0) / d, cxL = Math.max((nz * K.r - x1) / d, -1e9), cxU = Math.min((nz * K.l - x0) / d, 1e9);
+      if (cyL > cyU || cxL > cxU) nz = 1; else { cy = Math.min(cyU, Math.max(cyL, cy)); cx = Math.min(cxU, Math.max(cxL, cx)); }
+    }
+    const Z = this.view.z * nz, ox = nz * this.view.ox + (1 - nz) * cx + dx, oy = nz * this.view.oy + (1 - nz) * cy + dy;
     this.vz = Z; this.vox = ox; this.voy = oy;
     const cam = this.camera, n = cam.near, s = f.s;
     cam.projectionMatrix.makePerspective((f.left + s * (this.cx0 - ox) / Z) * n, (f.left + s * (this.cx0 + this.cw - ox) / Z) * n, (f.top - s * (this.cy0 - oy) / Z) * n, (f.top - s * (this.cy0 + this.ch - oy) / Z) * n, n, cam.far);
@@ -477,6 +501,7 @@ export class TableView {
   /** draw one frame */
   render(v: ViewState, dt: number) {
     const T = this.table;
+    if (this.fit) { const f = this.fit; this.ballLow = v.balls.some(b => b && this.screenOf(b.x, b.y, 0).y > f.ay + f.ah * 2 / 3); }
     // flippers and plunger
     T.flippers.forEach((f, i) => { this.flippers[i].rotation.y = v.flip[i] ?? f.rest; });
     this.plungerRod.position.copy(P((T.lane.x0 + T.lane.x1) / 2, -0.035 - v.plunger * 0.045, 0.013));
@@ -561,19 +586,21 @@ export class TableView {
     // toys
     this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt);
     // storm: rain on the glass, lightning on the key light
-    this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = v.lightning; this.rain.visible = v.storm > 0.01;
+    // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
+    const Lf = v.lightning * v.lightning;
+    this.rainU.op.value = Math.min(1, v.storm * 0.85); this.rainU.fl.value = Lf * 0.6; this.rain.visible = v.storm > 0.01;
     if (v.storm > 0) this.rainU.t.value = (this.rainU.t.value + dt) % 1000;
-    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + v.lightning * 4.5; this.key.color.setRGB(1, 0.85 + v.lightning * 0.1, 0.66 + v.lightning * 0.4, THREE.SRGBColorSpace);
-    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + v.lightning * 0.8;
-    this.scene.environmentIntensity = 0.38 + v.lightning * 0.4;
+    this.key.intensity = 2.4 * (1 - v.storm * 0.35) + Lf * 1.5; this.key.color.setRGB(1 - Lf * 0.3, 0.85 + Lf * 0.02, 0.66 + Lf * 0.5, THREE.SRGBColorSpace);
+    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + Lf * 0.3;
+    this.scene.environmentIntensity = 0.38 + Lf * 0.2;
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
     this.placeCallout(v);
     // baked tiers: lightning and the storm scale the unlit colours
-    if (this.litMats.length) { const L = v.lightning, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.8; const kr = k * (1 - L * 0.12), kb = k * (1 + L * 0.22); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
+    if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
-    if (this.roomFx) { const key = v.lightning.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = v.lightning; this.roomFx.style.background = fl > 0.02 ? 'rgba(170,200,255,' + (fl * 0.32).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
+    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
     if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
@@ -593,7 +620,7 @@ export class TableView {
    *  the key spinning hard as it unwinds; then they move like wind-up toys */
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; } }
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && !this.ballLow) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; } }
     this.toyWas[name] = s.on; if (!s.on) return;
     const a = this.toyT[name] += dt;
     let hgt = 0, sq = 0;
