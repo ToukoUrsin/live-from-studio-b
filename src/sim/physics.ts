@@ -162,6 +162,7 @@ export class Sim {
     const tvx = b.vx - (b.vx * nx + b.vy * ny) * nx, tvy = b.vy - (b.vx * nx + b.vy * ny) * ny;
     const tl = Math.hypot(tvx, tvy);
     if (tl > 1e-6) { const loss = Math.min(0.12, 0.25 * imp / tl * 0.3); b.vx -= tvx * loss; b.vy -= tvy * loss; }
+    if (ny > 0.985 && Math.abs(b.vx) < 0.03) b.vx += (b.x >= (s.ax + s.bx) / 2 ? 1 : -1) * 0.04;   // never balanced on a crown or an end cap
     if (s.kind === 'sling' && imp > 0.25) { const k = 1.05 * this.p.kickScale; b.vx += nx * k; b.vy += ny * k; this.hit('sling', s.id, b, imp); }
     else if (s.kind === 'target' && imp > 0.12) this.hit('target', s.id, b, imp);
     else if (s.kind === 'gate') this.hit('gate', s.id, b, imp);
@@ -172,6 +173,8 @@ export class Sim {
     const vn = rvx * nx + rvy * ny; if (vn >= 0) return;
     const imp = -vn; let e = c.e; if (imp < 0.06 && c.kind === 'post') e = 0;
     b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
+    // a ball balanced on the crown of a post never stays there: tip it off (a real ball always has some spin or wobble)
+    if (ny > 0.985 && Math.abs(b.vx) < 0.03) b.vx += (b.x >= c.x ? 1 : -1) * 0.04;
     if (c.kind === 'bumper' || c.kind === 'toy') {
       // active kick: the ring fires on any switch closure, outgoing normal speed at least the kick
       const out = (b.vx - c.vx) * nx + (b.vy - c.vy) * ny;

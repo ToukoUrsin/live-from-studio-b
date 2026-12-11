@@ -39,7 +39,7 @@ export const ENDINGS: Record<string, { name: string; head: string; sub: string }
   'cow-horse-storm': { name: 'It Rained on All of Them', head: 'TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT', sub: 'Cow, horse and cloudburst in one broadcast.' },
 };
 const HURRY = new Set(['K07']);
-const CUE_SECS = 11;
+const CUE_SECS = 15;
 const LS_KEY = 'bumper36.endings';
 
 export function loadEndings(): string[] { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; } }
@@ -198,6 +198,12 @@ export class Game {
     }
     // ride
     if (this.ride) { this.ride.meter -= dt / 7; if (this.ride.meter <= 0) { const r = this.ride; this.stopRide(); if (r.drop) this.pendingDrop = { file: 'R_' + r.st.id, who: r.drop.who, text: r.drop.text }; this.ui.event('RIDE DROPPED', r.st.ride!.label + ' went quiet', 'bad'); } }
+    // ball search: a ball that has not moved for 4 s gets a kick (no geometry should hold one, this is the safety net)
+    for (const b of this.sim.balls) {
+      if (!b.live || b.inLane) continue; const still = Math.hypot(b.vx, b.vy) < 0.02 && !this.sim.flippers.some(f => f.pressed);
+      const k = this.stillT.get(b.id) ?? 0; this.stillT.set(b.id, still ? k + dt : 0);
+      if (still && k > 4) { b.vx += (b.x > 0 ? -0.5 : 0.5); b.vy += 0.6; this.stillT.set(b.id, 0); this.audio.knocker(); this.ui.banner('BALL SEARCH', 'info'); }
+    }
     // tilt bob
     this.bob = Math.max(0, this.bob - dt * 0.3);
     // wizard
@@ -223,7 +229,7 @@ export class Game {
     if (e.type === 'flip') return;
     if (e.type === 'sensor') { this.onSensor(e.id, e.dir); return; }
     if (e.type !== 'hit') return;
-    const id = e.id;
+    const id = e.id; this.hitCount[e.kind] = (this.hitCount[e.kind] || 0) + 1;
     if (this.tilted) { if (e.kind === 'bumper') this.audio.post(1); return; }
     if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); this.addListeners(this.wizard ? 300 * this.combo : 30, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(60, ''); } return; }
     if (e.kind === 'target') { this.flash.set(id, 1); this.audio.target(); this.addListeners(this.wizard ? 1000 * this.combo : 50, ''); this.onObject(id); return; }
@@ -379,7 +385,7 @@ export class Game {
     const info = this.objOfProp(st.prop!);
     const toyHint = st.pre ? [] : this.props.filter(p => p.toy && p.toy !== 'fire' && (st.wrong?.[p.prop] || true)).map(p => p.label);
     return new Promise<{ outcome: 'hit' | 'wrong' | 'miss' | 'abort'; prop?: string; via?: string }>(res => {
-      this.active = { st, t: 0, T: HURRY.has(st.id) ? 14 : st.pre ? 14 : CUE_SECS, objId: info ? info.id : null, res, done: false };
+      this.active = { st, t: 0, T: HURRY.has(st.id) ? 16 : st.pre ? 18 : CUE_SECS, objId: info ? info.id : null, res, done: false };
       this.ui.cue({ prop: st.prop!, label: st.label || '', objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre, hurry: HURRY.has(st.id), toyHint });
       this.audio.chime(1318, 0.2);
     });
@@ -463,7 +469,7 @@ export class Game {
     }
     this.status();
   }
-  xballGiven = false; lastHurry = 0;
+  xballGiven = false; lastHurry = 0; stillT = new Map<number, number>(); hitCount: Record<string, number> = {};
   /** balls ran out before the script did: the station cuts to the closing */
   signOffEarly() {
     if (this.closing || this.over) return;

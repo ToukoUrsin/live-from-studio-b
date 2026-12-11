@@ -85,7 +85,7 @@ function cradle(side) {
 }
 function inlane(side) {
   const sim = new Sim(7); const sx = side === 0 ? -1 : 1;
-  const b = sim.addBall(sx * 0.178, 0.345, 0, 0); sim.drainEvents();
+  const b = sim.addBall(sx * 0.172, 0.345, 0, 0); sim.drainEvents();
   return { sim, b };
 }
 function aimShot(side, delayMs, holdMs = 400, mode = 'cradle') {

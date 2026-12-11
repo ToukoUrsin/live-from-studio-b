@@ -133,9 +133,12 @@ for (const id of ['credits', 'gallery']) document.getElementById(id)!.addEventLi
 
 // ---------------- quality: tier at start, then adapted on frame time ----------------
 const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.6 };
-let pr = Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
+let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.45 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
 function adapt(dt: number) {
+  if (noAdapt) return;
   if (adaptAfter > 0) { adaptAfter -= dt; return; }
   ftAcc += dt; ftN++;
   if (ftAcc < 0.5) return;
@@ -143,19 +146,23 @@ function adapt(dt: number) {
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
-    if (pr > 0.62) { pr = Math.max(0.6, pr - 0.2); view.setPixelRatio(pr); }
+    if (pr > 0.42) { pr = Math.max(0.4, pr - 0.15); view.setPixelRatio(pr); }
     else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.15); view.setPixelRatio(pr); }
   (window as any).__perf = { avg, pr, tier };
 }
 
 // ---------------- loop ----------------
-let last = performance.now(); let frames = 0;
+let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  if (!paused) game.update(dt);
+  const a = performance.now();
+  if (!paused) { let rem = dt * speed; while (rem > 1e-6) { const s = Math.min(0.05, rem); game.update(s); rem -= s; } }
+  const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
   view.render(v, paused ? 0 : dt);
+  const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
+  if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
   if (++frames === 2) { platform.ready(); (window as any).__ready = true; }
   requestAnimationFrame(frame);

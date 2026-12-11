@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .keys { font-size: calc(12px * var(--ts)); color: #8b8270; line-height: 1.5; } .keys b { color: #cdbd98; }
 
 /* ---------- banner over the table ---------- */
-#banner { position: fixed; left: 0; right: var(--bgw); top: 30%; text-align: center; pointer-events: none; font-family: 'Limelight', serif; font-size: calc(58px * var(--ts)); letter-spacing: .06em; opacity: 0; color: #fff3d0; text-shadow: 0 0 22px rgba(255,190,80,.8), 0 4px 0 rgba(0,0,0,.6); padding: 0 1em; }
+#banner { position: fixed; left: 0; right: var(--bgw); top: 30%; text-align: center; pointer-events: none; font-family: 'Limelight', serif; font-size: calc(46px * var(--ts)); letter-spacing: .05em; line-height: 1.1; opacity: 0; color: #fff3d0; text-shadow: 0 0 22px rgba(255,190,80,.8), 0 4px 0 rgba(0,0,0,.6); padding: 0 1em; }
 #banner.show { opacity: 1; transition: opacity .3s; } #banner.pop { animation: bpop .45s cubic-bezier(.2,1.6,.4,1); }
 #banner.bad { color: #ffd2c8; text-shadow: 0 0 22px rgba(255,70,40,.9), 0 4px 0 rgba(0,0,0,.6); } #banner.chaos { color: #ffe68a; text-shadow: 0 0 26px rgba(255,170,30,.9), 0 4px 0 rgba(0,0,0,.6); } #banner.good { color: #e4ffe9; text-shadow: 0 0 22px rgba(80,255,150,.65), 0 4px 0 rgba(0,0,0,.6); }
 @keyframes bpop { from { transform: scale(.6); opacity: 0; } }

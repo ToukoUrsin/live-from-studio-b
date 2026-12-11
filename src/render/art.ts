@@ -58,7 +58,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
   g.beginPath(); g.moveTo(tx(-0.221), ty(0.12)); g.lineTo(tx(-0.221), ty(0.40)); g.stroke();
   // inlane / outlane chevrons
   const chevron = (x: number, y: number, ang: number, col: string, sc = 1) => { g.save(); g.translate(tx(x), ty(y)); g.rotate(ang); g.scale(sc, sc); g.fillStyle = col; g.beginPath(); g.moveTo(0, -s(0.011)); g.lineTo(s(0.009), s(0.005)); g.lineTo(0, 0); g.lineTo(-s(0.009), s(0.005)); g.closePath(); g.fill(); g.restore(); };
-  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { chevron(sd * 0.178, 0.30 - k * 0.022, Math.PI, 'rgba(241,230,200,0.55)'); chevron(sd * 0.216, 0.30 - k * 0.022, Math.PI, 'rgba(184,50,31,0.7)'); }
+  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { chevron(sd * 0.172, 0.30 - k * 0.022, Math.PI, 'rgba(241,230,200,0.55)'); chevron(sd * 0.213, 0.30 - k * 0.022, Math.PI, 'rgba(184,50,31,0.7)'); }
   // labels: each target's prop name in deco type, set in from its face
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const t of T.targets) {

@@ -37,8 +37,9 @@ export class TableView {
   private composer: EffectComposer | null = null; private bloom: UnrealBloomPass | null = null;
   private key!: THREE.DirectionalLight; private hemi!: THREE.HemisphereLight;
   private flippers: THREE.Group[] = []; private ballMeshes: THREE.Mesh[] = []; private shadows: THREE.Mesh[] = [];
-  private bumpers = new Map<string, { cap: THREE.MeshStandardMaterial; top: THREE.MeshStandardMaterial; body: THREE.Group; light?: THREE.PointLight }>();
-  private targets = new Map<string, { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; base: THREE.Vector3; n: THREE.Vector3 }>();
+  private bumpers = new Map<string, { cap: { emissiveIntensity: number }; top: { emissiveIntensity: number }; body: THREE.Group; light?: THREE.PointLight }>();
+  private cheap = false;
+  private targets = new Map<string, { i: number }>(); private labelColors!: THREE.BufferAttribute;
   private slings = new Map<string, THREE.Mesh>();
   private insertKeys: string[] = []; private insertColors!: THREE.BufferAttribute; private insertBase: number[][] = [];
   private haloColors!: THREE.BufferAttribute;
@@ -62,7 +63,7 @@ export class TableView {
     this.scene.fog = new THREE.Fog(0x0b0705, 2.2, 6);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
+    this.scene.environmentIntensity = 0.38;
     pmrem.dispose();
     this.group.rotation.x = INCLINE_DEG * Math.PI / 180;
     this.scene.add(this.group);
@@ -88,15 +89,15 @@ export class TableView {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05 });
     const rubber = new THREE.MeshStandardMaterial({ color: 0xa82a1a, roughness: 0.55, metalness: 0 });
     const whiteRubber = new THREE.MeshStandardMaterial({ color: 0xece4d2, roughness: 0.5 });
-    const plastic = new THREE.MeshStandardMaterial({ color: 0xeadcb8, roughness: 0.3, metalness: 0 });
+    const plastic = new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 0.35, metalness: 0 });
     const blackWall = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.4, metalness: 0.2 });
     const wt = new THREE.CanvasTexture(paintWalnut()); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     const walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.32, metalness: 0 });
     // ---------- playfield ----------
     const pfc = paintPlayfield(T, this.props, this.tier === 'low' ? 1024 : 2048);
     const pft = new THREE.CanvasTexture(pfc); pft.colorSpace = THREE.SRGBColorSpace; pft.anisotropy = this.renderer.capabilities.getMaxAnisotropy() >= 8 ? 8 : 1;
-    const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 })
-      : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.22, metalness: 0.05 });
+    const pfMat = hi ? new THREE.MeshPhysicalMaterial({ map: pft, roughness: 0.6, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.14 })
+      : new THREE.MeshStandardMaterial({ map: pft, roughness: 0.38, metalness: 0.02 });
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(ART.X1 - ART.X0, ART.Y1 - ART.Y0), pfMat);
     pf.rotation.x = -Math.PI / 2; pf.position.copy(P((ART.X0 + ART.X1) / 2, (ART.Y0 + ART.Y1) / 2, 0)); pf.receiveShadow = hi; g.add(pf);
     // ---------- walls, rails, posts (merged per material) ----------
@@ -115,7 +116,7 @@ export class TableView {
     }
     // slingshot bodies: white plastic caps over the triangles
     for (const sd of [-1, 1]) {
-      const sh = new THREE.Shape(); const pts = [[0.158, 0.37], [0.158, 0.275], [0.108, 0.245]].map(([x, y]) => [sd * x, y]);
+      const sh = new THREE.Shape(); const pts = [[0.150, 0.37], [0.150, 0.275], [0.108, 0.245]].map(([x, y]) => [sd * x, y]);
       sh.moveTo(pts[0][0], pts[0][1]); sh.lineTo(pts[1][0], pts[1][1]); sh.lineTo(pts[2][0], pts[2][1]); sh.closePath();
       const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); eg.translate(0, 0.019, 0); plast.push(eg);
     }
@@ -126,15 +127,14 @@ export class TableView {
       const cap = new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12); cap.translate(c.x, 0.031, -c.y); posts.push(cap);
     }
     const add = (geos: THREE.BufferGeometry[], mat: THREE.Material, cast = true) => { if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos.map(q => q.index ? q.toNonIndexed() : q)), mat); m.castShadow = cast && hi; m.receiveShadow = hi; g.add(m); };
-    add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- pop bumpers ----------
     for (const c of T.circles) {
       if (c.kind !== 'bumper') continue;
       const info = this.props.find(p => p.id === c.id);
       const bg = new THREE.Group(); bg.position.copy(P(c.x, c.y, 0));
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 1.05, c.r * 1.15, 0.006, 28), blackWall); base.position.y = 0.003; bg.add(base);
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 1.2, c.r * 1.25, 0.003, 28), new THREE.MeshStandardMaterial({ color: 0xc8432b, roughness: 0.35 })); skirt.position.y = 0.007; bg.add(skirt);
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.98, c.r * 0.98, 0.006, 28, 1, true), chrome); ring.position.y = 0.012; bg.add(ring);
+      const base = new THREE.CylinderGeometry(c.r * 1.05, c.r * 1.15, 0.006, 28); base.translate(c.x, 0.003, -c.y); dark.push(base);
+      const skirt = new THREE.CylinderGeometry(c.r * 1.2, c.r * 1.25, 0.003, 28); skirt.translate(c.x, 0.007, -c.y); rub.push(skirt);
+      const ring = new THREE.CylinderGeometry(c.r * 0.98, c.r * 0.98, 0.006, 28, 1, true); ring.translate(c.x, 0.012, -c.y); posts.push(ring);
       const body = new THREE.Group(); bg.add(body);
       const capMat = new THREE.MeshStandardMaterial({ color: 0xf0d9a8, roughness: 0.25, emissive: 0xff9a40, emissiveIntensity: 0 });
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.86, c.r * 0.92, 0.02, 28), capMat); cap.position.y = 0.025; body.add(cap);
@@ -145,18 +145,24 @@ export class TableView {
       this.bumpers.set(c.id, { cap: capMat, top: topMat, body });
     }
     // ---------- stand-up targets ----------
-    for (const t of T.targets) {
+    // one atlas of printed labels (4 x 4 cells of 256 x 128), one merged mesh; brightness per target by vertex colour
+    const la = document.createElement('canvas'); la.width = 1024; la.height = 512; const lg = la.getContext('2d')!;
+    const lpos: number[] = [], luv: number[] = [], lcol: number[] = [], lidx: number[] = [];
+    T.targets.forEach((t, i) => {
       const info = this.props.find(p => p.id === t.id);
-      const lt = new THREE.CanvasTexture(paintLabel(info ? info.label : t.id, 256, 128)); lt.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.35, emissive: 0xffb060, emissiveMap: lt, emissiveIntensity: 0 });
-      const face = new THREE.Mesh(new THREE.BoxGeometry(t.w, 0.02, 0.004), [blackWall, blackWall, blackWall, blackWall, mat, blackWall]);
-      const n = new THREE.Vector3(t.nx, 0, -t.ny);
-      face.position.copy(P(t.x + t.nx * 0.001, t.y + t.ny * 0.001, 0.016));
-      face.rotation.y = Math.atan2(t.nx, -t.ny); // local +z faces the playfield
-      face.castShadow = hi; g.add(face);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.004), blackWall); post.position.copy(P(t.x - t.nx * 0.004, t.y - t.ny * 0.004, 0.006)); g.add(post);
-      this.targets.set(t.id, { mesh: face, mat, base: face.position.clone(), n });
-    }
+      const cx = i % 4, cy = Math.floor(i / 4); lg.drawImage(paintLabel(info ? info.label : t.id, 256, 128), cx * 256, cy * 128);
+      const b = new THREE.BoxGeometry(t.w, 0.02, 0.004); b.rotateY(Math.atan2(t.nx, -t.ny)); const bp = P(t.x - t.nx * 0.0012, t.y - t.ny * 0.0012, 0.016); b.translate(bp.x, bp.y, bp.z); dark.push(b);
+      const post = new THREE.BoxGeometry(0.004, 0.012, 0.004); const pp = P(t.x - t.nx * 0.005, t.y - t.ny * 0.005, 0.006); post.translate(pp.x, pp.y, pp.z); dark.push(post);
+      const rx = -t.ny, ry = t.nx, fx = t.x + t.nx * 0.0012, fy = t.y + t.ny * 0.0012, hw = t.w / 2, b0 = lpos.length / 3;
+      const u0 = cx / 4, u1 = (cx + 1) / 4, vt = 1 - cy / 4, vb = 1 - (cy + 1) / 4;
+      for (const [s, h, u, vv] of [[-1, 0.006, u0, vb], [1, 0.006, u1, vb], [1, 0.026, u1, vt], [-1, 0.026, u0, vt]] as const) { lpos.push(fx + rx * hw * s, h, -(fy + ry * hw * s)); luv.push(u, vv); lcol.push(0.6, 0.6, 0.6); }
+      lidx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+      this.targets.set(t.id, { i });
+    });
+    const lt = new THREE.CanvasTexture(la); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 4;
+    const lgeo = new THREE.BufferGeometry(); lgeo.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3)); lgeo.setAttribute('uv', new THREE.Float32BufferAttribute(luv, 2));
+    this.labelColors = new THREE.Float32BufferAttribute(lcol, 3); this.labelColors.setUsage(THREE.DynamicDrawUsage); lgeo.setAttribute('color', this.labelColors); lgeo.setIndex(lidx);
+    g.add(new THREE.Mesh(lgeo, new THREE.MeshBasicMaterial({ map: lt, vertexColors: true, toneMapped: false })));
     // ---------- inserts: one merged mesh, brightness by vertex colour ----------
     this.buildInserts();
     // ---------- flippers ----------
@@ -181,14 +187,16 @@ export class TableView {
     this.plungerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 12), chrome); this.plungerRod.rotation.x = Math.PI / 2; g.add(this.plungerRod);
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 14), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 })); tip.rotation.x = Math.PI / 2; tip.position.y = 0.045; this.plungerRod.add(tip);
     const apT = new THREE.CanvasTexture(paintApron()); apT.colorSpace = THREE.SRGBColorSpace;
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.012, 0.12), [blackWall, blackWall, new THREE.MeshStandardMaterial({ map: apT, roughness: 0.3, metalness: 0.3 }), blackWall, blackWall, blackWall]);
-    apron.position.copy(P(0, 0.005, 0.012)); apron.receiveShadow = hi; g.add(apron);
+    const apb = new THREE.BoxGeometry(0.47, 0.012, 0.12); const app = P(0, 0.005, 0.012); apb.translate(app.x, app.y, app.z); dark.push(apb);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.12), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.3, metalness: 0.3 }));
+    apron.rotation.x = -Math.PI / 2; apron.position.set(app.x, app.y + 0.0062, app.z); apron.receiveShadow = hi; g.add(apron);
     const sideGeo = new THREE.BoxGeometry(0.035, 0.16, 1.2);
-    for (const x of [-0.235 - 0.0175 - 0.006, L.x1 + 0.0175 + 0.006]) { const sdm = new THREE.Mesh(sideGeo, walnut); sdm.position.set(x, -0.03, -0.52); g.add(sdm); }
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.04), walnut); back.position.set(0.018, -0.03, -1.09); g.add(back);
-    const front = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.05), walnut); front.position.set(0.018, -0.05, 0.095); g.add(front);
-    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.014, 0.03), chrome); bar2.position.set(0.018, 0.035, 0.085); g.add(bar2);
-    for (const x of [-0.27, 0.306]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 1.2), chrome); rail.position.set(x, 0.051, -0.52); g.add(rail); }
+    for (const x of [-0.235 - 0.0175 - 0.006, L.x1 + 0.0175 + 0.006]) wood.push(sideGeo.clone().translate(x, -0.03, -0.52));
+    wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.04).translate(0.018, -0.03, -1.09));
+    wood.push(new THREE.BoxGeometry(0.6, 0.16, 0.05).translate(0.018, -0.05, 0.095));
+    posts.push(new THREE.BoxGeometry(0.6, 0.014, 0.03).translate(0.018, 0.035, 0.085));
+    for (const x of [-0.27, 0.306]) posts.push(new THREE.BoxGeometry(0.008, 0.008, 1.2).translate(x, 0.051, -0.52));
+    add(wood, walnut); add(rails, brass); add(dark, blackWall); add(rub, rubber); add(posts, chrome); add(plast, plastic);
     // ---------- glass with a faint reflection; rain sheet for the storm ----------
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.0, roughness: 0.04, transparent: true, opacity: 0.06, envMapIntensity: 2.2, depthWrite: false });
     this.glass = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), glassMat); this.glass.rotation.x = -Math.PI / 2; this.glass.position.set(0.018, 0.058, -0.52); g.add(this.glass);
@@ -196,11 +204,11 @@ export class TableView {
     this.rain = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), new THREE.MeshBasicMaterial({ map: this.rainTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, color: 0xcfe0ff }));
     this.rain.rotation.x = -Math.PI / 2; this.rain.position.set(0.018, 0.0585, -0.52); this.rain.renderOrder = 5; g.add(this.rain);
     // ---------- cue arrow + halo ----------
-    const ag = new THREE.Shape(); ag.moveTo(0, 0.028); ag.lineTo(0.02, 0); ag.lineTo(0.008, 0); ag.lineTo(0.008, -0.03); ag.lineTo(-0.008, -0.03); ag.lineTo(-0.008, 0); ag.lineTo(-0.02, 0); ag.closePath();
+    const ag = new THREE.Shape(); ag.moveTo(0, 0.04); ag.lineTo(0.03, 0); ag.lineTo(0.012, 0); ag.lineTo(0.012, -0.04); ag.lineTo(-0.012, -0.04); ag.lineTo(-0.012, 0); ag.lineTo(-0.03, 0); ag.closePath();
     const agg = new THREE.ShapeGeometry(ag); agg.rotateX(-Math.PI / 2);
     this.cueArrow = new THREE.Mesh(agg, new THREE.MeshBasicMaterial({ color: 0xffc060, transparent: true, opacity: 0.0, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })); this.cueArrow.renderOrder = 4; g.add(this.cueArrow);
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d')!; const rg = hg.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, 'rgba(255,220,150,1)'); rg.addColorStop(0.3, 'rgba(255,160,70,0.5)'); rg.addColorStop(1, 'rgba(255,120,40,0)'); hg.fillStyle = rg; hg.fillRect(0, 0, 128, 128);
-    this.cueHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); this.cueHalo.scale.set(0.11, 0.11, 1); g.add(this.cueHalo);
+    this.cueHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); this.cueHalo.scale.set(0.16, 0.16, 1); g.add(this.cueHalo);
     (this as any)._haloTex = this.cueHalo.material.map;
     // ---------- balls ----------
     for (let i = 0; i < 3; i++) {
@@ -257,10 +265,29 @@ export class TableView {
     this.pr = tier === 'high' ? Math.min(dpr, 1.5) : tier === 'mid' ? Math.min(dpr, 1) : 0.6;
     if (tier === 'high' && !this.composer) {
       this.composer = new EffectComposer(this.renderer); this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.35, 0.9); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.3, 0.93); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     }
+    if (this.glass) this.glass.visible = tier !== 'low';
+    if (tier === 'low') this.cheapMaterials();
     this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW);
   }
+  /** low tier (software GL, weak iGPUs): Lambert and Phong instead of PBR with an environment, about a third of the fragment cost */
+  private cheapMaterials() {
+    if (this.cheap) return; this.cheap = true;
+    const swap = new Map<THREE.Material, THREE.Material>();
+    const conv = (m: THREE.Material): THREE.Material => {
+      if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+      let n = swap.get(m); if (n) return n;
+      const base = { map: m.map, color: m.color, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side, vertexColors: m.vertexColors };
+      if (m.metalness > 0.5) n = new THREE.MeshPhongMaterial({ ...base, color: m.color.clone().multiplyScalar(0.55), specular: m.color.clone().lerp(new THREE.Color(0xffffff), 0.4), shininess: 30 + (1 - m.roughness) * 120 });
+      else n = new THREE.MeshPhongMaterial({ ...base, specular: new THREE.Color(0x3a3228).multiplyScalar(1 - m.roughness), shininess: 20 + (1 - m.roughness) * 60 });
+      swap.set(m, n); return n;
+    };
+    this.scene.traverse(o => { const me = o as THREE.Mesh; if (!me.isMesh) return; me.material = Array.isArray(me.material) ? me.material.map(conv) : conv(me.material); });
+    for (const b of this.bumpers.values()) { b.cap = (swap.get(b.cap as unknown as THREE.Material) ?? b.cap) as any; b.top = (swap.get(b.top as unknown as THREE.Material) ?? b.top) as any; }
+    this.hemiBase = 1.25;
+  }
+  private hemiBase = 0.55;
   setPixelRatio(pr: number) { this.pr = pr; this.resize(this.w, this.h, this.bgW); }
 
   resize(w: number, h: number, backglassW: number) {
@@ -311,11 +338,13 @@ export class TableView {
       b.top.emissiveIntensity = (0.12 + f * 0.8 + (cued ? 0.6 : 0)) * out;
       b.body.position.y = -f * 0.004;
     }
+    const lc = this.labelColors.array as Float32Array; const dimL = v.lightsOut > 0.5 ? 0.25 : 0.62;
     for (const [id, t] of this.targets) {
       const f = v.flash.get(id) ?? 0; const cued = v.cueId === id;
-      t.mat.emissiveIntensity = (cued ? 0.6 + 0.5 * Math.sin(now * 9) : 0) + f * 1.2;
-      t.mesh.position.copy(t.base).addScaledVector(t.n, -f * 0.003);
+      const k = dimL + (cued ? 0.7 + 0.6 * Math.sin(now * 9) : 0) + f * 1.1;
+      for (let q = 0; q < 4; q++) { const o = (t.i * 4 + q) * 3; lc[o] = k * 1.05; lc[o + 1] = k; lc[o + 2] = k * (cued ? 0.75 : 0.92); }
     }
+    this.labelColors.needsUpdate = true;
     for (const [id, m] of this.slings) { const f = v.flash.get(id) ?? 0; m.scale.set(1, 1, 1 + f * 0.6); }
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array;
@@ -339,19 +368,19 @@ export class TableView {
       const d = (bmp ? 0.06 : 0.095) + bob;
       this.cueArrow.position.copy(P(tx + nx * d, ty + ny * d, 0.03));
       this.cueArrow.rotation.set(0, Math.atan2(nx, -ny), 0);
-      am.opacity = 0.75 + 0.25 * Math.sin(now * 9);
+      am.opacity = 0.8 + 0.2 * Math.sin(now * 9); this.cueArrow.visible = this.cueHalo.visible = true;
       this.cueHalo.position.copy(P(tx + nx * 0.01, ty + ny * 0.01, 0.02)); hm.opacity = 0.55 + 0.4 * Math.sin(now * 9);
-    } else { am.opacity = 0; hm.opacity = 0; }
+    } else { am.opacity = 0; hm.opacity = 0; this.cueArrow.visible = this.cueHalo.visible = false; }
     // gate
     this.gate.rotation.y = (this.gate.userData.base as number) + v.gateOpen * 1.3;
     // toys
     this.placeToy(this.cow, v.cow, 'walk'); this.placeToy(this.horse, v.horse, 'rock'); this.placeToy(this.truck, v.truck, 'truck', now);
     // storm: rain on the glass, lightning on the key light
-    (this.rain.material as THREE.MeshBasicMaterial).opacity = v.storm * 0.7;
+    (this.rain.material as THREE.MeshBasicMaterial).opacity = v.storm * 0.7; this.rain.visible = v.storm > 0.01;
     if (v.storm > 0) this.rainTex.offset.y -= dt * 0.35;
     this.key.intensity = 2.4 * (1 - v.storm * 0.35) + v.lightning * 7;
-    this.hemi.intensity = 0.55 * (1 - v.storm * 0.3) + v.lightning * 1.5;
-    this.scene.environmentIntensity = 0.55 + v.lightning * 0.8;
+    this.hemi.intensity = this.hemiBase * (1 - v.storm * 0.3) + v.lightning * 1.5;
+    this.scene.environmentIntensity = 0.38 + v.lightning * 0.8;
     // camera: fixed 3/4 view, slight follow on the lowest ball, short shake on big hits
     let fx = 0, fy = 0.4; if (v.balls.length) { const lb = v.balls.reduce((a, b) => (b.y < a.y ? b : a)); fx = lb.x; fy = lb.y; }
     this.follow.x += (fx * 0.06 - this.follow.x) * Math.min(1, dt * 3); this.follow.y += ((fy - 0.45) * 0.05 - this.follow.y) * Math.min(1, dt * 3);

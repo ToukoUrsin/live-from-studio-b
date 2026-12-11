@@ -96,21 +96,21 @@ export function buildTable(): Table {
     const m = (x: number) => sd * x;
     const xw = sd < 0 ? XL : XR;
     // outlane / inlane separator: post on top, straight down, then a guide to the flipper
-    const sepX = m(0.197);
+    const sepX = m(0.193);   // outlane and inlane both >= 1.2 ball diameters wide (0.197 wedged the ball)
     const sep = [[sepX, 0.36], [sepX, 0.25], [m(0.100), 0.176]];
     poly(sep, { r: 0.004 });
-    post(sepX, 0.36, 0.008, 0.6);
+    post(sepX, 0.36, 0.005, 0.6);
     // slingshot triangle: kicker face looks at the centre
-    const A = [m(0.158), 0.37], B = [m(0.158), 0.275], C = [m(0.108), 0.245];
+    const A = [m(0.150), 0.37], B = [m(0.150), 0.275], C = [m(0.108), 0.245];
     if (sd < 0) { S(A[0], A[1], C[0], C[1], { kind: 'sling', id: 'slingL', e: 0.6, r: 0.005 }); }
     else { S(C[0], C[1], A[0], A[1], { kind: 'sling', id: 'slingR', e: 0.6, r: 0.005 }); }
     S(A[0], A[1], B[0], B[1], { r: 0.005, kind: 'rubber', e: 0.5 });
     S(B[0], B[1], C[0], C[1], { r: 0.005, kind: 'rubber', e: 0.5 });
-    post(A[0], A[1], 0.007, 0.55); post(B[0], B[1], 0.006, 0.5); post(C[0], C[1], 0.006, 0.5);
+    post(A[0], A[1], 0.006, 0.55); post(B[0], B[1], 0.006, 0.5); post(C[0], C[1], 0.006, 0.5);
     // outlane bottom: the wall bends in under the apron
     S(xw, 0.06, m(0.13), -0.05, { r: 0.003 });
     sensor(xw, 0.20, sepX, 0.20, sd < 0 ? 'outL' : 'outR');
-    sensor(sepX, 0.30, m(0.158), 0.30, sd < 0 ? 'inL' : 'inR');
+    sensor(sepX, 0.30, m(0.150), 0.30, sd < 0 ? 'inL' : 'inR');
     flippers.push({ px: m(0.088), py: 0.15, len: 0.076, r0: 0.0125, r1: 0.0065, rest: sd < 0 ? -30 * D : Math.PI + 30 * D, up: sd < 0 ? 26 * D : Math.PI - 26 * D, side: sd < 0 ? 1 : -1 });
   }
   // the bottom between the flippers drains; a short apron lip keeps the drain visible
@@ -134,6 +134,8 @@ export function buildTable(): Table {
   T('t_thunder', XLI + 0.006, 0.72, 0);
   // centre: brakes straight up the middle, cow bell and hooves flanking
   T('t_squeal', 0.0, 0.50, -90, 0.032);
+  // a roof behind the centre target, so a ball falling on its back rolls off instead of resting on a flat top
+  S(-0.017, 0.503, 0, 0.519, { r: 0.003 }); S(0, 0.519, 0.017, 0.503, { r: 0.003 });
   T('t_cowbell', -0.095, 0.585, -60); T('t_coconuts', 0.10, 0.585, -120);
 
   return {
