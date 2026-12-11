@@ -550,6 +550,8 @@ export class TableView {
       let tt = top; for (const id of this.mustSee(v)) { const q = this.objXY(id, 0.07); if (q) tt = Math.min(tt, this.fitPx(q.x, q.y, 0.03, this.tmpV2).y); }
       top += (tt - top) * this.cueK;
     }
+    // a story coming true is seen: for its first seconds the toy's landing spot is held in frame (the stall sits under the band)
+    if (this.arrT < 2.8 && !v.attract) { this.arrT += dt; top = Math.min(top, this.fitPx(this.arrX, Math.min(1.13, this.arrY), 0.03, this.tmpV2).y); }
     const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb + 6 - top));   // fb + 6: the same bottom edge vis1 keeps below
     // the finale frames the whole table twice: for the curtain call (every story back at once) and for the sign-off
     const fin = v.finale, finWide = !!fin && ((fin.phase === 'bow' && fin.t < 2.4) || fin.phase === 'out' || (fin.phase === 'run' && !fin.lit && fin.step >= fin.steps - 1));
@@ -826,7 +828,7 @@ export class TableView {
       // (applyView drops or slides the punch when the flippers and balls would leave the frame)
       if (this.fit && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = this.ballLow ? 0.04 : 0.075; }
       // the set piece: a gold ring runs out over the playfield from the target and a wave of light chases through every insert
-      this.markT = 0; this.markX = p.x; this.markY = p.y; } }
+      this.markT = 0; this.markX = p.x; this.markY = p.y; this.markCol.setRGB(1.6, 1.25, 0.55); } }
     this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
@@ -871,7 +873,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
+    this.attractNow = !!v.attract; this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;
@@ -1002,12 +1004,14 @@ export class TableView {
       const s = b.size * (0.55 + 0.9 * Math.sqrt(u)); b.sp.scale.set(s, s, 1); b.sp.material.rotation = u * 0.6; b.sp.material.opacity = b.k * (1 - u) * (1 - u);
     }
   }
-  private toyWas = { cow: false, horse: false, truck: false }; private toyT = { cow: 9, horse: 9, truck: 9 };
+  private arrT = 9; private arrX = 0; private arrY = 0; private toyWas = { cow: false, horse: false, truck: false }; private toyT = { cow: 9, horse: 9, truck: 9 };
   /** toys arrive with a moment: dropped onto the glass-less playfield from above, a squash on landing, two clockwork hops,
    *  the key spinning hard as it unwinds; then they move like wind-up toys */
   private placeToy(t: Toy, s: ViewToy, mode: 'walk' | 'rock' | 'truck', name: 'cow' | 'horse' | 'truck', now: number, dt: number) {
     t.root.visible = s.on;
-    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && (!this.ballLow || this.finBow)) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; this.nudgeAmp = this.finBow ? 0.16 : 0.08; } }
+    if (s.on && !this.toyWas[name]) { this.toyT[name] = 0; this.burst(s.x, s.y, 0xfff0c8, t.size * 2.4, 1); this.shakeKick = Math.max(this.shakeKick, 0.35); if (this.fit && (!this.ballLow || this.finBow)) { const p = this.fitPx(s.x, s.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * p.x + this.view.ox, y: this.view.z * p.y + this.view.oy }; this.nudgeAmp = this.finBow ? 0.16 : 0.11; }
+      // the story came true: the table flashes and a ring in the toy's colour runs out from where it landed (not on the title's parade)
+      if (!this.attractNow) { this.arrT = 0; this.arrX = s.x; this.arrY = s.y + 0.08; this.markT = 0; this.markX = s.x; this.markY = s.y; this.markCol.setHex(TOY_RING[name]).multiplyScalar(1.5); this.burst(s.x, s.y, 0xffffff, t.size * 1.3, 1, 0.05); this.hitFlash = Math.max(this.hitFlash, 0.85); } }
     if (s.on && !this.toyWas[name] && name === 'truck') this.alarm = 2.6;
     this.toyWas[name] = s.on; if (!s.on) return;
     const a0 = this.toyT[name], a = this.toyT[name] += dt;
@@ -1022,10 +1026,18 @@ export class TableView {
     const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
     const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
+    // each arrival has its own flourish once it lands: the cow bucks, the horse rears on its board, the truck pops a wheelie
+    // (a pitch about the hind feet or rear axle, so nothing sinks into the playfield)
+    if (a > 0.38 && a < 1.5) {
+      const b = (a - 0.38) / 1.12, B = t.body;
+      const th = mode === 'walk' ? Math.sin(b * Math.PI * 3) * 0.32 * (1 - b) : mode === 'rock' ? Math.sin(Math.min(1, b * 1.25) * Math.PI) * 0.6 : Math.sin(Math.min(1, b * 2) * Math.PI) * 0.2;
+      const px = mode === 'walk' ? (th > 0 ? -0.016 : 0.016) : mode === 'rock' ? -0.018 : -0.024, py = mode === 'walk' ? 0.006 : mode === 'rock' ? 0.013 : 0.0085;
+      const c = Math.cos(th), sn = Math.sin(th); if (mode === 'truck') B.rotation.z = 0; B.rotation.z += th; B.position.x += px - (px * c - py * sn); B.position.y += py - (px * sn + py * c);
+    } else if (t.body.position.x !== 0) { t.body.position.x = 0; if (mode === 'truck') t.body.rotation.z = 0; }
   }
 
   /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
-  private markT = 9; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
+  private markT = 9; private markCol = new THREE.Color(1.6, 1.25, 0.55); private attractNow = false; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
   private insertXY(i: number): [number, number] {
     if (!this.insC) { const h = this.haloPos0, n = h.length / 12; this.insC = new Float32Array(n * 2); for (let k = 0; k < n; k++) { let x = 0, z = 0; for (let q = 0; q < 4; q++) { x += h[k * 12 + q * 3]; z += h[k * 12 + q * 3 + 2]; } this.insC[k * 2] = x / 4; this.insC[k * 2 + 1] = -z / 4; } }
     return [this.insC[i * 2], this.insC[i * 2 + 1]];
@@ -1038,7 +1050,7 @@ export class TableView {
     const R = this.markRing, t = this.markT, on = t < 0.55; R.visible = on; if (!on) { if (t > 0.7) this.markT = 9; return; }
     const b = this.table.bounds; this.group.updateMatrixWorld();
     [[1, 0, 0, -b.x0], [-1, 0, 0, b.x1], [0, 0, -1, -b.y0], [0, 0, 1, b.y1]].forEach(([x, y, z, c], i) => this.markClip[i].set(this.tmpV.set(x, y, z), c).applyMatrix4(this.group.matrixWorld));
-    const r = 0.03 + t * 1.25; R.scale.setScalar(r); R.position.copy(P(this.markX, this.markY, 0.012)); (R.material as THREE.MeshBasicMaterial).opacity = (1 - t / 0.55) ** 1.4;
+    const r = 0.03 + t * 1.25; R.scale.setScalar(r); R.position.copy(P(this.markX, this.markY, 0.012)); (R.material as THREE.MeshBasicMaterial).opacity = (1 - t / 0.55) ** 1.4; (R.material as THREE.MeshBasicMaterial).color.copy(this.markCol);
   }
   /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
    *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
