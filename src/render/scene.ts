@@ -10,7 +10,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
-import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
+import { ART, paintPlayfield, bakePlayfield, paintApron, paintFlipperTop, paintWalnut, paintLabel, paintBumperCap, paintInsertAtlas, paintRain, paintDrops, paintWet, paintSheen, paintMatcap, drawIcon, type InsertSpec, type PlaqueLabel } from './art.ts';
 import { paintStudio } from './studio.ts';
 import { makeCar, makeCow, makeHorse, makeTruck, poseWalker, poseRocker, poseTruck, type Toy } from './toys.ts';
 // look test knobs (URL): ?aa=1 FXAA-lite on mid/low, ?lod=-0.5 playfield mip bias, ?aniso=8 playfield anisotropy
@@ -259,19 +259,22 @@ export class TableView {
     // speeds give depth; beaded drops sit still on the glass and catch the lightning.
     this.rainTex = new THREE.CanvasTexture(paintRain()); this.rainTex.wrapS = this.rainTex.wrapT = THREE.RepeatWrapping;
     const dropTex = new THREE.CanvasTexture(paintDrops()); dropTex.wrapS = dropTex.wrapT = THREE.RepeatWrapping;
-    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 } };
+    // the wet table: lamp reflections and the key light's highlight painted once in the rain quad's uv (one fetch a pixel)
+    const reflTex = new THREE.CanvasTexture(paintWet()); reflTex.colorSpace = THREE.SRGBColorSpace;
+    this.rainU = { tS: { value: this.rainTex }, tD: { value: dropTex }, t: { value: 0 }, op: { value: 0 }, fl: { value: 0 }, tR: { value: reflTex } };
     const rainMat = new THREE.ShaderMaterial({
       uniforms: this.rainU, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
+      fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tR; uniform float t, op, fl; varying vec2 vUv;\n' +
         'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
         '#ifdef LOW\n float s = a.a * 2.3;\n#else\n float s = a.a * 1.3 + b.a * 0.5;\n#endif\n' +
         ' vec3 c = vec3(0.80, 0.88, 1.0) * s * (0.42 + fl * 1.6) + d.rgb * d.a * (0.3 + fl * 2.0);\n' +
         // the wet playfield: a broad lamp highlight on the water film (upper left, under the key light) and slow ripples running down it
         ' float rp = sin(vUv.y * 46.0 + sin(vUv.x * 11.0 + t * 0.9) * 2.2 + t * 2.4);\n' +
-        ' float hi = exp(-pow((vUv.x - 0.32) * 3.4, 2.0) - pow((vUv.y - 0.62) * 2.4, 2.0));\n' +
-        ' c += vec3(0.62, 0.74, 0.95) * hi * (0.035 + 0.1 * smoothstep(0.35, 1.0, rp)) * (1.0 + fl * 2.5);\n' +
+        // reflections ripple sideways with the water film; the key light's highlight brightens on the ripple crests
+        ' vec3 rf = texture2D(tR, vUv + vec2(sin(vUv.y * 90.0 - t * 3.0) * 0.004, 0.0)).rgb;\n' +
+        ' c += rf * (0.75 + 0.35 * rp) * (1.0 + fl * 2.0);\n' +
         ' gl_FragColor = vec4(c * op, 1.0); }',
       blending: THREE.AdditiveBlending,
     });
@@ -812,7 +815,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt); this.placeCar(v);
+    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;
@@ -925,8 +928,8 @@ export class TableView {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0055, 0.004, 12), metal); cap.position.y = 0.031;
       g.add(rod, ring, cap); this.group.add(g); this.upPostObj = g;
       // an amber pool on the playfield under the post so it reads as 'the drain is shut' from the play camera
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
-      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.002)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffa040, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
+      glow.rotation.x = -Math.PI / 2; glow.position.copy(P(c.x, c.y, 0.006)); glow.renderOrder = 3; glow.visible = false; this.group.add(glow); g.userData.glow = glow;
     }
     const g = this.upPostObj; g.visible = k > 0.01; g.position.y = -0.03 * (1 - k);
     const glow = g.userData.glow as THREE.Mesh; glow.visible = g.visible; (glow.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
@@ -966,6 +969,14 @@ export class TableView {
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
   }
 
+  /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */
+  private spot: THREE.Mesh | null = null;
+  private placeSpot(v: ViewState, now: number) {
+    const s = v.horse; if (!this.spot) { this.spot = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xffc060, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 })); this.spot.rotation.x = -Math.PI / 2; this.spot.renderOrder = 3; this.spot.visible = false; this.group.add(this.spot); }
+    const on = s.on && !v.attract; this.spot.visible = on; if (!on) return;
+    const a = this.toyT.horse, pulse = a < 7 ? 0.5 + 0.5 * Math.sin(a * 5) : 0; this.spot.position.copy(P(s.x, s.y, 0.006)); // above the playfield by more than a 16-bit depth step at this distance
+    (this.spot.material as THREE.MeshBasicMaterial).opacity = Math.min(1, a * 2) * (0.55 + 0.45 * pulse * (REDUCED.matches ? 0 : 1));
+  }
   /** the tin motor car parked in the horse's stall: when HOOVES comes true it spins and shrinks away while the horse drops in */
   private placeCar(v: ViewState) {
     const s = v.horse, c = this.car.root, a = this.toyT.horse, swap = s.on && a < 0.5;

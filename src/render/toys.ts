@@ -93,8 +93,8 @@ export function makeHorse(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0055], [0.016, -0.0055], [-0.016, 0.0055], [-0.016, -0.0055]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.032, z); pivot.add(box(0.0045, 0.022, 0.0045, m, 0, -0.011, 0)); pivot.add(box(0.005, 0.003, 0.005, darkTin, 0, -0.022, 0)); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.2); key.rotation.y = Math.PI / 2; key.position.set(-0.006, 0.038, 0.008); body.add(key);
-  root.scale.setScalar(1.6);
-  return { root, legs, key, body, extra: wheels, size: 0.105 };
+  root.scale.setScalar(1.95);
+  return { root, legs, key, body, extra: wheels, size: 0.128 };
 }
 export function makeTruck(): Toy {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
