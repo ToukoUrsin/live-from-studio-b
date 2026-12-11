@@ -2,10 +2,10 @@
  "generated": "2026-12-11T08:21:11.724Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 956,
-  "jsGzipKB": 279,
+  "jsKB": 962,
+  "jsGzipKB": 281,
   "audioKB": 11814,
-  "siteKB": 12879,
+  "siteKB": 12888,
   "files": 351
  },
  "tunnelTest": {

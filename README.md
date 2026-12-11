@@ -93,7 +93,7 @@ The credits carry the same numbers as a short card.
 
 **Loading** (`tools/load-test.mjs`, Chromium, cold cache, network throttled with CDP to 10 Mbit/s and 40 ms): play-ready (first frames drawn, title live) in 4.0 s and 2.1 s in two runs; the page `load` event at 0.50-0.53 s; 354 kB fetched before play-ready. Audio streams in the background in show order (6.0 MB in the first 45 s) and never blocks anything: a line not loaded within 0.7 s plays as caption only. In the first 45 s of a show no line was late, and the first line started 112-114 ms after Space.
 
-**Build:** 956 kB of JavaScript (279 kB gzipped), 11.8 MB of audio, 12.9 MB in all.
+**Build:** 962 kB of JavaScript (281 kB gzipped), 11.8 MB of audio, 12.9 MB in all.
 
 **Physics** (`tools/sim-test.mjs`, `tools/stuck-scan.mjs`): the table steps at 960 Hz. 10,000 random shots at up to 6 m/s, half of them with the up-post raised: 0 tunnels. The cradle-aim table reaches all 21 scoring objects on purpose. 3,159 balls dropped at rest on a 1 cm grid over the playfield: 0 stuck spots with the post down, 0 with it up. 1,981 more dropped on a 4 mm grid around the flippers with nobody flipping for 8 s: 0 came to rest on the flipper tips or between them with the post down, 0 with it up (1,972 drops; the post kicked 1,088 resting balls back into play), so ball search never has to step in.
 
