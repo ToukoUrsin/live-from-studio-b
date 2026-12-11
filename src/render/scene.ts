@@ -823,7 +823,7 @@ export class TableView {
     // armed temptations from the game's cue (gold = shoot, red = comes true)
     this.armed = new Set((v.cue?.armed ?? []).map(q => q.id));
     // toys
-    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, v.truck, 'truck', 'truck', now, dt); this.placeCar(v);
+    this.placeToy(this.cow, v.cow, 'walk', 'cow', now, dt); this.placeToy(this.horse, v.horse, 'rock', 'horse', now, dt); this.placeSpot(v, now); this.placeToy(this.truck, this.truckSpot(v), 'truck', 'truck', now, dt); this.placeCar(v);
     // storm: rain on the glass, lightning on the key light
     // lightning: a short, cold flash (squared, so it falls off fast) that tints rather than whitens, so labels stay legible
     const Lf = v.lightning * v.lightning;
@@ -966,13 +966,12 @@ export class TableView {
     // the fire truck rolls in under its beacon: red and white flashes on the table, two a second (limited flashes)
     if (mode === 'truck' && a < 2.6 && Math.floor(a * 2) !== Math.floor(a0 * 2)) this.burst(s.x + 0.03, s.y + 0.02, Math.floor(a * 2) % 2 ? 0xffffff : 0xff3018, 0.14, 1, 0.04);
     let hgt = 0, sq = 0;
-    if (mode === 'truck') { hgt = 0.018; if (a < 0.7) hgt += Math.abs(Math.sin(a * 13)) * 0.006 * (1 - a / 0.7); }
-    else if (a < 0.38) hgt = 0.16 * (1 - (a / 0.38) ** 2);                                       // the drop
+    if (a < 0.38) hgt = 0.16 * (1 - (a / 0.38) ** 2);                                       // the drop
     else if (a < 1.1) { const b = (a - 0.38) / 0.72; const hop = Math.abs(Math.sin(b * Math.PI * 2)) * 0.014 * (1 - b); hgt = hop; sq = b < 0.12 ? (1 - b / 0.12) : 0; }
     if (a >= 0.38 && a < 0.42 && mode !== 'truck') this.shakeKick = Math.max(this.shakeKick, 0.25);
     t.root.position.copy(P(s.x, s.y, hgt));
-    t.root.rotation.y = s.heading + (mode !== 'truck' && a < 0.38 ? (1 - a / 0.38) * 2.2 : 0);
-    const k = (t.root.userData.k0 ??= t.root.scale.x) as number; t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
+    t.root.rotation.y = s.heading + (a < 0.38 ? (1 - a / 0.38) * (mode === 'truck' ? 1.2 : 2.2) : 0);
+    const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
     const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
   }
@@ -988,7 +987,7 @@ export class TableView {
   /** the tin motor car parked in the horse's stall: when HOOVES comes true it spins and shrinks away while the horse drops in */
   private placeCar(v: ViewState) {
     const s = v.horse, c = this.car.root, a = this.toyT.horse, swap = s.on && a < 0.5;
-    c.visible = swap || (!s.on && !v.attract && !v.finale); if (!c.visible) return;
+    c.visible = swap || (!s.on && !v.attract && !v.finale && !v.truck.on); if (!c.visible) return;
     const k0 = (c.userData.k0 ??= c.scale.x) as number; const b = swap ? a / 0.5 : 0;
     c.position.copy(P(s.x, s.y, 0.03 * b)); c.rotation.y = s.heading + b * b * 9; c.scale.setScalar(k0 * Math.max(0.001, 1 - b * b));
     poseTruck(this.car, 0, 0, 0);
@@ -1009,5 +1008,15 @@ function burstCanvas() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,240,210,0.8)'); r.addColorStop(0.5, 'rgba(255,200,120,0.18)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   g.translate(64, 64); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const lg = g.createLinearGradient(0, 0, 0, -62); lg.addColorStop(0, 'rgba(255,250,230,0.9)'); lg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = lg; const w = i % 2 ? 2.2 : 4.5; g.beginPath(); g.moveTo(-w, 0); g.lineTo(0, i % 2 ? -44 : -62); g.lineTo(w, 0); g.closePath(); g.fill(); }
+  /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
+   *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
+   *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
+  private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
+  private truckSpot(v: ViewState): ViewToy {
+    const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
+    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
+    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
+    return o;
+  }
   return c;
 }
