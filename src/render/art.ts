@@ -244,12 +244,11 @@ export function paintTin(kind: 'cow' | 'horse' | 'truck' | 'cowhead' | 'horsehea
     g.fillStyle = '#f6efe0'; g.fillRect(0, 0, W, H);
     const blots = kind === 'cow' ? 5 : 2;
     for (let i = 0; i < blots; i++) { g.fillStyle = '#17120e'; g.beginPath(); const x = kind === 'cow' ? 20 + i * 52 + r() * 10 : 40 + i * 150, y = kind === 'cow' ? 20 + r() * 60 : 40; for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2; const rr = 22 + r() * 16; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.75); } g.closePath(); g.fill(); }
-    if (kind === 'cow') { g.fillStyle = '#c8432b'; g.fillRect(0, 104, W, 12); g.fillStyle = GOLD; g.fillRect(0, 106, W, 3); g.fillRect(0, 112, W, 2); }
   } else if (kind === 'horse' || kind === 'horsehead') {
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#a35a28'); bg.addColorStop(1, '#6a3415'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const bg = g.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, '#5e2e12'); bg.addColorStop(0.5, '#b0632c'); bg.addColorStop(1, '#5e2e12');   // the toys' bodies wrap u round the barrel: lighter on the back (u = 0.5) g.fillStyle = bg; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(40,18,6,0.25)'; g.lineWidth = 2; g.beginPath(); const x = r() * W; g.moveTo(x, 0); g.quadraticCurveTo(x + 20, H / 2, x - 10, H); g.stroke(); }
-    if (kind === 'horse') { g.fillStyle = '#1e4f8a'; g.fillRect(90, 0, 76, H); g.fillStyle = GOLD; g.fillRect(90, 0, 4, H); g.fillRect(162, 0, 4, H); g.fillStyle = '#f1e6c8'; for (let y = 12; y < H; y += 22) { g.beginPath(); g.arc(128, y, 5, 0, Math.PI * 2); g.fill(); } }
-    else { g.fillStyle = '#f3ead6'; g.beginPath(); g.ellipse(W * 0.7, H / 2, 70, 16, 0, 0, Math.PI * 2); g.fill(); }
+    if (kind === 'horse') { g.fillStyle = '#1e4f8a'; g.fillRect(0, 44, W, 40); g.fillStyle = GOLD; g.fillRect(0, 44, W, 4); g.fillRect(0, 80, W, 4); g.fillStyle = '#f1e6c8'; for (let x = 11; x < W; x += 22) { g.beginPath(); g.arc(x, 64, 4.5, 0, Math.PI * 2); g.fill(); } }   // the blanket: a band round the middle of the barrel
+    else { g.fillStyle = '#f3ead6'; g.beginPath(); g.ellipse(W / 2, H * 0.64, 13, 36, 0, 0, Math.PI * 2); g.fill(); }   // the blaze down the face (top of the head, toward the nose)
   } else {
     g.fillStyle = '#c42a1f'; g.fillRect(0, 0, W, H);
     g.fillStyle = GOLD; g.fillRect(0, 16, W, 5); g.fillRect(0, 107, W, 5);
