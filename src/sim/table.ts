@@ -41,7 +41,7 @@ function mkSeg(ax: number, ay: number, bx: number, by: number, o: Partial<Seg> =
 }
 
 /** layout knobs (tuning tools change these; the game uses the defaults) */
-export const TABLE_OPTS = { flipLen: 0.076, tipR: 0.0075, flipPx: 0.088, restDeg: 30, upDeg: 26, sepX: 0.198, sepTop: 0.36, sepPostR: 0.005, bumperKick: 1.15, bumperE: 0.75, slingE: 0.6, outGuard: 0.01 };
+export const TABLE_OPTS = { flipLen: 0.076, tipR: 0.0075, flipPx: 0.088, restDeg: 30, upDeg: 26, sepX: 0.198, sepTop: 0.36, sepPostR: 0.005, guideX: 0.100, guideY: 0.176, bumperKick: 1.15, bumperE: 0.75, slingE: 0.6, outGuard: 0.01 };
 export function buildTable(o = TABLE_OPTS): Table {
   const segs: Seg[] = [], circles: Circle[] = [], sensors: Sensor[] = [], targets: TargetDef[] = [];
   const S = (ax: number, ay: number, bx: number, by: number, o: Partial<Seg> = {}) => { const s = mkSeg(ax, ay, bx, by, o); segs.push(s); return s; };
@@ -99,7 +99,7 @@ export function buildTable(o = TABLE_OPTS): Table {
     const xw = sd < 0 ? XL : XR;
     // outlane / inlane separator: post on top, straight down, then a guide to the flipper
     const sepX = m(o.sepX);   // tuned with tools/sweep.mjs: 0.198 doubles ball life; 0.201 and up wedge a ball on the post (stuck-scan)
-    const sep = [[sepX, o.sepTop], [sepX, 0.25], [m(0.100), 0.176]];
+    const sep = [[sepX, o.sepTop], [sepX, 0.25], [m(o.guideX), o.guideY]];   // the guide's end sets where a cradled ball rests on the raised flipper
     poly(sep, { r: 0.004 });
     post(sepX, o.sepTop, o.sepPostR, 0.6);
     // outlane guard: a post over the outlane mouth (tuned with tools/show-sim.mjs: 0.01 lifts the clean bot's ball life from 19.5 s to 26.5 s)

@@ -7,11 +7,13 @@
 // Also: the post pass (from a cradle, tap the flipper for t ms: does the ball reach the other flipper's cradle) and shot speed off a cradle.
 import fs from 'node:fs';
 import { Sim, DT } from '../src/sim/physics.ts';
+import { buildTable, TABLE_OPTS } from '../src/sim/table.ts';
 import { mulberry32 } from '../src/sim/rng.ts';
 const N = +(process.argv[2] || 600);
 const V = process.argv[3] ? JSON.parse(process.argv[3]) : {};   // physics param overrides for tuning
 const rng = mulberry32(7);
-const mk = () => { const s = new Sim(1); Object.assign(s.p, V); return s; };
+const TV = V.table || {}; delete V.table;   // {"table":{...}}: table layout overrides (TABLE_OPTS), the rest are physics params
+const mk = () => { const s = new Sim(1, buildTable({ ...TABLE_OPTS, ...TV })); Object.assign(s.p, V); return s; };
 function crook(s, b) { // ball at rest on a raised flipper
   for (let i = 0; i < 2; i++) { const f = s.flippers[i]; if (!f.pressed) continue; const along = (b.x - f.px) * (i === 0 ? 1 : -1); const dy = b.y - f.py; if (along > -0.005 && along < f.len + 0.01 && dy > -0.01 && dy < 0.06) return i; }
   return -1;

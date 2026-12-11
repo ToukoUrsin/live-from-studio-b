@@ -15,7 +15,7 @@ await pool([
 ], 3);
 const vp = J('test-out/voice-proof.json');
 const simAll = [J('test-out/show-sim-all-2.json'), J('test-out/show-sim-all-1.json')];
-const runsAll = ['dumb', 'aim', 'chaos'].flatMap(b => [1, 2].map(e => J('test-out/runs-' + b + '-ep' + e + '.json'))).flat();
+const runsAll = ['dumb', 'track', 'aim', 'chaos'].flatMap(b => [1, 2].map(e => J('test-out/runs-' + b + '-ep' + e + '.json'))).flat();
 const qs = a => { const s = [...a].sort((x, y) => x - y); const at = p => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(3); return { n: s.length, med: at(0.5), p95: at(0.95), max: +s[s.length - 1].toFixed(3) }; };
 const voice = {
   note: 'cover: audio-clock seconds from a wrong-target hit to the first audible sample (|x| > 0.02) of the cast cover line, over every wrong hit with a cover in the director-cut bot shows (the onsets are decoded in Chromium by tools/voice-proof.mjs). highlight: seconds between the lit caption word and the same word in ElevenLabs Scribe word times of the same file, |error|, on lines where both agree on every word; even = words spread evenly over the clip',
@@ -44,7 +44,7 @@ const numbers = {
   aimTable: { reachable: Object.keys(sim.aim.reach || {}).length, unreachable: sim.aim.unreachable, noTenMsWindow: sim.aim.notAimable },
   stuckScan: { postDown: J('test-out/stuck-scan-base.json'), postUp: J('test-out/stuck-scan-post.json') },
   bots: {
-    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
+    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). dumb = random late flipping, track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
     directorsCut: { ...bots('test-out/show-sim-all-2.json'), ...bots('test-out/show-sim-all-1.json') },
     everyLine: bots('test-out/show-sim-aim-both-every.json'),
   },

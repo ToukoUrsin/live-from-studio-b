@@ -97,8 +97,16 @@ export class AudioEngine {
   /** the music swells (house lights up) or settles back: level 1 is the normal mix */
   swell(level: number, t = 0.8) { this.buses.music.gain.setTargetAtTime(0.42 * level, this.now, t / 3); }
   fadeOut(p: Playing | null, t = 0.4) { if (!p) return; try { p.gain.gain.setTargetAtTime(0, this.now, t / 3); p.src.stop(this.now + t + 0.1); } catch { /* already stopped */ } }
-  private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.05); }
-  private voiceOff() { this.voices = Math.max(0, this.voices - 1); if (!this.voices) { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); } }
+  private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(this.covering ? 0.1 : 0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(this.covering ? 0.25 : 0.5, this.now, 0.05); }
+  private voiceOff() { this.voices = Math.max(0, this.voices - 1); if (!this.voices && !this.covering) { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); } }
+  /** the cast covering a wrong sound: the table drops 20 dB and the music and beds to a quarter, so the cover line is heard over the toy */
+  private covering = false;
+  coverDuck(on: boolean) {
+    this.covering = on;
+    if (on) { this.duckNode.gain.setTargetAtTime(0.1, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.25, this.now, 0.05); }
+    else if (this.voices) { this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.1); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.1); }
+    else { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); }
+  }
   get speaking() { return this.voices > 0; }
   /** table mechanics on or off (off on the title, where the table plays itself) */
   tableOn(on: boolean) { this.buses.table.gain.setTargetAtTime(on ? 0.42 : 0, this.now, 0.05); }

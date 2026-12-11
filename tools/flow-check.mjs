@@ -1,0 +1,61 @@
+// Title, resume and shot-guide flow (run through drun with playwright): node tools/flow-check.mjs
+// 1) EVERY LINE on the title, then Space (and a click on the title) starts an every-line show; 2) a drain after the last cue is saved,
+// so reload + RESUME keeps the ball count and listeners; 3) a ball cradled on a held flipper during a cue shows the shot guide (screenshot).
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import { chromium } from 'playwright';
+const SITE = path.resolve('site'); const OUT = path.resolve('test-out/flow'); fs.mkdirSync(OUT, { recursive: true });
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer((req, res) => { const u = decodeURIComponent(req.url.split('?')[0]); const f = path.join(SITE, u === '/' ? 'index.html' : u); if (!f.startsWith(SITE) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rep = { errors: [], checks: {} }; const ok = (k, v, info) => { rep.checks[k] = { pass: !!v, ...(info || {}) }; };
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const open = async () => { const page = await ctx.newPage(); page.on('pageerror', e => rep.errors.push(String(e).slice(0, 300))); await page.goto('http://localhost:' + port + '/'); await page.waitForFunction(() => window.__ready, null, { timeout: 30000 }); await sleep(800); return page; };
+const G = p => p.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, every: g.everyLine, cues: g.showCues(), live: g.live, ball: g.ball, lis: g.listeners, drains: g.drains, gt: +g.gt.toFixed(1) }; });
+const waitFor = async (p, fn, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(fn)) return true; await sleep(200); } return false; };
+try {
+  // 1) the cut toggle: click it (focus stays on the button), then Space
+  let page = await open();
+  await page.evaluate(() => localStorage.clear());
+  await page.click('#tCut'); const label = await page.textContent('#tCut');
+  await page.keyboard.press('Space'); await sleep(1500);
+  let s = await G(page); ok('everyLineBySpace', s.every && /EVERY/.test(label), { label, ...s });
+  // the stored choice after the show started (Space must not toggle it back)
+  ok('cutRemembered', await page.evaluate(() => localStorage.getItem('bumper36.cut')) === 'every');
+  // 2) straight to air, answer the first cue, then drain: the save must follow the drain
+  await page.keyboard.press('KeyS'); await waitFor(page, () => window.__b36.game.live, 30000);
+  await waitFor(page, () => { const g = window.__b36.game; return g.active && !g.active.done && g.active.objId; }, 60000);
+  await page.evaluate(() => { const g = window.__b36.game; g.onObject(g.active.objId, 'direct'); });
+  await waitFor(page, () => !!localStorage.getItem('bumper36.resume'), 15000);
+  const before = await G(page);
+  // drain the ball: drop it straight down the middle with the post down
+  await waitFor(page, () => window.__b36.game.sim.balls.length === 1 && !window.__b36.game.sim.ballOnPlunger(), 20000);
+  await page.evaluate(() => { const g = window.__b36.game; g.saveUntil = 0; g.postT = 0; const b = g.sim.balls[0]; b.x = 0; b.y = 0.03; b.vx = 0; b.vy = -1.5; });
+  await waitFor(page, () => window.__b36.game.ball >= 2 || window.__b36.game.drains > 0, 10000); await sleep(800);
+  const after = await G(page); const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bumper36.resume') || 'null'));
+  ok('savedOnDrain', saved && saved.ball === after.ball && saved.drains === after.drains, { before, after, saved: saved && { ball: saved.ball, drains: saved.drains, listeners: saved.listeners } });
+  await page.reload(); await page.waitForFunction(() => window.__ready, null, { timeout: 30000 }); await sleep(800);
+  await page.keyboard.press('KeyR'); await sleep(1500);
+  const res = await G(page); ok('resumeKeepsBall', res.ball === after.ball && res.lis === saved?.listeners && res.every === true, { res });
+  // 3) the shot guide: wait for a cue, hold the left flipper and set a ball down in its cradle
+  await waitFor(page, () => { const g = window.__b36.game; return g.live && g.active && !g.active.done && g.active.objId; }, 90000);
+  await waitFor(page, () => window.__b36.game.sim.balls.length === 1 && !window.__b36.game.sim.ballOnPlunger(), 20000);
+  const gd = await page.evaluate(async () => {
+    const g = window.__b36.game; g.flipper(0, true); const f = g.sim.flippers[0]; const b = g.sim.balls[0];
+    b.x = f.px + 0.03; b.y = f.py + 0.04; b.vx = 0; b.vy = 0;
+    await new Promise(r => setTimeout(r, 1500));
+    return { guide: g.guide, ball: [b.x, b.y], pivot: [f.px, f.py], cue: g.active && g.active.objId };
+  });
+  await page.screenshot({ path: OUT + '/guide.png' });
+  ok('guideShows', gd.guide && gd.guide.on > 0, gd);
+  await page.evaluate(() => window.__b36.game.flipper(0, false)); await sleep(250); await page.screenshot({ path: OUT + '/guide-release.png' });
+  // 1b) a click on the title (not on a button) with EVERY LINE on
+  page = await open(); await page.evaluate(() => localStorage.removeItem('bumper36.resume'));
+  const lab2 = await page.textContent('#tCut'); await page.mouse.click(640, 200); await sleep(1500); s = await G(page);
+  ok('everyLineByClick', s.every && /EVERY/.test(lab2), { lab2, ...s });
+} catch (e) { rep.errors.push('flow: ' + String(e).slice(0, 400)); }
+fs.writeFileSync(OUT + '/flow.json', JSON.stringify(rep, null, 1));
+console.log(JSON.stringify(rep));
+await browser.close(); srv.close();
+process.exit(rep.errors.length || Object.values(rep.checks).some(c => !c.pass) ? 1 : 0);

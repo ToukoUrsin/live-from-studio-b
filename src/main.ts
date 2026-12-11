@@ -78,6 +78,8 @@ function startShow(resume?: SavedShow) {
   // the rehearsal plays only in a session's first show; that show also gets longer cue windows
   game.firstShow = !resume && showsPlayed === 0; if (showsPlayed > 0) game.skipReh = true; showsPlayed++;
   if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
+  // say which cut is playing, so a player who picked EVERY LINE on the title sees it took
+  if (game.everyLine) ui.event('EVERY LINE', 'The whole 1936 script tonight: about ' + (ep.id === 'ep1' ? 9 : 7) + ' minutes on the air', 'info');
   platform.track('show_start', { tier, show: showId, cut: game.everyLine ? 'every' : 'director', resume: resume ? 1 : 0 });
 }
 ui.endedCb = (r: Result) => {
@@ -179,7 +181,7 @@ function showTitle() {
     } else rb?.remove();
     let rt = document.getElementById('tRoutes');
     if (!rt) { rt = document.createElement('div'); rt.id = 'tRoutes'; row.after(rt); }
-    rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>every gold cue on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
+    rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>most gold cues on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
   }
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().filter(k => ENDING_ORDER.includes(k)).length + '/' + ENDING_ORDER.length;
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
@@ -247,6 +249,19 @@ function adapt(dt: number) {
 // ---------------- loop ----------------
 const titleEl = document.getElementById('title')!;
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
+/** the banner never prints over the apron's own lettering: while the apron is on screen the banner becomes a plate laid over the
+ *  whole apron (opaque, the apron's width), else it sits in its usual slot at the bottom of the playfield */
+let bannerEl: HTMLElement | null = null; let bannerOn = '';
+function placeBanner() {
+  const el = bannerEl ||= document.getElementById('banner'); if (!el || !view) return;
+  const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
+  const top = tl.y, bot = Math.min(br.y, innerHeight - 2), h = bot - top;
+  const onApron = el.classList.contains('show') && top > innerHeight * 0.45 && h > 26;
+  const key = onApron ? [Math.round(tl.x), Math.round(top), Math.round(br.x), Math.round(h)].join(',') : '';
+  if (key === bannerOn) return; bannerOn = key; const s = el.style;
+  if (!onApron) { for (const p of ['left', 'right', 'top', 'bottom', 'width', 'height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom']) s.removeProperty(p); return; }
+  Object.assign(s, { left: tl.x + 'px', right: 'auto', width: (br.x - tl.x) + 'px', maxWidth: 'none', top: top + 'px', bottom: 'auto', height: h + 'px', margin: '0', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,10,5,.95)', borderTop: '2px solid #c9a24a', borderBottom: '2px solid #c9a24a', fontSize: Math.max(16, Math.min(32, h * 0.42)) + 'px' });
+}
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const a = performance.now();
@@ -256,6 +271,7 @@ function frame(now: number) {
   // software GL: the attract table behind the title card draws every other frame (the card and its buttons stay at full rate)
   if (soft) view.setRenderEvery(halfRate || !titleEl.classList.contains('hidden') ? 2 : 1);
   view.render(v, paused ? 0 : dt);
+  placeBanner();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
   if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
