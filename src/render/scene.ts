@@ -813,7 +813,15 @@ export class TableView {
   }
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
   private coH = 0; private coW = 0; private coMid = ''; private coPick = ''; private coSide = '';
+  /** ui.ts sets the callout's whole className on each new cue ('live', 'ok', ...), which drops the side classes this view
+   *  added: the cached side and key start over then (a stale 'm' left the full pill beside the apron card, round 11) */
+  private coSet = '';
   private placeCallout(v: ViewState) {
+    const el = this.coEl ||= document.getElementById('callout');
+    if (el && el.className !== this.coSet) { this.coKey = ''; this.coSide = ''; this.coMid = ''; }
+    this.placeCallout0(v); if (el) this.coSet = el.className;
+  }
+  private placeCallout0(v: ViewState) {
     if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) { this.coUpX = NaN; return; }
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
     const T = this.table; const t = T.targets.find(q => q.id === this.coId); const b = T.circles.find(q => q.id === this.coId);
