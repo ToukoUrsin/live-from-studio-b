@@ -30,6 +30,9 @@ export interface ViewState {
   guide?: { x: number; y: number; tx: number; ty: number; on: number } | null;
   upPost?: number;                       // 0..1 how far the centre up-post has risen
   // the cue, for drawing it on the playfield: called object id, the armed temptations (object id + what comes true), clock 1..0 and seconds left
+  // the finale (THE CLOSING LINE): seconds in and length, phase (bow: the stories come back; run: gold targets one after another; out: clear),
+  // the lit target of the gold run, step index and count, 0..1 through the step, hits, the toys taking the bow, house-light swell 0..1
+  finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
@@ -655,8 +658,10 @@ export class TableView {
     // baked tiers: lightning and the storm scale the unlit colours
     if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
-    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
-      if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
+    // the finale's house lights: a warm wash over the room while the closing theme swells (hook: v.finale.swell)
+    const hl = v.finale?.swell ?? 0;
+    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1) + hl.toFixed(2); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : hl > 0.02 ? 'rgba(255,190,110,' + (hl * 0.16).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
+      if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else if (hl > 0.02) fx.set(1, 190 / 255, 110 / 255, hl * 0.16); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
     this.updateGuide(v, now); this.updateUpPost(v);
     // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
     if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;

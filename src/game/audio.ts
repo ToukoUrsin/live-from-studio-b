@@ -2,7 +2,14 @@
 // While a line plays the table bus ducks by 10 dB so no cue is lost under the machine.
 // Table sounds are synthesised; on-air effects, lines and music are the recorded files in public/audio.
 export type BusName = 'voice' | 'onair' | 'table' | 'music' | 'bed';
-export interface Playing { src: AudioBufferSourceNode; gain: GainNode; dur: number; ended: Promise<void> }
+/** at: the audio-clock time the source starts; first: the audio-clock time of its first audible sample (|x| > 0.02) */
+export interface Playing { src: AudioBufferSourceNode; gain: GainNode; dur: number; ended: Promise<void>; at?: number; first?: number }
+/** seconds from `from` to the first sample louder than -34 dBFS (the first audible sound of a recording) */
+export function onsetOf(b: AudioBuffer, from = 0): number {
+  const d = b.getChannelData(0), sr = b.sampleRate; const i0 = Math.max(0, Math.floor(from * sr)), i1 = Math.min(d.length, i0 + sr * 3);
+  for (let i = i0; i < i1; i++) if (d[i] > 0.02 || d[i] < -0.02) return (i - i0) / sr;
+  return 0;
+}
 
 export class AudioEngine {
   ctx: AudioContext; master: GainNode; buses: Record<BusName, GainNode>; duckNode: GainNode; musicDuck: GainNode;
@@ -60,7 +67,7 @@ export class AudioEngine {
     return p;
   }
   /** deadline (s, wall clock): if the file is not loaded by then, give up and return null (the caller shows a caption instead) */
-  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number; deadline?: number; segs?: [number, number][] } = {}): Promise<Playing | null> {
+  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number; deadline?: number; segs?: [number, number][]; offset?: number } = {}): Promise<Playing | null> {
     let b: AudioBuffer | null | undefined;
     const dl = o.deadline ?? (o.loop ? undefined : url.includes('/music/') ? 2 : url.includes('/sfx/') ? 0.5 : undefined);
     if (dl != null) {
@@ -70,22 +77,25 @@ export class AudioEngine {
     if (!b) return null;
     const ctx = this.ctx; let src = ctx.createBufferSource(); src.buffer = b; src.loop = !!o.loop; src.playbackRate.value = o.rate ?? 1;
     const gain = ctx.createGain(); gain.gain.value = o.gain ?? 1; gain.connect(this.buses[bus]);
-    let dur = b.duration / (o.rate ?? 1);
+    const off = Math.max(0, Math.min(o.offset ?? 0, b.duration - 0.05));
+    let dur = (b.duration - off) / (o.rate ?? 1); let at = 0, first = 0;
     if (o.segs?.length) {
       // only these stretches of the recording, back to back with a breath between, each faded in and out over 12 ms
-      const t0 = Math.max(ctx.currentTime, o.when ?? 0); let at = t0;
+      const t0 = Math.max(ctx.currentTime, o.when ?? 0); at = t0; first = t0 + onsetOf(b, o.segs[0][0]);
       o.segs.forEach(([off, len], k) => {
         const s = k ? ctx.createBufferSource() : src; if (k) s.buffer = b; const g = ctx.createGain(); s.connect(g); g.connect(gain);
         g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.012); g.gain.setValueAtTime(1, at + Math.max(0.013, len - 0.012)); g.gain.linearRampToValueAtTime(0, at + len);
         s.start(at, off, len); at += len + 0.06; src = s;
       });
-      dur = at - 0.06 - t0;
-    } else { src.connect(gain); src.start(o.when ?? 0); }
+      dur = at - 0.06 - t0; at = t0;
+    } else { src.connect(gain); at = Math.max(ctx.currentTime, o.when ?? 0); src.start(at, off); first = at + (bus === 'voice' ? onsetOf(b, off) : 0); }
     this.played.push(url.split('/').pop()!); if (this.played.length > 400) this.played.shift();
     const ended = new Promise<void>(r => { src.onended = () => r(); });
     if (bus === 'voice') { this.voiceOn(); void ended.then(() => this.voiceOff()); }
-    return { src, gain, dur, ended };
+    return { src, gain, dur, ended, at, first };
   }
+  /** the music swells (house lights up) or settles back: level 1 is the normal mix */
+  swell(level: number, t = 0.8) { this.buses.music.gain.setTargetAtTime(0.42 * level, this.now, t / 3); }
   fadeOut(p: Playing | null, t = 0.4) { if (!p) return; try { p.gain.gain.setTargetAtTime(0, this.now, t / 3); p.src.stop(this.now + t + 0.1); } catch { /* already stopped */ } }
   private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.05); }
   private voiceOff() { this.voices = Math.max(0, this.voices - 1); if (!this.voices) { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); } }
@@ -119,6 +129,8 @@ export class AudioEngine {
   knocker() { this.tone(70, 35, 0.25, 1.0, 'square'); this.nz(0.12, 300, 0.7, 0.9); }
   tiltWarn() { this.tone(110, 100, 0.3, 0.6, 'sawtooth'); }
   nudge() { this.nz(0.08, 160, 0.7, 0.7, 'lowpass'); }
+  /** the morning paper lands: a low thump and a slap of paper */
+  thud() { this.tone(90, 40, 0.35, 1.0, 'sine', 'onair'); this.nz(0.09, 1800, 0.6, 0.7, 'bandpass', 'onair'); this.nz(0.2, 500, 0.5, 0.5, 'lowpass', 'onair'); }
   jackpot() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.chime(f, 0.32, i * 0.07)); }
   roll(speed: number, live: boolean) {
     const g = live ? Math.min(0.55, speed * 0.16) : 0; this.rollGain.gain.setTargetAtTime(g, this.now, 0.05);

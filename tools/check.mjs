@@ -60,6 +60,12 @@ try {
     rep.rehearsalLeak = rep.cue.live && /REHEARSAL/.test(rep.cueCard.label);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(() => window.__b36.game.signOffEarly());
+    // the finale: curtain call (every story back on the table), then the gold run under the sign-off
+    await page.waitForFunction(() => window.__b36.game.finale, null, { timeout: 60000 }).catch(() => {}); await sleep(1800);
+    await page.screenshot({ path: OUT + '/' + TAG + '07b-finale-bow.png' });
+    await page.waitForFunction(() => window.__b36.game.finale?.phase === 'run' && window.__b36.game.finale.i >= 2, null, { timeout: 30000 }).catch(() => {}); await sleep(600);
+    await page.screenshot({ path: OUT + '/' + TAG + '07c-finale-run.png' });
+    rep.finale = await page.evaluate(() => { const f = window.__b36.game.finale; return f && { phase: f.phase, i: f.i, n: f.n, hits: f.hits, toys: f.toys, len: +f.len.toFixed(1), cue: document.querySelector('#cueLabel')?.textContent || '' }; });
     await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }).catch(() => {}); await sleep(1500);
     await page.screenshot({ path: OUT + '/' + TAG + '08-paper.png' }); rep.paperState = await page.evaluate(() => window.__b36.state);
     await page.click('#pCred').catch(() => {}); await sleep(400); await page.screenshot({ path: OUT + '/' + TAG + '09-credits.png' }); await page.keyboard.press('Escape');

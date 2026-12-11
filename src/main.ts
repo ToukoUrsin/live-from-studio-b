@@ -8,7 +8,7 @@ import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
-import { UI, buildDom, showGallery } from './ui/ui.ts';
+import { UI, buildDom, showGallery, howMadeHtml } from './ui/ui.ts';
 import * as platform from './platform.ts';
 
 const root = document.getElementById('root')!;
@@ -92,7 +92,7 @@ function setPaused(p: boolean) {
   if (p) void audio.ctx.suspend(); else audio.resume();
   if (p && game) game.sim.flippers.forEach(f => (f.pressed = false));
 }
-function openOverlay(id: 'credits' | 'gallery') { if (id === 'gallery') showGallery(); document.getElementById(id)!.classList.remove('hidden'); }
+function openOverlay(id: 'credits' | 'gallery') { if (id === 'gallery') showGallery(); if (id === 'credits') document.getElementById('howMade')!.innerHTML = howMadeHtml(); document.getElementById(id)!.classList.remove('hidden'); }
 function closeOverlays() { let any = false; for (const id of ['credits', 'gallery']) { const e = document.getElementById(id)!; if (!e.classList.contains('hidden')) { e.classList.add('hidden'); any = true; } } return any; }
 platform.bind({ pause: p => { if (state === 'play') setPaused(p); }, mute: m => audio.setMuted(m || userMuted) });
 let userMuted = false;

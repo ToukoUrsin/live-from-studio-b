@@ -2,6 +2,8 @@
 import type { UIHooks, CueView, Result } from '../game/game.ts';
 import { ENDINGS, loadEndings } from '../game/game.ts';
 import ALIGN from '../data/align.json';
+// written by tools/make-numbers.mjs before it builds the site (the same numbers as numbers.json "voice")
+import NUM from '../data/proof.json';
 const pl = (n: number, w: string) => (n === 1 ? w : w + 's');
 import { drawIcon } from '../render/art.ts';
 
@@ -56,6 +58,7 @@ export function buildDom(root: HTMLElement) {
   <p>Voices, sound effects and music made with ElevenLabs.</p>
   <p>The two scripts are real NBC broadcasts of <i>Uncle Sam's Forest Rangers</i>, aired May 29 and June 5, 1936, from the National Farm and Home Hour (archive.org).</p>
   <p>Fonts: Limelight, Poiret One and Courier Prime, SIL Open Font License (OFL), via Fontsource. 3D: three.js (MIT). All table art, toys and textures are drawn in code for this game and released CC0; no third-party art or paid assets. No network logos.</p>
+  <div class="howmade" id="howMade"></div>
   <p class="small">Esc or click to close</p>
 </div></div>
 <div id="gallery" class="ov hidden"><div class="pcard"><h2>ENDINGS FOUND</h2><div class="gal" id="galGrid"></div><p class="small">Every wrong sound that comes true changes how the announcer signs off. Esc or click to close.</p></div></div>
@@ -78,7 +81,7 @@ export class UI implements UIHooks {
     $('#who').textContent = (WHO[who] || who) + (kind === 'adlib' ? '  \u00b7 AD-LIB' : '');
     const al = (ALIGN as any)[file]; const parts = text.split(/(\s+)/); const words = parts.filter(p => p.trim());
     const tEl = $('#text'); tEl.innerHTML = ''; this.words = []; this.wordFile = file;
-    const ws: number[] = al && al.w && al.w.length === words.length ? al.w.map((w: number[]) => w[0]) : words.map((_, i) => (al ? al.t0 + (al.t1 - al.t0) * i / words.length : i * 0.3));
+    const ws: number[] = al && al.w && al.w.length === words.length ? al.w.map((w: number[]) => w[0]) : words.map((_, i) => (al ? (al.t1 - al.t0) * i / words.length : i * 0.3));
     let wi = 0;
     for (const p of parts) { if (!p.trim()) { tEl.append(p); continue; } const s = document.createElement('span'); s.textContent = p; tEl.append(s); this.words.push({ el: s, t: ws[wi++] ?? 0 }); }
   }
@@ -162,7 +165,7 @@ export class UI implements UIHooks {
   }
   paper(r: Result, board: Promise<{ name: string; score: number; me: boolean }[] | null>) {
     const e = ENDINGS[r.ending] || ENDINGS['']; const n = ENDING_ORDER.indexOf(r.ending) + 1;
-    const card = $('#paperCard');
+    const card = $('#paperCard'); card.classList.remove('slam'); void card.offsetWidth; card.classList.add('slam');
     card.innerHTML = `
 <div class="mast">THE MORNING RADIO HERALD</div>
 <div class="dateline"><span>${r.date || 'SATURDAY, JUNE 6, 1936'}</span><span>RADIO EDITION</span><span>TWO CENTS</span></div>
@@ -175,10 +178,10 @@ export class UI implements UIHooks {
     <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
     <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed &middot; <b>${r.drains ?? 0}</b> ${pl(r.drains ?? 0, 'drain')}${r.standby ? ' &middot; <b>' + r.standby + '</b> stand-by' : ''}</div>
     <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true</div>
-    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>
+    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}
   </div>
 </div>
-<div class="ending">${r.tier === 'flop' ? 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + (!(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="ending">${r.tier === 'flop' ? 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
 <div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? undefined : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>
 <div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;
@@ -187,5 +190,15 @@ export class UI implements UIHooks {
 }
 export function galleryHtml(found: string[], cur?: string) {
   return ENDING_ORDER.map((k, i) => { const e = ENDINGS[k]; const has = found.includes(k); return '<div class="gcell' + (has ? ' has' : '') + (k === cur ? ' cur' : '') + '"><span class="gn">' + (i + 1) + '</span>' + (has ? esc(e.name) : '? ? ?') + '</div>'; }).join('');
+}
+/** "How the show is made" in the credits: one sentence per measured number, all from numbers.json (tools/make-numbers.mjs) */
+export function howMadeHtml(): string {
+  const v = (NUM as any).voice; if (!v) return '';
+  const ms = (x: number) => Math.round(x * 1000).toLocaleString('en-US') + ' ms';
+  const s: string[] = [];
+  if (v.lines) s.push(v.lines.total + ' recorded lines: ' + v.lines.branch + ' of them are takes for a story branch or a cover the cast only says if you set something loose.');
+  if (v.cover) s.push('The cast answers a wrong sound ' + ms(v.cover.med) + ' after the hit (median, 95% within ' + ms(v.cover.p95) + '; the wrong sound itself has the first 550 ms), measured on the audio clock to the first sound of the cover line in ' + v.cover.shows + ' bot shows.');
+  if (v.highlight) s.push('The lit caption word is ' + ms(v.highlight.timestamps.med) + ' from the spoken word (median, ' + v.highlight.words.toLocaleString('en-US') + ' words) using the ElevenLabs character timestamps of each recording; spread evenly over each clip it would be ' + ms(v.highlight.even.med) + ' off.');
+  return '<h3>HOW THE SHOW IS MADE</h3>' + s.map(x => '<p>' + esc(x) + '</p>').join('') + '<p class="small">Measured by tools/make-numbers.mjs; the details are in numbers.json.</p>';
 }
 export function showGallery() { $('#galGrid').innerHTML = galleryHtml(loadEndings()); }

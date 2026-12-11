@@ -233,3 +233,9 @@ html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
 }
 @media (max-height: 860px) and (max-aspect-ratio: 4/3) { .tcard h1 { font-size: min(9vh, 12vw); } .t-pitch { display: none; } }
 .portrait .line { justify-content: flex-start; }
+/* hooks (play stream): the paper slams in at the end of the finale; the credits' "How the show is made" card */
+.paper.slam { animation: paperslam .42s cubic-bezier(.25,1.5,.5,1); }
+@keyframes paperslam { from { transform: rotate(-7deg) scale(1.8); opacity: 0; } 55% { opacity: 1; } }
+.howmade { text-align: left; font-size: .78em; line-height: 1.35; border-top: 1px solid rgba(217,178,90,.4); margin-top: .6em; padding-top: .3em; }
+.howmade h3 { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .08em; margin: .2em 0 .3em; text-align: center; }
+.howmade p { margin: .25em 0; }

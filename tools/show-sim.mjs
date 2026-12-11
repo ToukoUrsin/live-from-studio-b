@@ -12,6 +12,8 @@ const TRACES = [];
 const A6 = process.argv[6] || ''; const VAR = A6 === 'every' ? { game: { everyLine: true } } : A6.startsWith('b64:') ? JSON.parse(Buffer.from(A6.slice(4), 'base64').toString()) : JSON.parse(A6 || '{}'); Object.assign(TABLE_OPTS, VAR.table || {}); Object.assign(DEFAULT_PARAMS, VAR.sim || {});
 const { Game } = await import('../src/game/game.ts');
 const { EP2_PROPS, EP1_PROPS } = await import('../src/game/props.ts');
+/** SEED0 (env): first seed, for a fresh set of shows to check a rule on (runs file gets a -s<SEED0> suffix) */
+const SEED0 = +(process.env.SEED0 || 1000);
 const SHOWS = +(process.argv[2] || 20); const SKILL = process.argv[3] || 'both'; const EPS = process.argv[4] || '2'; const INF = process.argv[5] === 'inf';
 globalThis.localStorage = { _s: {}, getItem(k) { return this._s[k] ?? null; }, setItem(k, v) { this._s[k] = String(v); } };
 
@@ -39,14 +41,18 @@ function mp3Dur(path) {
   durCache.set(path, d); return d;
 }
 const noop = () => {};
+// first audible sample of every line (tools/voice-proof.mjs decodes them in Chromium): [from 0, from the speech start]
+const ONSETS = fs.existsSync('test-out/voice-proof.json') ? JSON.parse(fs.readFileSync('test-out/voice-proof.json', 'utf8')).onsets : null;
 function mkAudio() {
-  const a = { ctx: { currentTime: 0 }, muted: false, played: [], missing: [], speaking: false, _v: 0 };
+  // the audio clock is the game clock here (the stub plays nothing); a voice line's first sample is its start plus the decoded onset
+  const a = { ctx: { currentTime: 0 }, muted: false, played: [], missing: [], speaking: false, _v: 0, _g: null, get now() { return this._g ? this._g.gt : 0; } };
   a.load = async url => mp3Dur('public/' + url) == null ? null : {};
-  a.play = async (url, bus) => {
+  a.play = async (url, bus, o = {}) => {
     const d = mp3Dur('public/' + url); if (d == null) { a.missing.push(url); return null; }
-    a.played.push(url.split('/').pop());
+    const id = url.split('/').pop().replace(/\.mp3$/, ''); a.played.push(id + '.mp3');
     if (bus === 'voice') { a._v++; a.speaking = true; }
-    return { src: {}, gain: {}, dur: d, ended: Promise.resolve() };
+    const at = a.now, on = ONSETS?.[id]; const first = at + (bus === 'voice' && on ? (o.offset ? on[1] : on[0]) ?? 0 : 0);
+    return { src: {}, gain: {}, dur: d - (o.offset || 0), ended: Promise.resolve(), at, first };
   };
   return new Proxy(a, { get(t, k) { return k in t ? t[k] : noop; } });
 }
@@ -60,7 +66,7 @@ async function runShow(seed, skill, epNo) {
   const ep = JSON.parse(fs.readFileSync('src/data/episode' + epNo + '.json', 'utf8'));
   const props = epNo === 1 ? EP1_PROPS : EP2_PROPS;
   const log = []; const audio = mkAudio(); const ui = mkUI(log);
-  const g = new Game(audio, ui, ep, props, seed); g.bot = true; g.botSkill = skill === 'dumb' ? 'dumb' : 'aim'; g.botChaos = skill === 'chaos' ? 1 : skill === 'mixed' ? 0.25 : 0;
+  const g = new Game(audio, ui, ep, props, seed); audio._g = g; g.bot = true; g.botSkill = skill === 'dumb' ? 'dumb' : 'aim'; g.botChaos = skill === 'chaos' ? 1 : skill === 'mixed' ? 0.25 : 0;
   if (INF) g.ballsTotal = 99; Object.assign(g, VAR.game || {});
   const lisBy = {}; const addL = g.addListeners.bind(g); g.addListeners = (n, why) => { const before = g.listeners; addL(n, why); const d = g.listeners - before; if (d) { const k = (why || 'playfield').replace(/ \(.*$/, '').replace(/^ON CUE: .*/, 'ON CUE').replace(/^JACKPOT.*/, 'JACKPOT'); const kk = g.wizard ? 'CLOSING' : g.live ? k : 'pre'; lisBy[kk] = (lisBy[kk] || 0) + d; } };
   g.start();
@@ -73,21 +79,23 @@ async function runShow(seed, skill, epNo) {
   while (!ui.endedR && t < 1800) { g.update(H); t += H; if ((++n & 3) === 0) await new Promise(r => setImmediate(r)); else await null; }
   const r = ui.endedR || {};
   const dump = ui.endedR ? null : { gt: +g.gt.toFixed(1), step: g.stepId, live: g.live, over: g.over, ball: g.ball, balls: g.sim.balls.map(b => [+b.x.toFixed(3), +b.y.toFixed(3), +b.vx.toFixed(2), +b.vy.toFixed(2), b.live, b.inLane]), onPlunger: g.sim.ballOnPlunger(), active: g.active && { id: g.active.st.id, t: +g.active.t.toFixed(1), done: g.active.done }, wizard: g.wizard, multiball: g.multiball, drainHold: g.drainHold, autoLaunchAt: g.autoLaunchAt, timers: g.timers.length, tilted: g.tilted, last: log.slice(-12) };
-  return { dump, tier: r.tier, seed, skill, ep: epNo, secs: +t.toFixed(1), natural: !!ui.endedR && !r.endedEarly, endedEarly: !!r.endedEarly, timedOut: !ui.endedR, listeners: r.listeners, ending: (r.ending || 'clean') + (r.tier === 'great' ? '' : r.tier === 'wild' ? ' (wild)' : ' (flop)'), air: +g.airSecs.toFixed(1), cueLog: g.cueLog, head: r.head, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story ?? 0, aimed: g.aimedStories, bestCombo: r.bestCombo, cues: g.showCues(), flags: (r.flags || []).length, redLog: g.redLog, standby: r.standby ?? 0, airDrains: r.drains ?? 0, demoAt: +g.demoAt.toFixed(1), postKicks: g.hitCount.postkick || 0, lisBy, wizShare: r.listeners ? +(g.wizGain / r.listeners).toFixed(3) : 0, searches: log.filter(e => e === 'BALL SEARCH').length, lastStep: g.stepId, reached: g.signOffStep || g.stepId,
+  return { dump, tier: r.tier, seed, skill, ep: epNo, secs: +t.toFixed(1), natural: !!ui.endedR && !r.endedEarly, endedEarly: !!r.endedEarly, timedOut: !ui.endedR, listeners: r.listeners, ending: (r.ending || 'clean') + (r.tier === 'great' ? '' : r.tier === 'wild' ? ' (wild)' : ' (flop)'), air: +g.airSecs.toFixed(1), cueLog: g.cueLog, head: r.head, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story ?? 0, aimed: g.aimedStories, bestCombo: r.bestCombo, cues: g.showCues(), flags: (r.flags || []).length, redLog: g.redLog, standby: r.standby ?? 0, airDrains: r.drains ?? 0, demoAt: +g.demoAt.toFixed(1), postKicks: g.hitCount.postkick || 0, lisBy, wizShare: r.listeners ? +(g.wizGain / r.listeners).toFixed(3) : 0, searches: log.filter(e => e === 'BALL SEARCH').length, cover: g.coverLog, cleanLog: g.cleanLog, finale: r.finale || null, lastStep: g.stepId, reached: g.signOffStep || g.stepId,
     lives: g.lifeLog.map(x => +x.toFixed(1)), raw: g.flightLog.map(x => +x.toFixed(1)), saves: log.filter(e => e === 'BALL SAVED').length, kick: g.hitCount, missing: audio.missing.length, extra: g.extraBalls, drains, pace: g.pace, spd: g.speedLog };
 }
 const q = a => { const s = [...a].sort((x, y) => x - y); const at = p => s.length ? +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(1) : null; return { n: s.length, p10: at(0.1), p25: at(0.25), med: at(0.5), p75: at(0.75), p90: at(0.9), mean: s.length ? +(s.reduce((x, y) => x + y, 0) / s.length).toFixed(1) : null }; };
 const out = {};
 for (const skill of SKILL === 'both' ? ['aim', 'dumb'] : SKILL === 'all' ? ['dumb', 'aim', 'chaos'] : [SKILL]) for (const epNo of EPS === 'both' ? [2, 1] : [+EPS]) {
   const runs = []; const t0 = Date.now();
-  for (let i = 0; i < SHOWS; i++) runs.push(await runShow(1000 + i * 7919, skill, epNo));
+  for (let i = 0; i < SHOWS; i++) runs.push(await runShow(SEED0 + i * 7919, skill, epNo));
   const key = skill + '-ep' + epNo + (INF ? '-inf' : '') + (process.argv[6] ? ' ' + process.argv[6] : '');
   out[key] = { shows: runs.length, wall: (Date.now() - t0) / 1000, ballLife: q(runs.flatMap(r => r.lives)), drainInterval: q(runs.flatMap(r => r.raw)), showSecs: q(runs.map(r => r.secs)),
     naturalEnd: runs.filter(r => r.natural).length / runs.length, airSecs: q(runs.map(r => r.air)), airSecsNatural: q(runs.filter(r => r.natural).map(r => r.air)),
     tiers: runs.reduce((m, r) => (m[r.tier] = (m[r.tier] || 0) + 1, m), {}), cueHitSecs: q(runs.flatMap(r => r.cueLog.filter(c => c[2] === 'hit').map(c => c[1]))), cueOutcomes: runs.flatMap(r => r.cueLog).reduce((m, c) => (m[c[2]] = (m[c[2]] || 0) + 1, m), {}), timedOut: runs.filter(r => r.timedOut).length, listeners: q(runs.map(r => r.listeners || 0)),
     endings: runs.reduce((m, r) => (m[r.ending] = (m[r.ending] || 0) + 1, m), {}), headlines: runs.reduce((m, r) => (m[r.head] = (m[r.head] || 0) + 1, m), {}), reachedWhenEarly: runs.filter(r => r.endedEarly).map(r => r.reached),
-    ballSpeed: (() => { const s = runs.reduce((a, r) => a.map((x, i) => x + r.spd[i]), [0, 0, 0, 0]); return { dry: +(s[0] / s[1]).toFixed(3), wet: s[3] ? +(s[2] / s[3]).toFixed(3) : null, wetSecs: Math.round(s[3]) }; })(), pace: runs.reduce((m, r) => { for (const k in r.pace) m[k] = +(((m[k] || 0) + r.pace[k] / runs.length)).toFixed(1); return m; }, {}), drains: runs.reduce((m, r) => { for (const k in r.drains) m[k] = (m[k] || 0) + r.drains[k]; return m; }, {}), missingAudio: runs.reduce((s, r) => s + r.missing, 0), stories: q(runs.map(r => r.story)), aimed: q(runs.map(r => r.aimed)), storyShows: runs.filter(r => r.story > 0).length, standby: q(runs.map(r => r.standby)), airDrains: q(runs.map(r => r.airDrains)), demoAt: q(runs.map(r => r.demoAt)), postKicks: runs.reduce((s, r) => s + r.postKicks, 0), ballSearches: runs.reduce((s, r) => s + r.searches, 0), wizShare: q(runs.map(r => r.wizShare * 100)), lisBy: (() => { const m = {}; for (const r of runs) for (const k in r.lisBy) m[k] = (m[k] || 0) + r.lisBy[k] / runs.length; for (const k in m) m[k] = Math.round(m[k]); return m; })(), clean: q(runs.map(r => r.clean)), missed: q(runs.map(r => r.missed)), wrong: q(runs.map(r => r.wrong)) };
+    ballSpeed: (() => { const s = runs.reduce((a, r) => a.map((x, i) => x + r.spd[i]), [0, 0, 0, 0]); return { dry: +(s[0] / s[1]).toFixed(3), wet: s[3] ? +(s[2] / s[3]).toFixed(3) : null, wetSecs: Math.round(s[3]) }; })(), pace: runs.reduce((m, r) => { for (const k in r.pace) m[k] = +(((m[k] || 0) + r.pace[k] / runs.length)).toFixed(1); return m; }, {}), drains: runs.reduce((m, r) => { for (const k in r.drains) m[k] = (m[k] || 0) + r.drains[k]; return m; }, {}), missingAudio: runs.reduce((s, r) => s + r.missing, 0), stories: q(runs.map(r => r.story)), aimed: q(runs.map(r => r.aimed)), storyShows: runs.filter(r => r.story > 0).length, standby: q(runs.map(r => r.standby)), airDrains: q(runs.map(r => r.airDrains)), demoAt: q(runs.map(r => r.demoAt)), postKicks: runs.reduce((s, r) => s + r.postKicks, 0), ballSearches: runs.reduce((s, r) => s + r.searches, 0), wizShare: q(runs.map(r => r.wizShare * 100)), lisBy: (() => { const m = {}; for (const r of runs) for (const k in r.lisBy) m[k] = (m[k] || 0) + r.lisBy[k] / runs.length; for (const k in m) m[k] = Math.round(m[k]); return m; })(), clean: q(runs.map(r => r.clean)), missed: q(runs.map(r => r.missed)), wrong: q(runs.map(r => r.wrong)),
+    coverMs: q(runs.flatMap(r => r.cover.map(x => x * 1000))), coverP95Ms: (() => { const s = runs.flatMap(r => r.cover).sort((x, y) => x - y); return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(0.95 * s.length))] * 1000) : null; })(),
+    finaleSecs: q(runs.map(r => r.finale?.secs ?? 0)), finaleReached: runs.filter(r => r.finale).length, finaleHits: q(runs.map(r => r.finale?.hits ?? 0)), finaleSteps: q(runs.map(r => r.finale?.steps ?? 0)), finaleToys: q(runs.map(r => r.finale?.toys?.length ?? 0)) };
   console.log(key, JSON.stringify(out[key]));
-  fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/runs-' + skill + '-ep' + epNo + (INF ? '-inf' : '') + (VAR.game?.everyLine ? '-every' : '') + '.json', JSON.stringify(runs.map(r => ({ seed: r.seed, secs: r.secs, air: r.air, tier: r.tier, ending: r.ending, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story, standby: r.standby, demoAt: r.demoAt, aimed: r.aimed, bestCombo: r.bestCombo, cues: r.cues, flags: r.flags, redLog: r.redLog, listeners: r.listeners, endedEarly: r.endedEarly, reached: r.reached, dump: r.dump }))));
+  fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/runs-' + skill + '-ep' + epNo + (INF ? '-inf' : '') + (VAR.game?.everyLine ? '-every' : '') + (SEED0 !== 1000 ? '-s' + SEED0 : '') + '.json', JSON.stringify(runs.map(r => ({ seed: r.seed, secs: r.secs, air: r.air, tier: r.tier, ending: r.ending, clean: r.clean, wrong: r.wrong, missed: r.missed, story: r.story, standby: r.standby, demoAt: r.demoAt, aimed: r.aimed, bestCombo: r.bestCombo, cues: r.cues, flags: r.flags, redLog: r.redLog, cleanLog: r.cleanLog, airDrains: r.airDrains, wizShare: r.wizShare, lives: r.lives, cover: r.cover, finale: r.finale, listeners: r.listeners, endedEarly: r.endedEarly, reached: r.reached, dump: r.dump }))));
 }
 fs.mkdirSync('test-out', { recursive: true }); fs.writeFileSync('test-out/drain-traces.json', JSON.stringify(TRACES.map(t => t.map(p => [p[0], p[1]])))); fs.writeFileSync('test-out/drain-traces-full.json', JSON.stringify(TRACES)); fs.writeFileSync('test-out/show-sim-' + SKILL + '-' + EPS + (INF ? '-inf' : '') + (VAR.game?.everyLine ? '-every' : '') + '.json', JSON.stringify(out, null, 1));

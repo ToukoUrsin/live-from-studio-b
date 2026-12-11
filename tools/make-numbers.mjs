@@ -5,15 +5,30 @@ const run = (cmd, args) => new Promise((res, rej) => { const t0 = Date.now(); co
   p.stdout.on('data', d => (out += d)); p.stderr.on('data', d => (out += d)); p.on('close', c => (c === 0 ? res({ out, secs: (Date.now() - t0) / 1000 }) : rej(new Error(cmd + ' ' + args.join(' ') + ' exit ' + c + '\n' + out.slice(-2000))))); });
 const pool = async (jobs, n) => { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < jobs.length) { const k = i++; out[k] = await jobs[k](); } })); return out; };
 const J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+// the voices first (Chromium decodes every line), then the bot shows that use their onsets; the credits card reads src/data/proof.json,
+// written before the build so the site shows these same numbers
+await run('node', ['tools/voice-proof.mjs']);
+await pool([
+  () => run('node', ['tools/show-sim.mjs', '24', 'all', '2']),
+  () => run('node', ['tools/show-sim.mjs', '24', 'all', '1']),
+  () => run('node', ['tools/show-sim.mjs', '8', 'aim', 'both', '-', 'every']),
+], 3);
+const vp = J('test-out/voice-proof.json');
+const simAll = [J('test-out/show-sim-all-2.json'), J('test-out/show-sim-all-1.json')];
+const runsAll = ['dumb', 'aim', 'chaos'].flatMap(b => [1, 2].map(e => J('test-out/runs-' + b + '-ep' + e + '.json'))).flat();
+const qs = a => { const s = [...a].sort((x, y) => x - y); const at = p => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(3); return { n: s.length, med: at(0.5), p95: at(0.95), max: +s[s.length - 1].toFixed(3) }; };
+const voice = {
+  note: 'cover: audio-clock seconds from a wrong-target hit to the first audible sample (|x| > 0.02) of the cast cover line, over every wrong hit with a cover in the director-cut bot shows (the onsets are decoded in Chromium by tools/voice-proof.mjs). highlight: seconds between the lit caption word and the same word in ElevenLabs Scribe word times of the same file, |error|, on lines where both agree on every word; even = words spread evenly over the clip',
+  cover: { ...qs(runsAll.flatMap(r => r.cover || [])), shows: runsAll.length },
+  highlight: vp.highlight, lines: vp.lines, leadFromSpeechStart: vp.leadFromSpeechStart, waveformCheck: vp.waveformCheck,
+};
+fs.writeFileSync('src/data/proof.json', JSON.stringify({ voice: { cover: voice.cover, highlight: { words: vp.highlight.words, timestamps: vp.highlight.timestamps, even: vp.highlight.even }, lines: vp.lines } }) + '\n');
 await run('npm', ['run', 'build']);
 await pool([
   () => run('node', ['tools/sim-test.mjs', '10000']),
   () => run('node', ['tools/stuck-scan.mjs']),
   () => run('node', ['tools/stuck-scan.mjs', '{"post":1}']),
-  () => run('node', ['tools/show-sim.mjs', '24', 'all', '2']),
-  () => run('node', ['tools/show-sim.mjs', '24', 'all', '1']),
-  () => run('node', ['tools/show-sim.mjs', '8', 'aim', 'both', '-', 'every']),
-], 4);
+], 3);
 await run('node', ['tools/load-test.mjs', 'site', '10', '40', '45']);
 const sim = J('test-out/sim-report.json'); const load = J('test-out/load-test.json');
 const files = []; const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(p); } }; walk('site');
@@ -21,7 +36,7 @@ const size = (re) => files.filter(f => re.test(f)).reduce((s, f) => s + fs.statS
 const js = files.filter(f => /\.js$/.test(f)); const kb = b => Math.round(b / 1024);
 const bots = (f, keys) => { const o = J(f); return Object.fromEntries(Object.entries(o).filter(([k]) => !keys || keys.some(x => k.startsWith(x))).map(([k, v]) => [k, {
   shows: v.shows, ballLifeSecs: v.ballLife, onAirSecs: v.airSecs, naturalSignOff: +v.naturalEnd.toFixed(3), tiers: v.tiers, endings: v.endings, headlines: v.headlines,
-  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med, thingsCameTrue: v.stories.med, storiesOnPurpose: v.aimed.med, standByBalls: v.standby.med, drainsOnAir: v.airDrains.med }, showSecs: v.showSecs, rehearsalCowAtSecs: v.demoAt, closingSharePct: v.wizShare, listenersBySource: v.lisBy, ballSearches: v.ballSearches, postKicks: v.postKicks, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio }])); };
+  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med, thingsCameTrue: v.stories.med, storiesOnPurpose: v.aimed.med, standByBalls: v.standby.med, drainsOnAir: v.airDrains.med }, showSecs: v.showSecs, coverMs: v.coverMs, finaleSecs: v.finaleSecs, finaleReached: v.finaleReached, finaleGoldRunHits: v.finaleHits, finaleGoldRunSteps: v.finaleSteps, finaleToys: v.finaleToys, rehearsalCowAtSecs: v.demoAt, closingSharePct: v.wizShare, listenersBySource: v.lisBy, ballSearches: v.ballSearches, postKicks: v.postKicks, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio }])); };
 const numbers = {
   generated: new Date().toISOString(), tool: 'tools/make-numbers.mjs',
   build: { jsKB: kb(js.reduce((s, f) => s + fs.statSync(f).size, 0)), jsGzipKB: kb(js.reduce((s, f) => s + zlib.gzipSync(fs.readFileSync(f)).length, 0)), audioKB: kb(size(/\.mp3$/)), siteKB: kb(size(/./)), files: files.length },
@@ -33,6 +48,7 @@ const numbers = {
     directorsCut: { ...bots('test-out/show-sim-all-2.json'), ...bots('test-out/show-sim-all-1.json') },
     everyLine: bots('test-out/show-sim-aim-both-every.json'),
   },
+  voice,
   load: { mbit: load.mbit, rttMs: load.rttMs, runs: load.runs },
 };
 fs.writeFileSync('numbers.json', JSON.stringify(numbers, null, 1) + '\n');
