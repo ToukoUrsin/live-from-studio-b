@@ -42,6 +42,12 @@ try {
   await sleep(200); await page.screenshot({ path: OUT + '/combo.png' });
   const cb = await page.evaluate(() => ({ banner: document.getElementById('banner')?.textContent, board: window.__b36.v.board?.combo2, n: window.__b36.game.comboCount }));
   ok('comboBanner', /BACK TO BACK/.test(cb.banner || '') && cb.board?.name === 'BACK TO BACK', cb);
+  // round 11: the director's twist, called early here (twistAt 0): banner, goal line with the seconds left, its targets flashing
+  await page.evaluate(() => { const g = window.__b36.game; g.twistAt = 0; g.twistDone = false; if (g.sim.ballOnPlunger()) g.release(0.65); });
+  const tw = await waitFor(page, () => { const r = window.__b36.v.replay; return r && r.twist; }, 20000); await sleep(600);
+  await page.screenshot({ path: OUT + '/twist.png' });
+  const twv = await page.evaluate(() => ({ twist: window.__b36.v.replay?.twist, dare: window.__b36.v.replay?.dare, mode: document.querySelector('.stat .mode')?.textContent, banner: document.getElementById('banner')?.textContent }));
+  ok('twistCalled', !!tw && twv.twist && /TWIST/.test(twv.mode || '') && twv.twist.secs > 0, twv);
   await page.evaluate(() => window.__b36.game.ui.ended({ listeners: 23450, ending: '', tier: 'great', flags: [], clean: 7, wrong: 1, missed: 2, story: 0, bestCombo: 4, endedEarly: false, endingsFound: ['rough', ''], adlibs: 1, combos: 3, skill: 1, drains: 2, standby: 0 }));
   await sleep(2500);
   const nx = await page.evaluate(() => document.querySelector('.paper .next')?.textContent || '');
