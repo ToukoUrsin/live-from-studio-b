@@ -73,6 +73,7 @@ async function perf(p, label, w, h) {
   rep.perf.push({ tag, title, play }); await page.done();
 }
 try {
+  if (process.env.ONLY_PHONE) { await titleCard(port, 'phone', 390, 844, { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }); throw new Error('phone only'); }
   for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080], [1280, 800]]) await framing(port, 'new', w, h);
   if (bport) await framing(bport, 'base', 1280, 720);
   await misc();

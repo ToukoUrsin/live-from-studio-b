@@ -304,10 +304,11 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 #tapz { position: fixed; left: 0; top: 0; bottom: 0; right: var(--bgw, 0px); pointer-events: none; z-index: 4; opacity: 0; }
 .portrait #tapz { right: 0; top: var(--bgh, 0px); }
 #tapz.on { animation: tapz 6.5s ease-out forwards; }
-#tapz i { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 24vh; border: 2px dashed rgba(255,214,140,.55); background: rgba(255,200,110,.07); font-style: normal; }
+#tapz i { box-sizing: border-box; position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 24vh; border: 2px dashed rgba(255,214,140,.55); background: rgba(255,200,110,.07); font-style: normal; }
 #tapz i.l { left: 0; width: 50%; border-right-width: 1px; } #tapz i.r { left: 50%; right: 0; border-left-width: 1px; }
-#tapz i.p { left: 82%; right: 0; top: 70%; padding-bottom: 4vh; background: rgba(255,120,80,.12); border-color: rgba(255,150,110,.7); }
+#tapz i.p { left: 82%; right: 0; top: auto; bottom: 0; height: 30vh; padding-bottom: 4vh; background: rgba(255,120,80,.12); border-color: rgba(255,150,110,.7); }
 #tapz b { font-family: 'Limelight', serif; font-weight: 400; font-size: 18px; letter-spacing: .12em; color: #ffe8b8; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+#tapz i.p b { font-size: 12px; letter-spacing: .04em; }
 @keyframes tapz { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 /* short windows (800x500 and the like): the title card keeps the logo and the button in view */
 @media (max-height: 600px) {
