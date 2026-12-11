@@ -2,6 +2,7 @@
 import type { UIHooks, CueView, Result } from '../game/game.ts';
 import { ENDINGS, loadEndings } from '../game/game.ts';
 import ALIGN from '../data/align.json';
+const pl = (n: number, w: string) => (n === 1 ? w : w + 's');
 import { drawIcon } from '../render/art.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -161,11 +162,11 @@ export class UI implements UIHooks {
 <div class="cols">
   <div class="big"><div class="k">LISTENERS</div><div class="v">${fmt(r.listeners)}</div><div class="k2">tuned in at sign-off</div></div>
   <div class="facts">
-    <div><b>${r.clean}</b> cues on the mark</div>
-    <div><b>${r.wrong}</b> wrong sounds on the air</div>
-    <div><b>${r.missed}</b> cues missed</div>
-    <div><b>${r.story}</b> things came true</div>
-    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ad-libs</div>
+    <div><b>${r.clean}</b> ${pl(r.clean, 'cue')} on the mark</div>
+    <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
+    <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed</div>
+    <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true</div>
+    <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>
   </div>
 </div>
 <div class="ending">ENDING ${n} OF ${ENDING_ORDER.length}: <b>${esc(e.name)}</b></div>

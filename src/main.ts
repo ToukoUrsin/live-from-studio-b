@@ -3,7 +3,7 @@ import './style.css';
 import { loadFonts } from './render/fonts.ts';
 import { buildTable } from './sim/table.ts';
 import { TableView, type Tier, type ViewState } from './render/scene.ts';
-import { Game, showAssets, selectShow, loadEndings, type Episode, type Result } from './game/game.ts';
+import { Game, showAssets, selectShow, loadEndings, loadSaved, type Episode, type Result, type SavedShow } from './game/game.ts';
 import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
@@ -56,7 +56,14 @@ function attract() {
   game = new Game(audio, ui, ep, props, 7); game.startAttract();
   void muteUI;
 }
-function startShow() {
+// the director's cut (default) or every line of the script; remembered
+let everyLine = (() => { try { return localStorage.getItem('bumper36.cut') === 'every'; } catch { return false; } })();
+function resumeShow() {
+  const s = loadSaved(); if (!s || state !== 'title' || !SHOWS[s.show]) return;
+  if (s.show !== showId) switchShow(SHOW_ORDER.indexOf(s.show) - SHOW_ORDER.indexOf(showId));
+  startShow(s);
+}
+function startShow(resume?: SavedShow) {
   if (state === 'play') return;
   audio.resume(); audio.tableOn(true);
   game?.dispose();
@@ -65,8 +72,9 @@ function startShow() {
   ui.enabled = true; ui.reset(); document.getElementById('scene')!.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + ep.title;
   game = new Game(audio, ui, ep, props, (Math.random() * 1e9) | 0);
   if (q.has('bot')) game.bot = true;
-  game.start(); state = 'play'; setPaused(false);
-  platform.track('show_start', { tier, show: showId });
+  game.everyLine = resume ? resume.everyLine : everyLine;
+  if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
+  platform.track('show_start', { tier, show: showId, cut: game.everyLine ? 'every' : 'director', resume: resume ? 1 : 0 });
 }
 ui.endedCb = (r: Result) => {
   state = 'paper';
@@ -95,7 +103,7 @@ addEventListener('keydown', e => {
   if (LEFT.has(c) || RIGHT.has(c) || c === 'Space' || c === 'ArrowUp' || c === 'ArrowDown') e.preventDefault();
   if (e.repeat) return;
   if (c === 'Escape' && closeOverlays()) return;
-  if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'ArrowLeft' || c === 'ArrowRight') switchShow(c === 'ArrowLeft' ? -1 : 1); return; }
+  if (state === 'title') { if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); startShow(); } else if (c === 'ArrowLeft' || c === 'ArrowRight') switchShow(c === 'ArrowLeft' ? -1 : 1); else if (c === 'KeyR') resumeShow(); return; }
   if (state === 'paper') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); startShow(); } return; }
   if (c === 'KeyP' || c === 'Escape') { setPaused(!paused); return; }
   if (c === 'KeyS' && game.skipRehearsal()) { ui.banner('STRAIGHT TO AIR', 'info'); return; }
@@ -136,7 +144,7 @@ function bindCanvas(c: HTMLCanvasElement) {
   c.addEventListener('touchstart', touchStart, { passive: false }); c.addEventListener('touchend', tend); c.addEventListener('touchcancel', tend);
 }
 bindCanvas(canvas);
-document.getElementById('title')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#tEnd, #tCred, #tSwap')) return; startShow(); });
+document.getElementById('title')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#tEnd, #tCred, #tSwap, #tCut, #tResume')) return; startShow(); });
 
 // ---------------- show select (title screen) ----------------
 function showTitle() {
@@ -144,6 +152,21 @@ function showTitle() {
   if (el) el.innerHTML = 'Tonight: <b>Uncle Sam\u2019s Forest Rangers &mdash; ' + s.ep.title + '</b><br><span style="font-weight:400;opacity:.8">Episode ' + s.no + ', first aired ' + s.ep.aired + '</span>';
   let row = document.getElementById('tShowRow');
   if (!row && el) { row = document.createElement('div'); row.id = 'tShowRow'; row.className = 't-links'; row.style.marginTop = '8px'; row.innerHTML = '<button id="tSwap">\u25c0 OTHER EPISODE \u25b6</button>'; el.after(row); row.querySelector('button')!.addEventListener('click', () => switchShow(1)); }
+  if (row) {
+    let cut = document.getElementById('tCut') as HTMLButtonElement | null;
+    if (!cut) { cut = document.createElement('button'); cut.id = 'tCut'; row.append(' ', cut); cut.addEventListener('click', () => { everyLine = !everyLine; try { localStorage.setItem('bumper36.cut', everyLine ? 'every' : 'director'); } catch { /* private mode */ } showTitle(); }); }
+    cut.textContent = everyLine ? 'EVERY LINE \u00b7 9 MIN' : 'DIRECTOR\u2019S CUT \u00b7 5 MIN';
+    cut.title = 'Switch between the tight cut and every line of the 1936 script';
+    const sv = loadSaved(); let rb = document.getElementById('tResume') as HTMLButtonElement | null;
+    if (sv && SHOWS[sv.show]) {
+      if (!rb) { rb = document.createElement('button'); rb.id = 'tResume'; row.prepend(rb, ' '); rb.addEventListener('click', () => resumeShow()); }
+      rb.textContent = '\u25b6 RESUME ' + SHOWS[sv.show].no + (sv.scene ? ' \u00b7 ' + sv.scene.replace(/^Scene (\d+).*/, 'SCENE $1') : '') + ' (R)';
+      rb.title = 'Back on the air after the last cue: ' + sv.listeners.toLocaleString('en-US') + ' listeners';
+    } else rb?.remove();
+    let rt = document.getElementById('tRoutes');
+    if (!rt) { rt = document.createElement('div'); rt.id = 'tRoutes'; rt.className = 'small'; rt.style.cssText = 'margin:10px auto 0;max-width:40em;font-size:14px;line-height:1.35;color:#f3e3b8'; row.after(rt); }
+    rt.innerHTML = 'Two ways to win: <b style="color:#e8c46a">CLEAN</b> every gold cue on the mark \u00b7 <b style="color:#e0644a">WILD</b> shoot the red temptations straight and still answer every cue';
+  }
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().length + '/8';
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
 }

@@ -23,4 +23,6 @@ for (let y = 0.06; y < 1.04; y += 0.01) for (let x = -0.23; x < 0.27; x += 0.01)
   if (still > 960 && onFlipper) { rests++; const x0 = b.x, y0 = b.y; s.flippers.forEach(f => (f.pressed = true)); for (let i = 0; i < 960 * 0.3; i++) s.step(DT); s.flippers.forEach(f => (f.pressed = false)); for (let i = 0; i < 960 * 1.5 && s.balls.length; i++) s.step(DT); if (s.balls.length && Math.hypot(b.x - x0, b.y - y0) < 0.02) pinned.push([+b.x.toFixed(3), +b.y.toFixed(3)]); }
 }
 const spots = {}; for (const s of stuck) { const k = s[2].toFixed(2) + ',' + s[3].toFixed(2); spots[k] = (spots[k] || 0) + 1; }
-console.log(JSON.stringify({ variant: process.argv[2] || 'base', dropped: n, stuck: stuck.length, restingSpots: spots, flipperRests: rests, pinned: pinned.length, pinnedAt: pinned.slice(0, 8) }));
+const res = { variant: process.argv[2] || 'base', dropped: n, stuck: stuck.length, restingSpots: spots, flipperRests: rests, pinned: pinned.length, pinnedAt: pinned.slice(0, 8) };
+console.log(JSON.stringify(res));
+const fsm = await import('node:fs'); fsm.mkdirSync('test-out', { recursive: true }); fsm.writeFileSync('test-out/stuck-scan-' + (VAR.post ? 'post' : 'base') + '.json', JSON.stringify(res, null, 1));

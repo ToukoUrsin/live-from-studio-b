@@ -228,7 +228,8 @@
    "id": "L007",
    "who": "JIM",
    "text": "That Bert?",
-   "dir": "OFF MIKE"
+   "dir": "OFF MIKE",
+   "dc": true
   },
   {
    "k": "line",
@@ -254,7 +255,8 @@
      "who": "BESS",
      "text": "Oh, bother. I think my oven's gone out."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -285,7 +287,8 @@
    "miss": {
     "who": "JIM",
     "text": "I'll just hang this up real gentle, so's not to wake the cat."
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -511,19 +514,22 @@
    "miss": {
     "who": "JIM",
     "text": "Jerry left the door wide open again. Born in a barn, that boy."
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "L028",
    "who": "BESS",
-   "text": "Jim, I'm afraid."
+   "text": "Jim, I'm afraid.",
+   "dc": true
   },
   {
    "k": "line",
    "id": "L029",
    "who": "JIM",
-   "text": "There's nothin' to be afraid of, Bess. You and Mary stick right here."
+   "text": "There's nothin' to be afraid of, Bess. You and Mary stick right here.",
+   "dc": true
   },
   {
    "k": "cue",
@@ -540,13 +546,15 @@
      "text": "Jerry's out there warmin' up the truck. Sounds more like a horse, though.",
      "flag": "horse"
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "L030",
    "who": "JIM",
-   "text": "Jerry's got the truck going."
+   "text": "Jerry's got the truck going.",
+   "dc": true
   },
   {
    "k": "line",
@@ -569,7 +577,8 @@
    "miss": {
     "who": "JIM",
     "text": "Leave the door, Jake. No time."
-   }
+   },
+   "dc": true
   },
   {
    "k": "music",
@@ -680,7 +689,8 @@
    "miss": {
     "who": "JERRY",
     "text": "She won't go into gear, Jim! Hold on, I'll try her again!"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -746,13 +756,15 @@
    "k": "line",
    "id": "L042",
    "who": "JERRY",
-   "text": "He's gainin' on us, Jim!"
+   "text": "He's gainin' on us, Jim!",
+   "dc": true
   },
   {
    "k": "line",
    "id": "L043",
    "who": "JIM",
-   "text": "Keep in the middle of the road!"
+   "text": "Keep in the middle of the road!",
+   "dc": true
   },
   {
    "k": "cue",
@@ -769,13 +781,15 @@
      "text": "Outta the road, cow! Shoo! Shoo!",
      "flag": "cow"
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "L044",
    "who": "JERRY",
-   "text": "He's tryin' to get by!"
+   "text": "He's tryin' to get by!",
+   "dc": true
   },
   {
    "k": "cue",
@@ -785,7 +799,8 @@
    "miss": {
     "who": "JERRY",
     "text": "Beep, beep! That's the best I can do, Jim!"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -849,14 +864,16 @@
    "id": "L047",
    "who": "THIEF",
    "text": "Get outta the way, you punks! Whaddaya think you're doin'?",
-   "dir": "OFF MIKE, SHOUTING"
+   "dir": "OFF MIKE, SHOUTING",
+   "dc": true
   },
   {
    "k": "line",
    "id": "L048",
    "who": "JIM",
    "text": "Goin' some place, mister?",
-   "dir": "FADING IN"
+   "dir": "FADING IN",
+   "dc": true
   },
   {
    "k": "line",
@@ -918,7 +935,8 @@
    "k": "line",
    "id": "L053",
    "who": "JERRY",
-   "text": "Never touched me! Gee whiz, he went down like a ton of bricks."
+   "text": "Never touched me! Gee whiz, he went down like a ton of bricks.",
+   "dc": true
   },
   {
    "k": "line",
@@ -941,7 +959,8 @@
    "miss": {
     "who": "JIM",
     "text": "Let's get him back to town. Start her up, Jerry."
-   }
+   },
+   "dc": true
   },
   {
    "k": "music",
@@ -968,7 +987,8 @@
      "who": "JIM",
      "text": "Here we are, boys. Jerry, quit leanin' on that horn."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -982,7 +1002,8 @@
    "id": "P03",
    "prop": "door_open",
    "label": "STATION DOOR (THE MEN COME IN)",
-   "pencil": true
+   "pencil": true,
+   "dc": true
   },
   {
    "k": "line",
@@ -1078,7 +1099,8 @@
     "label": "BIRDS UNDER",
     "tap": "chirp",
     "until": "L066"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -1091,7 +1113,8 @@
    "id": "L064",
    "who": "MARY",
    "text": "Oh! And all these people... But I was so excited!",
-   "dir": "EMBARRASSED"
+   "dir": "EMBARRASSED",
+   "dc": true
   },
   {
    "k": "line",

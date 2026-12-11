@@ -1,874 +1,775 @@
 {
- "episodes": [
-  {
-   "id": "ep1",
-   "title": "At the Pine Cone Station",
-   "aired": "May 29, 1936",
-   "series": "Uncle Sam's Forest Rangers",
-   "year": 1936,
-   "source": "https://archive.org/details/CAT11087275201",
-   "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
-   "cues": 24,
-   "script_lines": 66,
-   "lines_cut_for_time": 15,
-   "lines_trimmed_for_time": 6,
-   "script_words": 810,
-   "pencil_cues": 4,
-   "pencil_cue_props": [
-    "bird",
-    "cellophane",
-    "door_open"
-   ],
-   "rides": 6,
-   "rides_main": 4,
-   "rides_branch": 2,
-   "stacked_branch_lines": 9,
-   "branch_cues": 3,
-   "branch_cue_props": [
-    "coconuts",
-    "cowbell",
-    "thunder"
-   ],
-   "branch_ride_props": [
-    "coconuts",
-    "wind"
-   ],
-   "rehearsal_cues": 3,
-   "adlibs_total": 86,
-   "adlibs_by_kind": {
-    "miss_covers": 24,
-    "pencil_cue_covers": 2,
-    "ride_drop_covers": 5,
-    "branch_cue_covers": 3,
-    "wrong_prop_covers": 15,
-    "stray_noise_reactions": 21,
-    "story_branches": 16
-   },
-   "branch_flags": [
-    "cow",
-    "horse",
-    "storm"
-   ],
-   "props_cued": [
-    "bell",
-    "door_open",
-    "door_slam",
-    "gears",
-    "gunshot",
-    "horn",
-    "knock",
-    "motor",
-    "motor_up",
-    "phone",
-    "punch",
-    "siren",
-    "squeal"
-   ],
-   "props_cued_with_pencil": [
-    "bell",
-    "bird",
-    "cellophane",
-    "door_open",
-    "door_slam",
-    "gears",
-    "gunshot",
-    "horn",
-    "knock",
-    "motor",
-    "motor_up",
-    "phone",
-    "punch",
-    "siren",
-    "squeal"
-   ],
-   "cast": [
-    "ANNOUNCER",
-    "BESS",
-    "JERRY",
-    "JIM",
-    "MARY",
-    "SHERIFF",
-    "THIEF"
-   ]
-  },
-  {
-   "id": "ep2",
-   "title": "The Lost Mine",
-   "aired": "June 5, 1936",
-   "series": "Uncle Sam's Forest Rangers",
-   "year": 1936,
-   "source": "https://archive.org/details/CAT11087275202",
-   "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday June 5, 1936 (episode no. 202; cover sheet in the archive.org scan)",
-   "cues": 12,
-   "script_lines": 71,
-   "lines_cut_for_time": 18,
-   "lines_trimmed_for_time": 6,
-   "script_words": 817,
-   "pencil_cues": 5,
-   "pencil_cue_props": [
-    "bird",
-    "cellophane",
-    "coconuts",
-    "wind"
-   ],
-   "rides": 7,
-   "rides_main": 6,
-   "rides_branch": 1,
-   "stacked_branch_lines": 7,
-   "branch_cues": 3,
-   "branch_cue_props": [
-    "coconuts",
-    "cowbell",
-    "thunder"
-   ],
-   "branch_ride_props": [
-    "wind"
-   ],
-   "rehearsal_cues": 3,
-   "adlibs_total": 71,
-   "adlibs_by_kind": {
-    "miss_covers": 12,
-    "pencil_cue_covers": 2,
-    "ride_drop_covers": 4,
-    "branch_cue_covers": 3,
-    "wrong_prop_covers": 14,
-    "stray_noise_reactions": 21,
-    "story_branches": 15
-   },
-   "branch_flags": [
-    "cow",
-    "horse",
-    "storm"
-   ],
-   "props_cued": [
-    "coconuts",
-    "door_open",
-    "door_slam",
-    "knock",
-    "motor",
-    "motor_up",
-    "squeal"
-   ],
-   "props_cued_with_pencil": [
-    "bird",
-    "cellophane",
-    "coconuts",
-    "door_open",
-    "door_slam",
-    "knock",
-    "motor",
-    "motor_up",
-    "squeal",
-    "wind"
-   ],
-   "cast": [
-    "ANNOUNCER",
-    "BESS",
-    "JERRY",
-    "JIM",
-    "KYGER",
-    "TOM"
-   ]
-  }
- ],
- "episode": {
-  "id": "ep1",
-  "title": "At the Pine Cone Station",
-  "aired": "May 29, 1936",
-  "series": "Uncle Sam's Forest Rangers",
-  "year": 1936,
-  "source": "https://archive.org/details/CAT11087275201",
-  "broadcast": "NBC Farm and Home Hour, WMAQ Chicago, Friday May 29, 1936 (episode no. 201; cover sheet in the archive.org scan)",
-  "cues": 24,
-  "script_lines": 66,
-  "lines_cut_for_time": 15,
-  "lines_trimmed_for_time": 6,
-  "script_words": 810,
-  "pencil_cues": 4,
-  "pencil_cue_props": [
-   "bird",
-   "cellophane",
-   "door_open"
-  ],
-  "rides": 6,
-  "rides_main": 4,
-  "rides_branch": 2,
-  "stacked_branch_lines": 9,
-  "branch_cues": 3,
-  "branch_cue_props": [
-   "coconuts",
-   "cowbell",
-   "thunder"
-  ],
-  "branch_ride_props": [
-   "coconuts",
-   "wind"
-  ],
-  "rehearsal_cues": 3,
-  "adlibs_total": 86,
-  "adlibs_by_kind": {
-   "miss_covers": 24,
-   "pencil_cue_covers": 2,
-   "ride_drop_covers": 5,
-   "branch_cue_covers": 3,
-   "wrong_prop_covers": 15,
-   "stray_noise_reactions": 21,
-   "story_branches": 16
-  },
-  "branch_flags": [
-   "cow",
-   "horse",
-   "storm"
-  ],
-  "props_cued": [
-   "bell",
-   "door_open",
-   "door_slam",
-   "gears",
-   "gunshot",
-   "horn",
-   "knock",
-   "motor",
-   "motor_up",
-   "phone",
-   "punch",
-   "siren",
-   "squeal"
-  ],
-  "props_cued_with_pencil": [
-   "bell",
-   "bird",
-   "cellophane",
-   "door_open",
-   "door_slam",
-   "gears",
-   "gunshot",
-   "horn",
-   "knock",
-   "motor",
-   "motor_up",
-   "phone",
-   "punch",
-   "siren",
-   "squeal"
-  ],
-  "cast": [
-   "ANNOUNCER",
-   "BESS",
-   "JERRY",
-   "JIM",
-   "MARY",
-   "SHERIFF",
-   "THIEF"
+ "generated": "2026-12-11T04:27:08.063Z",
+ "tool": "tools/make-numbers.mjs",
+ "build": {
+  "jsKB": 936,
+  "jsGzipKB": 273,
+  "audioKB": 11814,
+  "siteKB": 12857,
+  "files": 351
+ },
+ "tunnelTest": {
+  "shots": 10000,
+  "steps": 8503764,
+  "fastSteps": 1430518,
+  "maxSpeed": 6,
+  "stepHz": 960,
+  "tunnels": 0,
+  "first": [],
+  "secs": 140.565
+ },
+ "aimTable": {
+  "reachable": 22,
+  "unreachable": [],
+  "noTenMsWindow": [
+   "t_motor_up",
+   "t_door_slam",
+   "t_siren"
   ]
  },
- "n_episodes": 2,
- "cues": 36,
- "pencil_cues": 9,
- "rides": 13,
- "stacked_branch_lines": 16,
- "branch_cues": 6,
- "rehearsal_cues": 6,
- "script_lines": 137,
- "script_words": 1627,
- "adlibs_total": 136,
- "adlibs_note": "distinct ad-lib lines over both episodes; the stray-noise reactions are shared, so the per-episode counts add to more",
- "props": 19,
- "props_not_in_1936_scripts": [
-  "bird",
-  "cellophane",
-  "cowbell",
-  "thunder",
-  "wind"
- ],
- "props_cued_only_by_pencil": [
-  "bird",
-  "cellophane",
-  "wind"
- ],
- "props_only_on_branches": [
-  "cowbell",
-  "thunder"
- ],
- "props_only_on_branches_note": "a branch cue or a branch ride calls one of them only after the player has rung a wrong prop and the story has turned on it",
- "props_never_used": [],
- "scoring": {
-  "points": {
-   "perfect": 100,
-   "good": 60,
-   "early": 25,
-   "late": 25
+ "stuckScan": {
+  "postDown": {
+   "variant": "base",
+   "dropped": 3165,
+   "stuck": 0,
+   "restingSpots": {},
+   "flipperRests": 0,
+   "pinned": 0,
+   "pinnedAt": []
   },
-  "mode_multipliers": {
-   "rookie": 1.0,
-   "pro": 1.5,
-   "veteran": 2.0
-  },
-  "streak_bonus_per_cue_pct": 10,
-  "streak_bonus_cap_pct": 50,
-  "dared_wrong_prop_points": 120,
-  "dare_keeps_streak": true,
-  "new_cover_points": 80,
-  "new_stray_reaction_points": 40,
-  "new_cover_note": "a wrong prop whose written cover (W_ ad-lib) the player has never heard in any show pays this, times the mode multiplier, and keeps the streak",
-  "ride_points_max": 150,
-  "ride_points_note": "times the share of the ride kept going, times the mode multiplier"
- },
- "timing_windows_ms": {
-  "perfect": 60,
-  "good": 150,
-  "counts_late": 350,
-  "counts_early": 750
- },
- "audio_files": {
-  "voice_lines": 308,
-  "sound_effects": 32,
-  "music": 3,
-  "voices_designed": 10
- },
- "elevenlabs": {
-  "voices": "Voice Design (text-to-voice), 10 voices",
-  "lines": "Text to Speech with timestamps, eleven_multilingual_v2",
-  "sfx": "Sound Effects",
-  "music": "Music"
- },
- "cue_timing_with_without_timestamps": {
-  "what": "where the game puts each cue mark: 120 ms after the speech of the line before it ends",
-  "with": "ElevenLabs character timestamps (text-to-speech with-timestamps): end of the last character, plus one constant offset fitted on the other lines",
-  "without": "no timestamps: the true start of speech plus text length times that voice's own seconds per character, fitted on its other lines (leave-one-out)",
-  "truth": "end of the last word as heard by ElevenLabs Scribe speech-to-text, run on the same audio files",
-  "n_lines": 308,
-  "mean_err_with_ms": 34.3,
-  "median_err_with_ms": 27.6,
-  "mean_err_without_ms": 493.1,
-  "median_err_without_ms": 365.6,
-  "mean_diff_ms": 458.8,
-  "ci95_ms": [
-   392.9,
-   537.4
-  ],
-  "resamples": 10000,
-  "share_without_beyond_perfect_window": 0.89,
-  "share_with_beyond_perfect_window": 0.159,
-  "silence_baseline": {
-   "what": "end of speech read off the audio file: last 10 ms frame within a threshold of the line peak, plus one constant offset fitted on the other lines (leave-one-out); the threshold is the best of 20 to 50 dB, chosen on these same lines, which favours this baseline",
-   "threshold_db": 40,
-   "mean_err_ms_by_threshold": {
-    "20": 118.5,
-    "25": 109.2,
-    "30": 99.6,
-    "35": 77.4,
-    "40": 64.6,
-    "45": 70.8,
-    "50": 120.3
-   },
-   "mean_err_ms": 64.6,
-   "median_err_ms": 32.2,
-   "mean_diff_vs_timestamps_ms": 30.3,
-   "ci95_ms": [
-    19.9,
-    41.8
-   ],
-   "share_beyond_perfect_window": 0.273
-  },
-  "word_level": {
-   "what": "end of every word, for the word-by-word script light and the word where an actor breaks off to react",
-   "with": "ElevenLabs character timestamps: end of the word's last character, plus one constant offset fitted on the other lines",
-   "without": "words spread over the speech span read off the waveform (start at peak - 35 dB, end at the best threshold above), by character position, plus one constant offset fitted on the other lines",
-   "truth": "word ends from ElevenLabs Scribe on the same files",
-   "lines_used": 279,
-   "lines_skipped_word_count_mismatch": 29,
-   "n_words": 3085,
-   "mean_err_with_ms": 34.4,
-   "mean_err_without_ms": 240.5,
-   "median_err_with_ms": 24.3,
-   "median_err_without_ms": 118.8,
-   "mean_diff_ms": 206.0,
-   "ci95_ms": [
-    172.5,
-    241.7
-   ],
-   "ci_note": "bootstrap over lines (words of a line resampled together), 10000 resamples",
-   "share_with_beyond_100ms": 0.052,
-   "share_without_beyond_100ms": 0.555
+  "postUp": {
+   "variant": "{\"post\":1}",
+   "dropped": 3165,
+   "stuck": 0,
+   "restingSpots": {},
+   "flipperRests": 1995,
+   "pinned": 0,
+   "pinnedAt": []
   }
  },
- "dead_air": {
-  "n": 30,
-  "metric": "dead air after a missed cue, ms from miss detection to the first audible word (both sides wait the same 200 ms late window first, not counted)",
-  "method": "pre-rendered ElevenLabs ad-lib (eleven_multilingual_v2), trimmed, scheduled on the audio clock (spike: 0-sample scheduling error)",
-  "baseline": "same line generated live at the miss with ElevenLabs streaming TTS (eleven_flash_v2_5, optimize_streaming_latency=3), dead air = time to first byte from the box (Helsinki) + leading silence in the returned audio; a lower bound (no browser decode, no proxy hop, no line writing)",
-  "mean_method": 8.7,
-  "mean_baseline": 272.8,
-  "median_baseline": 217.0,
-  "mean_diff": 264.2,
-  "ci95": [
-   205.1,
-   351.4
-  ],
-  "resamples": 10000
- },
- "harness_runs": {
-  "ep1-human": {
-   "episode": "ep1",
-   "hurried": 0,
-   "cues": 28,
-   "perfect": 12,
-   "good": 16,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 243,
-   "errors": 0,
-   "rides": 4,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  },
-  "ep1-miss": {
-   "episode": "ep1",
-   "hurried": 0,
-   "cues": 26,
-   "perfect": 0,
-   "good": 0,
-   "miss": 26,
-   "wrong": 0,
-   "adlibs_heard": 26,
-   "seconds": 334,
-   "errors": 0,
-   "rides": 0,
-   "rides_kept_up_mean": null,
-   "stray_noises": 0
-  },
-  "ep1-perfect": {
-   "episode": "ep1",
-   "hurried": 0,
-   "cues": 28,
-   "perfect": 28,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 242,
-   "errors": 0,
-   "rides": 4,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  },
-  "ep1-stray": {
-   "episode": "ep1",
-   "hurried": 0,
-   "cues": 28,
-   "perfect": 28,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 2,
-   "seconds": 254,
-   "errors": 0,
-   "rides": 4,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 21
-  },
-  "ep1-wrong": {
-   "episode": "ep1",
-   "hurried": 0,
-   "cues": 29,
-   "perfect": 1,
-   "good": 0,
-   "miss": 0,
-   "wrong": 28,
-   "adlibs_heard": 11,
-   "seconds": 351,
-   "errors": 0,
-   "rides": 0,
-   "rides_kept_up_mean": null,
-   "stray_noises": 0
-  },
-  "ep2-human": {
-   "episode": "ep2",
-   "hurried": 0,
-   "cues": 17,
-   "perfect": 10,
-   "good": 7,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 273,
-   "errors": 0,
-   "rides": 6,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  },
-  "ep2-miss": {
-   "episode": "ep2",
-   "hurried": 0,
-   "cues": 14,
-   "perfect": 0,
-   "good": 0,
-   "miss": 14,
-   "wrong": 0,
-   "adlibs_heard": 14,
-   "seconds": 319,
-   "errors": 0,
-   "rides": 0,
-   "rides_kept_up_mean": null,
-   "stray_noises": 0
-  },
-  "ep2-perfect": {
-   "episode": "ep2",
-   "hurried": 0,
-   "cues": 17,
-   "perfect": 17,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 273,
-   "errors": 0,
-   "rides": 6,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  },
-  "ep2-stray": {
-   "episode": "ep2",
-   "hurried": 0,
-   "cues": 17,
-   "perfect": 17,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 2,
-   "seconds": 282,
-   "errors": 0,
-   "rides": 6,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 24
-  },
-  "ep2-wrong": {
-   "episode": "ep2",
-   "hurried": 0,
-   "cues": 18,
-   "perfect": 1,
-   "good": 0,
-   "miss": 0,
-   "wrong": 17,
-   "adlibs_heard": 10,
-   "seconds": 343,
-   "errors": 0,
-   "rides": 0,
-   "rides_kept_up_mean": null,
-   "stray_noises": 0
-  },
-  "hurry-ep1-perfect": {
-   "episode": "ep1",
-   "hurried": 44,
-   "cues": 28,
-   "perfect": 28,
-   "good": 0,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 151,
-   "errors": 0,
-   "rides": 4,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  },
-  "hurry-ep2-human": {
-   "episode": "ep2",
-   "hurried": 50,
-   "cues": 17,
-   "perfect": 13,
-   "good": 4,
-   "miss": 0,
-   "wrong": 0,
-   "adlibs_heard": 0,
-   "seconds": 138,
-   "errors": 0,
-   "rides": 6,
-   "rides_kept_up_mean": 1.0,
-   "stray_noises": 0
-  }
- },
- "perf_software_gpu": {
-  "what": "frame time while a show runs, software GPU (SwiftShader via ANGLE), headless Chromium, 1366x768, light tier (no MSAA, bloom, shadows or point lights, 0.35 pixel ratio); tools/fps_probe.mjs on a 4-core cloud machine (drun)",
-  "measured": "2026-12-07",
-  "w": 1366,
-  "h": 768,
-  "frames": 115,
-  "median_ms": 82.4,
-  "p90_ms": 118.9,
-  "sw": true,
-  "pr": 0.35,
-  "calls": 147,
-  "tris": 16250,
-  "lights": 8,
-  "meshes": 410,
-  "errors": []
- },
- "perf_real_gpu": {
-  "what": "frame time on real GPUs: title screen 4 s, then 25 s of a running show (Episode 1), headless Chromium on Linux, the live build at hk-game-jam-1.fly.dev; a probe that records requestAnimationFrame intervals (first 3 frames dropped). The renderer starts on the full tier (the lightest on an integrated or mobile GPU) and steps down one tier when most frames take over 24 ms; tier_reached is where it stood at the end of the run",
-  "measured": "2026-12-08",
-  "machine": "one laptop with two GPUs (Intel Core with UHD Graphics 630, and an NVIDIA GeForce GTX 1650 Mobile / Max-Q), Arch Linux, Chromium",
-  "see_it_yourself": "add ?fps to the game URL for a live readout: frame rate, the slowest 1% of frames, GPU, quality tier, drawing size; ?fx=2, 1, 0, -1 or -2 pins a tier",
-  "gpus": [
-   {
-    "gpu": "NVIDIA GeForce GTX 1650 Mobile / Max-Q (ANGLE over Vulkan)",
-    "runs": [
-     {
-      "viewport": "1366x768",
-      "dpr": 1,
-      "canvas": "1366x768",
-      "tier_reached": "full (4x MSAA, bloom, shadows, light shaft, vignette)",
-      "show": {
-       "n": 1498,
-       "fps": 60,
-       "median": 16.7,
-       "p95": 18.1,
-       "p99": 21.3,
-       "max": 27.2,
-       "over33": 0
-      },
-      "title": {
-       "n": 237,
-       "fps": 60,
-       "median": 16.7,
-       "p95": 18.8,
-       "p99": 20.5,
-       "max": 24.8,
-       "over33": 0
-      },
-      "errors": 0
-     },
-     {
-      "viewport": "1920x1080",
-      "dpr": 1,
-      "canvas": "1920x1080",
-      "tier_reached": "full (4x MSAA, bloom, shadows, light shaft, vignette)",
-      "show": {
-       "n": 1498,
-       "fps": 60,
-       "median": 16.6,
-       "p95": 18.2,
-       "p99": 24.1,
-       "max": 29.4,
-       "over33": 0
-      },
-      "title": {
-       "n": 237,
-       "fps": 60,
-       "median": 16.7,
-       "p95": 17.6,
-       "p99": 21.1,
-       "max": 27.8,
-       "over33": 0
-      },
-      "errors": 0
-     },
-     {
-      "viewport": "1920x1080",
-      "dpr": 1.5,
-      "canvas": "2880x1620",
-      "tier_reached": "full (4x MSAA, bloom, shadows, light shaft, vignette)",
-      "show": {
-       "n": 1486,
-       "fps": 59.5,
-       "median": 16.7,
-       "p95": 23.3,
-       "p99": 26.2,
-       "max": 35.5,
-       "over33": 1
-      },
-      "title": {
-       "n": 237,
-       "fps": 60,
-       "median": 16.7,
-       "p95": 17.9,
-       "p99": 18.6,
-       "max": 19.5,
-       "over33": 0
-      },
-      "errors": 0
-     }
-    ]
+ "bots": {
+  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls. dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue",
+  "directorsCut": {
+   "dumb-ep2": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 139,
+     "p10": 4.4,
+     "p25": 7.3,
+     "med": 17.7,
+     "p75": 27.6,
+     "p90": 42.1,
+     "mean": 20.4
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 99.2,
+     "p25": 113.7,
+     "med": 138.3,
+     "p75": 182.7,
+     "p90": 215,
+     "mean": 148.6
+    },
+    "naturalSignOff": 0,
+    "tiers": {
+     "flop": 21,
+     "great": 1,
+     "wild": 2
+    },
+    "endings": {
+     "cow (flop)": 13,
+     "storm (flop)": 1,
+     "cow": 1,
+     "cow-horse-storm (wild)": 1,
+     "clean (flop)": 5,
+     "cow-horse (wild)": 1,
+     "cow-horse (flop)": 1,
+     "cow-storm (flop)": 1
+    },
+    "headlines": {
+     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 13,
+     "RAIN, AND LITTLE ELSE, ON RANGER BROADCAST": 1,
+     "MYSTERY COW JOINS RADIO WESTERN": 1,
+     "THE WILDEST HALF HOUR ON RADIO": 1,
+     "RANGER BROADCAST GOES OUT HALF SILENT": 5,
+     "BARNYARD BROADCAST IS THE TALK OF THE NATION": 1,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1,
+     "SOGGY COW, SOGGY SHOW": 1
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 19160,
+     "p25": 22450,
+     "med": 31410,
+     "p75": 42800,
+     "p90": 97730,
+     "mean": 38060.8
+    },
+    "perShow": {
+     "clean": 1,
+     "wrong": 1,
+     "missed": 2
+    },
+    "cueHitSecs": {
+     "n": 40,
+     "p10": 0.7,
+     "p25": 2,
+     "med": 4.8,
+     "p75": 6.8,
+     "p90": 10.5,
+     "mean": 4.8
+    },
+    "missingAudio": 0
    },
-   {
-    "gpu": "Intel UHD Graphics 630, integrated (ANGLE over OpenGL ES, Mesa)",
-    "runs": [
-     {
-      "viewport": "1366x768",
-      "dpr": 1,
-      "canvas": "1024x576",
-      "tier_reached": "lightest: straight to the screen at 0.75x, key-light shadow, CSS vignette",
-      "show": {
-       "n": 1430,
-       "fps": 57.3,
-       "median": 17.1,
-       "p95": 24.5,
-       "p99": 28.1,
-       "max": 34.5,
-       "over33": 1
-      },
-      "title": {
-       "n": 237,
-       "fps": 54.8,
-       "median": 17.5,
-       "p95": 23.2,
-       "p99": 30.8,
-       "max": 40.9,
-       "over33": 2
-      },
-      "errors": 0
-     },
-     {
-      "viewport": "1920x1080",
-      "dpr": 1,
-      "canvas": "1056x594",
-      "tier_reached": "lightest at 0.55x, no shadow",
-      "show": {
-       "n": 1215,
-       "fps": 48.7,
-       "median": 19.8,
-       "p95": 25.2,
-       "p99": 30.4,
-       "max": 54.9,
-       "over33": 9
-      },
-      "title": {
-       "n": 237,
-       "fps": 43.8,
-       "median": 21.6,
-       "p95": 31.2,
-       "p99": 37.3,
-       "max": 133.4,
-       "over33": 9
-      },
-      "errors": 0
-     }
-    ]
+   "aim-ep2": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 119,
+     "p10": 5.5,
+     "p25": 11.2,
+     "med": 27.5,
+     "p75": 55.8,
+     "p90": 89.4,
+     "mean": 39
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 179,
+     "p25": 221.4,
+     "med": 276.5,
+     "p75": 300,
+     "p90": 313.4,
+     "mean": 255.7
+    },
+    "naturalSignOff": 0.458,
+    "tiers": {
+     "flop": 12,
+     "great": 11,
+     "wild": 1
+    },
+    "endings": {
+     "clean (flop)": 6,
+     "cow (flop)": 4,
+     "cow": 4,
+     "cow-horse (flop)": 1,
+     "cow-horse": 2,
+     "horse (flop)": 1,
+     "clean": 2,
+     "cow-horse-storm (wild)": 1,
+     "horse": 2,
+     "cow-storm": 1
+    },
+    "headlines": {
+     "RANGER BROADCAST GOES OUT HALF SILENT": 6,
+     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 4,
+     "MYSTERY COW JOINS RADIO WESTERN": 4,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1,
+     "COW AND HORSE STEAL RANGER BROADCAST": 2,
+     "HORSE ON THE AIR, LITTLE ELSE ON CUE": 1,
+     "RANGER SHOW GOES OFF WITHOUT A HITCH": 2,
+     "THE WILDEST HALF HOUR ON RADIO": 1,
+     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 2,
+     "COW CAUGHT IN STUDIO CLOUDBURST": 1
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 20190,
+     "p25": 52190,
+     "med": 86120,
+     "p75": 155930,
+     "p90": 230270,
+     "mean": 105578.3
+    },
+    "perShow": {
+     "clean": 6,
+     "wrong": 1,
+     "missed": 3
+    },
+    "cueHitSecs": {
+     "n": 138,
+     "p10": 1.2,
+     "p25": 2.2,
+     "med": 4.8,
+     "p75": 8.8,
+     "p90": 11.3,
+     "mean": 5.7
+    },
+    "missingAudio": 0
+   },
+   "chaos-ep2": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 126,
+     "p10": 5.9,
+     "p25": 11.2,
+     "med": 26,
+     "p75": 49,
+     "p90": 77.3,
+     "mean": 35.4
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 138,
+     "p25": 179.1,
+     "med": 200.4,
+     "p75": 291.9,
+     "p90": 315.2,
+     "mean": 226.8
+    },
+    "naturalSignOff": 0.292,
+    "tiers": {
+     "wild": 7,
+     "flop": 16,
+     "great": 1
+    },
+    "endings": {
+     "cow-horse-storm (wild)": 7,
+     "cow-storm (flop)": 5,
+     "horse (flop)": 1,
+     "cow (flop)": 7,
+     "cow-horse (flop)": 2,
+     "cow-horse": 1,
+     "cow-horse-storm (flop)": 1
+    },
+    "headlines": {
+     "THE WILDEST HALF HOUR ON RADIO": 7,
+     "SOGGY COW, SOGGY SHOW": 5,
+     "HORSE ON THE AIR, LITTLE ELSE ON CUE": 1,
+     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 7,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 2,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 15130,
+     "p25": 17820,
+     "med": 31080,
+     "p75": 76840,
+     "p90": 189730,
+     "mean": 63049.6
+    },
+    "perShow": {
+     "clean": 2,
+     "wrong": 2,
+     "missed": 2
+    },
+    "cueHitSecs": {
+     "n": 66,
+     "p10": 0.8,
+     "p25": 1.9,
+     "med": 4.9,
+     "p75": 8.3,
+     "p90": 10.8,
+     "mean": 5.3
+    },
+    "missingAudio": 0
+   },
+   "dumb-ep1": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 135,
+     "p10": 4.4,
+     "p25": 8.1,
+     "med": 15.8,
+     "p75": 24.4,
+     "p90": 35.6,
+     "mean": 18.4
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 94,
+     "p25": 104,
+     "med": 127.3,
+     "p75": 156.2,
+     "p90": 184.1,
+     "mean": 132.1
+    },
+    "naturalSignOff": 0,
+    "tiers": {
+     "flop": 24
+    },
+    "endings": {
+     "cow-storm (flop)": 2,
+     "cow-horse-storm (flop)": 4,
+     "storm (flop)": 2,
+     "cow (flop)": 6,
+     "cow-horse (flop)": 5,
+     "horse (flop)": 2,
+     "horse-storm (flop)": 1,
+     "clean (flop)": 2
+    },
+    "headlines": {
+     "SOGGY COW, SILENT SIREN": 2,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 4,
+     "RAIN DROWNS RANGER BROADCAST": 2,
+     "COW AT RANGER STATION, SOUND MAN AT LUNCH": 6,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 5,
+     "HORSE ON THE AIR, FIRE TRUCK NOWHERE": 2,
+     "RUNAWAY HORSE, RUNAWAY BROADCAST": 1,
+     "PINE CONE BROADCAST GOES OUT HALF SILENT": 2
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 16350,
+     "p25": 20730,
+     "med": 28390,
+     "p75": 43640,
+     "p90": 67780,
+     "mean": 34967.9
+    },
+    "perShow": {
+     "clean": 2,
+     "wrong": 2,
+     "missed": 2
+    },
+    "cueHitSecs": {
+     "n": 41,
+     "p10": 1.4,
+     "p25": 2.3,
+     "med": 6.7,
+     "p75": 9.8,
+     "p90": 11.8,
+     "mean": 6.2
+    },
+    "missingAudio": 0
+   },
+   "aim-ep1": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 113,
+     "p10": 5.4,
+     "p25": 13.7,
+     "med": 27.5,
+     "p75": 55.8,
+     "p90": 102.8,
+     "mean": 45
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 169,
+     "p25": 223.4,
+     "med": 285.2,
+     "p75": 311.4,
+     "p90": 315.5,
+     "mean": 262.1
+    },
+    "naturalSignOff": 0.333,
+    "tiers": {
+     "great": 9,
+     "flop": 8,
+     "wild": 7
+    },
+    "endings": {
+     "clean": 2,
+     "horse (flop)": 1,
+     "cow-horse (flop)": 3,
+     "horse": 3,
+     "cow-horse-storm (wild)": 4,
+     "horse-storm (wild)": 1,
+     "cow (flop)": 3,
+     "clean (flop)": 1,
+     "cow-horse": 4,
+     "cow-horse (wild)": 2
+    },
+    "headlines": {
+     "PINE CONE STATION BROADCAST RINGS TRUE": 2,
+     "HORSE ON THE AIR, FIRE TRUCK NOWHERE": 1,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 3,
+     "RANGERS CHASE CAR THIEF ON HORSEBACK, ON THE RADIO": 3,
+     "THE WILDEST HALF HOUR ON RADIO": 4,
+     "THIEF CHASED ON HORSEBACK THROUGH A RADIO STORM": 1,
+     "COW AT RANGER STATION, SOUND MAN AT LUNCH": 3,
+     "PINE CONE BROADCAST GOES OUT HALF SILENT": 1,
+     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 4,
+     "BARNYARD JOINS THE CAR CHASE, NATION CHEERS": 2
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 28420,
+     "p25": 40120,
+     "med": 88850,
+     "p75": 157280,
+     "p90": 282530,
+     "mean": 111297.5
+    },
+    "perShow": {
+     "clean": 10,
+     "wrong": 2,
+     "missed": 3
+    },
+    "cueHitSecs": {
+     "n": 210,
+     "p10": 1.2,
+     "p25": 2.3,
+     "med": 4.7,
+     "p75": 8.3,
+     "p90": 11.8,
+     "mean": 5.6
+    },
+    "missingAudio": 0
+   },
+   "chaos-ep1": {
+    "shows": 24,
+    "ballLifeSecs": {
+     "n": 132,
+     "p10": 5.1,
+     "p25": 11.7,
+     "med": 19.2,
+     "p75": 43.8,
+     "p90": 82.3,
+     "mean": 34.1
+    },
+    "onAirSecs": {
+     "n": 24,
+     "p10": 111.1,
+     "p25": 187.3,
+     "med": 217.1,
+     "p75": 309.4,
+     "p90": 331.2,
+     "mean": 228.4
+    },
+    "naturalSignOff": 0.125,
+    "tiers": {
+     "flop": 11,
+     "wild": 13
+    },
+    "endings": {
+     "cow-horse-storm (flop)": 8,
+     "cow-horse-storm (wild)": 13,
+     "cow-horse (flop)": 1,
+     "storm (flop)": 1,
+     "cow-storm (flop)": 1
+    },
+    "headlines": {
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 8,
+     "THE WILDEST HALF HOUR ON RADIO": 13,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1,
+     "RAIN DROWNS RANGER BROADCAST": 1,
+     "SOGGY COW, SILENT SIREN": 1
+    },
+    "listeners": {
+     "n": 24,
+     "p10": 13070,
+     "p25": 26410,
+     "med": 40290,
+     "p75": 67630,
+     "p90": 191070,
+     "mean": 66663.8
+    },
+    "perShow": {
+     "clean": 4,
+     "wrong": 3,
+     "missed": 3
+    },
+    "cueHitSecs": {
+     "n": 102,
+     "p10": 1.3,
+     "p25": 2.3,
+     "med": 4.9,
+     "p75": 9.1,
+     "p90": 11.8,
+     "mean": 5.7
+    },
+    "missingAudio": 0
    }
-  ],
-  "pinned": [
+  },
+  "endlessBalls": {
+   "aim-ep2-inf": {
+    "shows": 8,
+    "ballLifeSecs": {
+     "n": 47,
+     "p10": 4.4,
+     "p25": 8.3,
+     "med": 30.8,
+     "p75": 53.5,
+     "p90": 89.4,
+     "mean": 37.8
+    },
+    "onAirSecs": {
+     "n": 8,
+     "p10": 281,
+     "p25": 292.2,
+     "med": 300,
+     "p75": 317.8,
+     "p90": 320.3,
+     "mean": 300.6
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "flop": 3,
+     "great": 5
+    },
+    "endings": {
+     "clean (flop)": 2,
+     "cow": 2,
+     "cow-horse": 2,
+     "horse": 1,
+     "cow-horse (flop)": 1
+    },
+    "headlines": {
+     "RANGER BROADCAST GOES OUT HALF SILENT": 2,
+     "MYSTERY COW JOINS RADIO WESTERN": 2,
+     "COW AND HORSE STEAL RANGER BROADCAST": 2,
+     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 1,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1
+    },
+    "listeners": {
+     "n": 8,
+     "p10": 93120,
+     "p25": 106750,
+     "med": 124910,
+     "p75": 181290,
+     "p90": 198860,
+     "mean": 132501.3
+    },
+    "perShow": {
+     "clean": 7,
+     "wrong": 1,
+     "missed": 4
+    },
+    "cueHitSecs": {
+     "n": 58,
+     "p10": 0.9,
+     "p25": 2.3,
+     "med": 4.4,
+     "p75": 9.5,
+     "p90": 12.9,
+     "mean": 5.7
+    },
+    "missingAudio": 0
+   },
+   "aim-ep1-inf": {
+    "shows": 8,
+    "ballLifeSecs": {
+     "n": 54,
+     "p10": 5.1,
+     "p25": 13.1,
+     "med": 30.9,
+     "p75": 55.5,
+     "p90": 88.5,
+     "mean": 38.8
+    },
+    "onAirSecs": {
+     "n": 8,
+     "p10": 297.6,
+     "p25": 313,
+     "med": 339.4,
+     "p75": 356.3,
+     "p90": 369.6,
+     "mean": 330.3
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "great": 4,
+     "wild": 4
+    },
+    "endings": {
+     "clean": 2,
+     "horse": 2,
+     "cow-horse-storm (wild)": 4
+    },
+    "headlines": {
+     "PINE CONE STATION BROADCAST RINGS TRUE": 2,
+     "RANGERS CHASE CAR THIEF ON HORSEBACK, ON THE RADIO": 2,
+     "THE WILDEST HALF HOUR ON RADIO": 4
+    },
+    "listeners": {
+     "n": 8,
+     "p10": 104440,
+     "p25": 155960,
+     "med": 204510,
+     "p75": 244090,
+     "p90": 313550,
+     "mean": 187126.3
+    },
+    "perShow": {
+     "clean": 12,
+     "wrong": 3,
+     "missed": 3
+    },
+    "cueHitSecs": {
+     "n": 96,
+     "p10": 1.2,
+     "p25": 2.7,
+     "med": 5.1,
+     "p75": 8.3,
+     "p90": 10.8,
+     "mean": 5.6
+    },
+    "missingAudio": 0
+   }
+  },
+  "endlessBallsEveryLine": {
+   "aim-ep2-inf every": {
+    "shows": 8,
+    "ballLifeSecs": {
+     "n": 71,
+     "p10": 6.8,
+     "p25": 13,
+     "med": 31.6,
+     "p75": 53.9,
+     "p90": 80.5,
+     "mean": 43
+    },
+    "onAirSecs": {
+     "n": 8,
+     "p10": 391.1,
+     "p25": 448.4,
+     "med": 467.6,
+     "p75": 489.8,
+     "p90": 524.6,
+     "mean": 458.8
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "great": 3,
+     "flop": 2,
+     "wild": 3
+    },
+    "endings": {
+     "cow": 1,
+     "cow-horse-storm (flop)": 1,
+     "cow-horse": 1,
+     "cow (flop)": 1,
+     "cow-horse-storm (wild)": 2,
+     "horse": 1,
+     "cow-horse (wild)": 1
+    },
+    "headlines": {
+     "MYSTERY COW JOINS RADIO WESTERN": 1,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1,
+     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 1,
+     "THE WILDEST HALF HOUR ON RADIO": 2,
+     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 1,
+     "BARNYARD BROADCAST IS THE TALK OF THE NATION": 1
+    },
+    "listeners": {
+     "n": 8,
+     "p10": 97470,
+     "p25": 183700,
+     "med": 242460,
+     "p75": 268780,
+     "p90": 326800,
+     "mean": 216471.3
+    },
+    "perShow": {
+     "clean": 13,
+     "wrong": 3,
+     "missed": 4
+    },
+    "cueHitSecs": {
+     "n": 99,
+     "p10": 0.9,
+     "p25": 2.4,
+     "med": 4.1,
+     "p75": 9.9,
+     "p90": 13.8,
+     "mean": 6.1
+    },
+    "missingAudio": 0
+   },
+   "aim-ep1-inf every": {
+    "shows": 8,
+    "ballLifeSecs": {
+     "n": 116,
+     "p10": 4.4,
+     "p25": 9.2,
+     "med": 21.8,
+     "p75": 46.6,
+     "p90": 76.7,
+     "mean": 32.3
+    },
+    "onAirSecs": {
+     "n": 8,
+     "p10": 513.6,
+     "p25": 531.9,
+     "med": 553.4,
+     "p75": 572.7,
+     "p90": 576.8,
+     "mean": 545.9
+    },
+    "naturalSignOff": 1,
+    "tiers": {
+     "wild": 7,
+     "great": 1
+    },
+    "endings": {
+     "cow-horse (wild)": 3,
+     "cow-horse-storm (wild)": 4,
+     "cow-storm": 1
+    },
+    "headlines": {
+     "BARNYARD JOINS THE CAR CHASE, NATION CHEERS": 3,
+     "THE WILDEST HALF HOUR ON RADIO": 4,
+     "COW STRANDED ON LITTLE BRIDGE IN CLOUDBURST": 1
+    },
+    "listeners": {
+     "n": 8,
+     "p10": 94870,
+     "p25": 232780,
+     "med": 298080,
+     "p75": 404380,
+     "p90": 456950,
+     "mean": 282613.8
+    },
+    "perShow": {
+     "clean": 21,
+     "wrong": 4,
+     "missed": 6
+    },
+    "cueHitSecs": {
+     "n": 169,
+     "p10": 1.4,
+     "p25": 2.6,
+     "med": 5.8,
+     "p75": 9.6,
+     "p90": 12.9,
+     "mean": 6.3
+    },
+    "missingAudio": 0
+   }
+  }
+ },
+ "load": {
+  "mbit": 10,
+  "rttMs": 40,
+  "runs": [
    {
-    "gpu": "Intel UHD Graphics 630",
-    "note": "?fx=-1 pinned at 1920x1080 (the tier it would otherwise leave)",
-    "viewport": "1920x1080",
-    "dpr": 1,
-    "canvas": "1440x810",
-    "tier_reached": "lightest: straight to the screen at 0.75x, key-light shadow, CSS vignette",
-    "show": {
-     "n": 744,
-     "fps": 29.8,
-     "median": 32.4,
-     "p95": 43.7,
-     "p99": 48.1,
-     "max": 66,
-     "over33": 304
-    },
-    "title": {
-     "n": 237,
-     "fps": 32.3,
-     "median": 30.8,
-     "p95": 34.2,
-     "p99": 36,
-     "max": 37.1,
-     "over33": 21
-    },
-    "errors": 0
+    "readyMs": 3731,
+    "navLoadEventMs": 515,
+    "domContentLoadedMs": 413,
+    "firstFrameMs": 3685,
+    "kBBeforeReady": 348,
+    "firstLine": "KRL1.mp3",
+    "spaceToFirstLineMs": 114,
+    "afterShowSecs": 45,
+    "gt": 39.2,
+    "step": "KR03",
+    "late": [],
+    "played": 5,
+    "loadedKB": 6064,
+    "kBTotal": 6441,
+    "errors": []
+   },
+   {
+    "readyMs": 1763,
+    "navLoadEventMs": 493,
+    "domContentLoadedMs": 388,
+    "firstFrameMs": 1710,
+    "kBBeforeReady": 348,
+    "firstLine": "KRL1.mp3",
+    "spaceToFirstLineMs": 134,
+    "afterShowSecs": 45,
+    "gt": 40.2,
+    "step": "K001",
+    "late": [],
+    "played": 10,
+    "loadedKB": 6064,
+    "kBTotal": 6441,
+    "errors": []
    }
   ]
- },
- "quiet_stretches": {
-  "what": "stretches of the show with nothing to do, from the event log of a harness run with every cue on the mark (tools/gaps.py): a cue window or a ride (from its cue until the script reaches the step it runs until) counts as something to do; the sign-off (closing theme and credits) is left out",
-  "cut_for_time": {
-   "ep1": {
-    "on_air_to_signoff_s": 198,
-    "longest_nothing_to_do_s": [
-     19.8,
-     11.3,
-     9.2
-    ],
-    "stretches_over_10s": 2,
-    "longest_without_a_cue_rides_not_counted_s": [
-     19.8,
-     13.1,
-     12.7
-    ]
-   },
-   "ep2": {
-    "on_air_to_signoff_s": 221,
-    "longest_nothing_to_do_s": [
-     16.6,
-     10.1,
-     9.5
-    ],
-    "stretches_over_10s": 2,
-    "longest_without_a_cue_rides_not_counted_s": [
-     33.4,
-     31.2,
-     30.0
-    ]
-   }
-  },
-  "every_line": {
-   "ep1": {
-    "on_air_to_signoff_s": 302,
-    "longest_nothing_to_do_s": [
-     42.3,
-     26.7,
-     19.4
-    ],
-    "stretches_over_10s": 7,
-    "longest_without_a_cue_rides_not_counted_s": [
-     42.3,
-     26.7,
-     26.2
-    ]
-   },
-   "ep2": {
-    "on_air_to_signoff_s": 303,
-    "longest_nothing_to_do_s": [
-     16.6,
-     11.8,
-     10.8
-    ],
-    "stretches_over_10s": 4,
-    "longest_without_a_cue_rides_not_counted_s": [
-     60.3,
-     42.5,
-     38.1
-    ]
-   }
-  },
-  "previous_cut_commit_8fc9356": {
-   "ep1": {
-    "on_air_to_signoff_s": 186,
-    "longest_nothing_to_do_s": [
-     20.4,
-     11.7,
-     11.3
-    ],
-    "stretches_over_10s": 3,
-    "longest_without_a_cue_rides_not_counted_s": [
-     20.4,
-     13.1,
-     11.7
-    ]
-   },
-   "ep2": {
-    "on_air_to_signoff_s": 218,
-    "longest_nothing_to_do_s": [
-     16.6,
-     10.1,
-     9.5
-    ],
-    "stretches_over_10s": 2,
-    "longest_without_a_cue_rides_not_counted_s": [
-     33.4,
-     31.2,
-     27.5
-    ]
-   }
-  }
  }
 }

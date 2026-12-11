@@ -193,7 +193,8 @@
      "who": "JIM",
      "text": "Sounds like he rode up the steps on a horse. Well, open up, Jerry."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "cue",
@@ -216,13 +217,15 @@
    "k": "line",
    "id": "K012",
    "who": "JIM",
-   "text": "Yes, come in."
+   "text": "Yes, come in.",
+   "dc": true
   },
   {
    "k": "line",
    "id": "K013",
    "who": "KYGER",
-   "text": "Thank you."
+   "text": "Thank you.",
+   "dc": true
   },
   {
    "k": "cue",
@@ -232,7 +235,8 @@
    "miss": {
     "who": "BESS",
     "text": "You can shut that door, young man. We're not heatin' the whole forest."
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -250,7 +254,8 @@
     "label": "HORSES STAMPING UNDER",
     "tap": "clop",
     "until": "K023"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -282,7 +287,8 @@
    "id": "K019",
    "who": "KYGER",
    "text": "I'd rather decide that for myself, thanks. I happen to be a mining engineer.",
-   "dir": "POINTEDLY"
+   "dir": "POINTEDLY",
+   "dc": true
   },
   {
    "k": "line",
@@ -295,7 +301,8 @@
    "k": "line",
    "id": "K022",
    "who": "JIM",
-   "text": "Take the highway to your right as you cross the creek, then turn left at every fork."
+   "text": "Take the highway to your right as you cross the creek, then turn left at every fork.",
+   "dc": true
   },
   {
    "k": "line",
@@ -335,7 +342,8 @@
    "id": "K025",
    "who": "JIM",
    "text": "He said thank you, didn't he, Bess?",
-   "dir": "CHUCKLING"
+   "dir": "CHUCKLING",
+   "dc": true
   },
   {
    "k": "cue",
@@ -347,19 +355,22 @@
     "label": "BIRDS UNDER",
     "tap": "chirp",
     "until": "K032"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
    "id": "K026",
    "who": "BESS",
-   "text": "But the way he said it. Like a phonograph record."
+   "text": "But the way he said it. Like a phonograph record.",
+   "dc": true
   },
   {
    "k": "line",
    "id": "K027",
    "who": "JIM",
-   "text": "I don't think that fella Kyger is any more interested in a dude ranch than you or me."
+   "text": "I don't think that fella Kyger is any more interested in a dude ranch than you or me.",
+   "dc": true
   },
   {
    "k": "line",
@@ -371,7 +382,8 @@
    "k": "line",
    "id": "K030",
    "who": "JIM",
-   "text": "There's been a lot of tragedies come outa that hole in the ground. Saddle the horses, Jerry. We'll stop by Tom's Lunch Room on the way up."
+   "text": "There's been a lot of tragedies come outa that hole in the ground. Saddle the horses, Jerry. We'll stop by Tom's Lunch Room on the way up.",
+   "dc": true
   },
   {
    "k": "line",
@@ -429,7 +441,8 @@
      "who": "TOM",
      "text": "Dang stove's gone out again."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -503,7 +516,8 @@
    "k": "line",
    "id": "K043",
    "who": "JERRY",
-   "text": "But I thought you never did any prospecting."
+   "text": "But I thought you never did any prospecting.",
+   "dc": true
   },
   {
    "k": "line",
@@ -515,7 +529,8 @@
      1,
      15
     ]
-   ]
+   ],
+   "dc": true
   },
   {
    "k": "line",
@@ -739,7 +754,8 @@
     "label": "WIND UNDER",
     "loop": "wind_loop",
     "until": "K073"
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -821,14 +837,16 @@
    "id": "K069",
    "who": "KYGER",
    "text": "Thank you, very much. How much do I owe you?",
-   "dir": "NOT SO IMPERIOUS"
+   "dir": "NOT SO IMPERIOUS",
+   "dc": true
   },
   {
    "k": "line",
    "id": "K070",
    "who": "JIM",
    "text": "You've already paid me. You said thank you as if you meant it.",
-   "dir": "LAUGHING"
+   "dir": "LAUGHING",
+   "dc": true
   },
   {
    "k": "line",
@@ -860,7 +878,8 @@
    "miss": {
     "who": "JERRY",
     "text": "Hold that door shut with your good hand, Mister. Latch is busted."
-   }
+   },
+   "dc": true
   },
   {
    "k": "cue",

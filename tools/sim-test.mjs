@@ -6,9 +6,11 @@
 //    shot hits first. Every target must be reachable on purpose.
 // 3) Plunger table: launch power -> where the ball goes (skill shot lanes).
 import fs from 'node:fs';
-import { Sim, DT, MAX_SPEED } from '../src/sim/physics.ts';
+import { Sim, DT, MAX_SPEED, WET_PARAMS } from '../src/sim/physics.ts';
 import { mulberry32 } from '../src/sim/rng.ts';
 const N = +(process.argv[2] || 10000);
+// node tools/sim-test.mjs 0 wet: the cradle-aim table on the wet table (after the storm), written to test-out/sim-report-wet.json
+const WET = process.argv[3] === 'wet'; const aimSim = seed => { const s = new Sim(seed); if (WET) Object.assign(s.p, WET_PARAMS); return s; };
 const out = { tunnelling: {}, aim: {}, plunger: [] };
 
 function insideCabinet(T, x, y) {
@@ -74,7 +76,7 @@ function checkStep(sim, b, log) {
 // ---------- 2) cradle-aim table ----------
 const SCORING = id => id.startsWith('t_') || id.startsWith('bumper') || id === 'orbitL' || id === 'gallop' || id.startsWith('lane');
 function cradle(side) {
-  const sim = new Sim(7); const f = sim.flippers[side];
+  const sim = aimSim(7); const f = sim.flippers[side];
   sim.setFlipper(side, true); for (let i = 0; i < 100; i++) sim.step();
   // drop a ball onto the middle of the held flipper and let it settle into the cradle
   const ex = f.px + Math.cos(f.a) * f.len * 0.6, ey = f.py + Math.sin(f.a) * f.len * 0.6 + 0.03;
@@ -84,7 +86,7 @@ function cradle(side) {
   return { sim, b };
 }
 function inlane(side) {
-  const sim = new Sim(7); const sx = side === 0 ? -1 : 1;
+  const sim = aimSim(7); const sx = side === 0 ? -1 : 1;
   const b = sim.addBall(sx * 0.172, 0.345, 0, 0); sim.drainEvents();
   return { sim, b };
 }
@@ -136,4 +138,4 @@ function aimShot(side, delayMs, holdMs = 400, mode = 'cradle') {
   }
   console.log('plunger', out.plunger.map(r => r.join(': ')).join('\n'));
 }
-fs.writeFileSync('test-out/sim-report.json', JSON.stringify(out, null, 1));
+fs.writeFileSync(WET ? 'test-out/sim-report-wet.json' : 'test-out/sim-report.json', JSON.stringify(out, null, 1));
