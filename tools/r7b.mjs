@@ -367,20 +367,29 @@ if (parts.includes('attract')) {
   });
   for (const [w, h] of [[1366, 768], [1920, 1080], [1280, 720]]) {
     const page = await open(w, h, '?show=ep2'); const o = { load: await page.evaluate(() => +window.__demo.t.toFixed(2)) };
-    for (const [tag, t] of [['a-armed', 1.6], ['b0-say', 2.9], ['b-cow', 3.6], ['c-cow2', 5.2], ['d-storm', 11.4], ['e-horse', 19.0], ['f-tidy', 25.0]]) {
-      await waitT(page, t);
-      if (tag === 'b0-say') { o.mouth = await page.evaluate(() => new Promise(res => { const s = []; let n = 0; const f = () => { s.push([...document.querySelectorAll('#cast .mouth.o')].map(m => m.closest('.fig').dataset.id).join('') || '-'); if (++n < 30) setTimeout(f, 40); else res(s.join(' ')); }; f(); }));
-        o.castKey = await page.evaluate(() => window.__b36.view.castFig && window.__b36.view.castFig.key);
-        if (w === 1920) { await page.waitForFunction(() => document.querySelector('#cast .mouth.o'), null, { timeout: 3000, polling: 20 }).catch(() => {}); await page.screenshot({ path: OUT + '/attract-1920-mouth.png', clip: { x: 0, y: 700, width: 420, height: 380 } }); }
-        continue; }
-      await page.screenshot({ path: OUT + '/attract-' + w + '-' + tag + '.png' }); o[tag] = await probe(page);
-    }
+    // the demo's calls run on its own events (a call waits for a ball it can cradle): each tag waits for its moment
+    const D = (js, arg) => page.waitForFunction(js, arg, { timeout: 45000, polling: 30 });
+    const hitAt = i => D(i => { const L = window.__demo.log[i]; return L && L.hit != null; }, i).then(() => page.evaluate(i => window.__demo.log[i].hit, i));
+    const atT = t => D(t => window.__demo.t >= t, t);
+    const shot = async (tag, beat) => { await D(b => { const d = window.__demo, L = d.log[d.log.length - 1]; return d.beat === b && d.phase === 'shot' && d.pt > (L.d || 0) / 1000 + 0.13; }, beat).catch(() => {}); await page.screenshot({ path: OUT + '/attract-' + w + '-' + tag + '.png' }); o[tag] = { t: await page.evaluate(() => +window.__demo.t.toFixed(2)), phase: await page.evaluate(() => window.__demo.phase) }; };
+    const snap = async tag => { await page.screenshot({ path: OUT + '/attract-' + w + '-' + tag + '.png' }); o[tag] = await probe(page); };
+    await atT(0.4); await snap('a-held');
+    await shot('a-shot', 0);
+    let hh = await hitAt(0); await atT(hh + 0.65);
+    o.mouth = await page.evaluate(() => new Promise(res => { const s = []; let n = 0; const f = () => { s.push([...document.querySelectorAll('#cast .mouth')].filter(m => m.dataset.v).map(m => m.closest('.fig').dataset.id + ':' + m.dataset.v).join('') || '-'); if (++n < 30) setTimeout(f, 40); else res(s.join(' ')); }; f(); }));
+    o.castKey = await page.evaluate(() => window.__b36.view.castFig && window.__b36.view.castFig.key);
+    if (w === 1920) { await page.waitForFunction(() => document.querySelector('#cast .mouth.o'), null, { timeout: 3000, polling: 20 }).catch(() => {}); await page.screenshot({ path: OUT + '/attract-1920-mouth.png', clip: { x: 0, y: 700, width: 420, height: 380 } }); }
+    await atT(hh + 1.3); await snap('b-cow'); await atT(hh + 2.9); await snap('c-cow2');
+    await shot('d-shot', 1); hh = await hitAt(1); await atT(hh + 2.2); await snap('d-storm');
+    await shot('e-shot', 2); hh = await hitAt(2); await atT(hh + 2.2); await snap('e-horse');
+    await D(() => window.__demo.phase === 'tidy'); await atT(await page.evaluate(() => window.__demo.t) + 0.8); await snap('f-tidy');
+    o.log = await page.evaluate(() => window.__demo.log);
     if (w !== 1280) { o.fps = await fps(page); o.d0 = await page.evaluate(() => window.__b36.view.draws); await sleep(2000); o.drawsPerS = (await page.evaluate(() => window.__b36.view.draws) - o.d0) / 2; o.perf = await page.evaluate(() => window.__perf); }
     R.attract[w] = o; console.log('step attract ' + w + ' ' + JSON.stringify(o).slice(0, 3000)); await page.close();
   }
   // the second loop and the press that starts the show: the demo's banner, caption and cast state are gone in play
-  const page = await open(1366, 768, '?show=ep2'); await waitT(page, 3.6); await page.keyboard.press('Space'); await sleep(2500);
-  R.attract.after = await page.evaluate(() => ({ attbn: document.getElementById('attbn').className, castcap: document.getElementById('castcap').className, state: window.__b36.state, attract: window.__b36.game.attractMode, flags: [...window.__b36.game.flags], cow: !!window.__b36.game.cow.on }));
+  const page = await open(1366, 768, '?show=ep2'); await page.waitForFunction(() => window.__demo && window.__demo.log[0] && window.__demo.log[0].hit != null, null, { timeout: 30000 }); await sleep(800); await page.keyboard.press('Space'); await sleep(2500);
+  R.attract.after = await page.evaluate(() => ({ bot: window.__b36.game.bot, flips: window.__b36.game.sim.flippers.map(f => f.pressed), attbn: document.getElementById('attbn').className, castcap: document.getElementById('castcap').className, state: window.__b36.state, attract: window.__b36.game.attractMode, flags: [...window.__b36.game.flags], cow: !!window.__b36.game.cow.on }));
   await page.screenshot({ path: OUT + '/attract-1366-g-play.png' }); console.log('step attract after ' + JSON.stringify(R.attract.after)); await page.close();
 }
 fs.writeFileSync(OUT + '/report.json', JSON.stringify(R, null, 1)); console.log('ERRS ' + JSON.stringify(R.errors) + ' CONSOLE ' + JSON.stringify(R.console.slice(0, 8)));

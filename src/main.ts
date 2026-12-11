@@ -394,7 +394,7 @@ function attractDemo(dt: number) {
   if (!onTitle && !demo) return;
   // the story's banner sits on the apron (the table's own display, never under the ball)
   const ap = view ? view.screenOf(0, 0.004, 0.03) : { x: 0, y: 0 };
-  const out = (demo ||= new AttractDirector()).tick(game, dt, onTitle, ap.x, ap.y);
+  const out = (demo ||= new AttractDirector()).tick(game, dt, onTitle, ap.x, ap.y, v);
   v.demo = !!out; v.demoHi = out?.hi ?? null;
   if (out) { (v as unknown as { board: unknown }).board = out.board; v.cast = out.cast; }
 }
