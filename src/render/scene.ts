@@ -810,11 +810,17 @@ export class TableView {
     }
     this.prevFlash.clear(); for (const [id, f] of v.flash) this.prevFlash.set(id, f);
     // the called sound went out on the air: a big gold burst over the target and a kick
-    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.7) { const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.burst(p.x, p.y, 0xffffff, 0.12, 1, 0.06); this.shakeKick = Math.max(this.shakeKick, 0.45); this.hitFlash = 1;
+    if (this.prevCue && !v.cueId && (v.flash.get(this.prevCue) ?? 0) > 0.3) {   // (a hit flashes 1 and fades 4/s: a slow 10 fps frame already shows 0.6)
+       const tg = T.targets.find(q => q.id === this.prevCue); const bm = T.circles.find(q => q.id === this.prevCue); const p = tg ?? bm; if (p) { this.burst(p.x, p.y, 0xffe28a, 0.26, 1, 0.05); this.burst(p.x, p.y, 0xffffff, 0.12, 1, 0.06); this.shakeKick = Math.max(this.shakeKick, 0.45); this.hitFlash = 1;
       // a small camera punch toward the target that went out on the air (not while the ball is down at the flippers)
-      if (this.fit && !this.ballLow && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = 0.045; } } }
+      // (applyView drops or slides the punch when the flippers and balls would leave the frame)
+      if (this.fit && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = this.ballLow ? 0.04 : 0.075; }
+      // the set piece: a gold ring runs out over the playfield from the target and a wave of light chases through every insert
+      this.markT = 0; this.markX = p.x; this.markY = p.y; } }
+    this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
+      if (this.markT < 0.6) { const ic = this.insertXY(i), d = Math.hypot(ic[0] - this.markX, ic[1] - this.markY), r = this.markT * 1.7; lv += 2.4 * Math.exp(-(((d - r) / 0.075) ** 2)) * (1 - this.markT / 0.6); }
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {
@@ -1003,6 +1009,22 @@ export class TableView {
     if (a >= 0.38 && a < 0.42 && mode !== 'truck') this.shakeKick = Math.max(this.shakeKick, 0.25);
     t.root.position.copy(P(s.x, s.y, hgt));
     t.root.rotation.y = s.heading + (a < 0.38 ? (1 - a / 0.38) * (mode === 'truck' ? 1.2 : 2.2) : 0);
+  /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
+  private markT = 9; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
+  private insertXY(i: number): [number, number] {
+    if (!this.insC) { const h = this.haloPos0, n = h.length / 12; this.insC = new Float32Array(n * 2); for (let k = 0; k < n; k++) { let x = 0, z = 0; for (let q = 0; q < 4; q++) { x += h[k * 12 + q * 3]; z += h[k * 12 + q * 3 + 2]; } this.insC[k * 2] = x / 4; this.insC[k * 2 + 1] = -z / 4; } }
+    return [this.insC[i * 2], this.insC[i * 2 + 1]];
+  }
+  private placeMark(dt: number) {
+    if (!this.markRing) { this.markRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); this.markRing.rotation.x = -Math.PI / 2; this.markRing.renderOrder = 3; this.group.add(this.markRing); (this.markRing.material as THREE.MeshBasicMaterial).opacity = 0;
+      // clipped to the playfield: past the rails it would float over the room's floor
+      this.renderer.localClippingEnabled = true; (this.markRing.material as THREE.MeshBasicMaterial).clippingPlanes = this.markClip; return; }   // drawn once invisible: its shader is compiled before the first hit
+    if (this.markT >= 9) { this.markRing.visible = false; return; } this.markT += dt;
+    const R = this.markRing, t = this.markT, on = t < 0.55; R.visible = on; if (!on) { if (t > 0.7) this.markT = 9; return; }
+    const b = this.table.bounds; this.group.updateMatrixWorld();
+    [[1, 0, 0, -b.x0], [-1, 0, 0, b.x1], [0, 0, -1, -b.y0], [0, 0, 1, b.y1]].forEach(([x, y, z, c], i) => this.markClip[i].set(this.tmpV.set(x, y, z), c).applyMatrix4(this.group.matrixWorld));
+    const r = 0.03 + t * 1.25; R.scale.setScalar(r); R.position.copy(P(this.markX, this.markY, 0.012)); (R.material as THREE.MeshBasicMaterial).opacity = (1 - t / 0.55) ** 1.4;
+  }
     const k = ((t.root.userData.k0 ??= t.root.scale.x) as number) * (mode === 'truck' ? Math.max(0.001, s.rise) : 1); t.root.scale.set(k * (1 + sq * 0.18), k * (1 - sq * 0.3), k * (1 + sq * 0.18));
     const spin = a < 2 ? (2 - a) * 9 * a : 0;    // key unwinding fast on arrival
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
