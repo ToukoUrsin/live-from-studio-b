@@ -336,3 +336,19 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
   .tcard h1 { font-size: min(15vw, 9vh); white-space: nowrap; } .t-sub { font-size: 15px; } .t-pitch { display: none; } #tRoutes { display: none; }
   .go { font-size: 19px; width: 100%; }
 }
+
+/* the cast caption: a wrong sound came true and the cast plays along; a lit plate across the top of the table, big type */
+#castcap { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; display: none; box-sizing: border-box; padding: calc(8px * var(--ts)) calc(18px * var(--ts)) calc(10px * var(--ts)); text-align: center;
+  background: radial-gradient(120% 140% at 50% 0%, rgba(40,26,10,.93), rgba(12,8,4,.9) 70%); border: 2px solid var(--gold2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.45), inset 0 0 24px rgba(255,190,90,.18); }
+#castcap.show { display: block; animation: castin .5s cubic-bezier(.2,1.5,.4,1); }
+#castcap .who { font-family: 'Limelight', serif; color: var(--gold); letter-spacing: .14em; font-size: calc(17px * var(--ts)); text-shadow: 0 0 14px rgba(226,189,107,.5); }
+#castcap .said { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff3d6; font-size: calc(27px * var(--ts)); line-height: 1.18; margin-top: .12em; text-wrap: balance; text-shadow: 0 2px 0 rgba(0,0,0,.7), 0 0 18px rgba(255,200,120,.35); }
+.portrait #castcap .said { font-size: clamp(18px, 5.2vw, 26px); } .portrait #castcap .who { font-size: 13px; }
+@keyframes castin { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { #castcap.show { animation: none; } }
+
+/* phones: the show buttons are full-width single-line rows, never two-line tiles squeezed side by side */
+@media (max-width: 560px) {
+  #tShowRow { flex-wrap: wrap; gap: 6px; }
+  #tShowRow button { flex: 1 1 auto; white-space: nowrap; font-size: 14px; letter-spacing: .06em; padding: .5em .7em; min-height: 40px; }
+}

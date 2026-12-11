@@ -35,6 +35,8 @@ export interface ViewState {
   // the finale (THE CLOSING LINE): seconds in and length, phase (bow: the stories come back; run: gold targets one after another; out: clear),
   // the lit target of the gold run, step index and count, 0..1 through the step, hits, the toys taking the bow, house-light swell 0..1
   finale?: { t: number; len: number; phase: 'bow' | 'run' | 'out'; lit: string | null; step: number; steps: number; stepFrac: number; hits: number; toys: string[]; swell: number } | null;
+  // a wrong sound that came true: the cast's ad-lib, shown big on the backglass (portrait: atop the table) (who says it, the words, seconds since it started, its length)
+  cast?: { who: string; text: string; age: number; len: number } | null;
   cue?: { id: string; armed: { id: string; what: string /* cow | storm | horse | fire | adlib */ }[]; frac: number; secs: number; rehearsal: boolean } | null;   // shot guide from the game (sweet spot on the flipper -> called target)
 }
 
@@ -681,6 +683,36 @@ export class TableView {
     const room = this.studioEl?.parentElement;
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
+  /** the cast caption: a wrong sound came true and the cast plays along. Landscape: a lit plate in the backglass art, between
+   *  the sound cue and the script (covers no play). Portrait: across the top of the table under the backglass band; there it
+   *  fades back whenever a ball passes under it so it never hides play */
+  private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
+  private placeCast(v: ViewState) {
+    if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
+    const c = v.cast; const on = !!c && !v.attract && c.age < c.len;
+    if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
+    const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
+    if (fresh) { this.castKey = key; (el.firstElementChild as HTMLElement).textContent = c!.who; (el.lastElementChild as HTMLElement).textContent = c!.text; el.className = 'show'; this.castOp = 1; }
+    const portrait = document.documentElement.classList.contains('portrait'); const B = this.castBox; let under = false;
+    if (!portrait) {
+      // re-measured twice a second (the HUD moves only on resize and when the script block grows)
+      if (fresh || now - B.t > 500) {
+        B.t = now; const bg = document.getElementById('bg'), cue = bg?.querySelector('.cue'), line = bg?.querySelector('.line');
+        if (bg && cue && line) { const r = bg.getBoundingClientRect(), a = cue.getBoundingClientRect(), b = line.getBoundingClientRect(); const h = el.offsetHeight || 120;
+          B.w = r.width - 28; B.x = r.left + 14; B.y = Math.max(a.bottom + 10, Math.min(b.top - h - 10, (a.bottom + b.top - h) / 2)); }
+        el.style.width = B.w.toFixed(0) + 'px'; el.style.transform = 'translate(' + B.x.toFixed(1) + 'px,' + B.y.toFixed(1) + 'px)';
+      }
+    } else {
+      const a = this.screenOf(-0.26, 0.98, 0), b = this.screenOf(0.3, 0.98, 0), mid = this.screenOf(0.018, 0.95, 0);
+      const w = Math.max(240, Math.min(b.x - a.x, innerWidth - 16)); const top = Math.max(this.fit.ay + 6, a.y - 20);
+      const left = Math.max(8, Math.min(innerWidth - w - 8, mid.x - w / 2));
+      el.style.width = w.toFixed(0) + 'px'; el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
+      const h = el.offsetHeight || 90;
+      for (const bl of v.balls) if (bl) { const p = this.screenOf(bl.x, bl.y, 0.0135); if (p.x > left - 12 && p.x < left + w + 12 && p.y > top - 12 && p.y < top + h + 12) under = true; }
+    }
+    const fadeOut = Math.min(1, (c!.len - c!.age) / 0.4);
+    const want = (under ? 0.3 : 1) * fadeOut; this.castOp += (want - this.castOp) * 0.25; el.style.opacity = this.castOp.toFixed(3);
+  }
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
   private coH = 0; private coW = 0; private coMid = ''; private coPick = ''; private coSide = '';
   private placeCallout(v: ViewState) {
@@ -844,7 +876,7 @@ export class TableView {
     // camera: fixed 3/4 view; big hits shake the whole picture (table and studio) by a few screen pixels
     this.shakeKick = Math.max(0, this.shakeKick - dt * 2.5); const sh = Math.min(1, Math.max(v.shake, this.shakeKick)); const amp = sh * sh * Math.min(this.w, this.h) * 0.012;
     this.nudge.t += dt; this.updateView(v, dt); this.applyView((Math.random() - 0.5) * 2 * amp, (Math.random() - 0.5) * 2 * amp);
-    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v);
+    this.placeCallout(v); this.placeMarkers(v); this.placePlaques(v); this.placeCast(v);
     // baked tiers: lightning and the storm scale the unlit colours
     if (this.litMats.length) { const L = Lf, k = ((1 - v.storm * 0.14) * (1 - v.lightsOut * 0.25) + L * 0.28) * (1 + 0.14 * this.hk) * (1 + 0.22 * this.hitFlash * this.hitFlash); const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5) * (1 - 0.1 * this.hk); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
@@ -976,6 +1008,16 @@ export class TableView {
     if (mode === 'walk') poseWalker(t, s.phase, s.gait, spin); else if (mode === 'rock') poseRocker(t, s.phase, s.gait, spin); else poseTruck(t, s.phase, now, spin);
   }
 
+  /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
+   *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
+   *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
+  private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
+  private truckSpot(v: ViewState): ViewToy {
+    const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
+    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
+    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
+    return o;
+  }
   /** a warm spotlight pool under the horse: it pulses for its first seconds on the table, then stays as a soft stage light */
   private spot: THREE.Mesh | null = null;
   private placeSpot(v: ViewState, now: number) {
@@ -1008,15 +1050,5 @@ function burstCanvas() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,240,210,0.8)'); r.addColorStop(0.5, 'rgba(255,200,120,0.18)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   g.translate(64, 64); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const lg = g.createLinearGradient(0, 0, 0, -62); lg.addColorStop(0, 'rgba(255,250,230,0.9)'); lg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = lg; const w = i % 2 ? 2.2 : 4.5; g.beginPath(); g.moveTo(-w, 0); g.lineTo(0, i % 2 ? -44 : -62); g.lineTo(w, 0); g.closePath(); g.fill(); }
-  /** where the fire truck is drawn: it drops into the horse's stall beside the mine (the tin car makes way), never on the
-   *  apron or its score cards; with the horse in the stall it parks nose-down in the lane beside it. The game still rolls it
-   *  in and out along the apron (its clock); the view only takes the leaving part, to shrink it away */
-  private truckV: ViewToy = { on: false, x: 0, y: 0, heading: 0, phase: 0, gait: 0, rise: 1 };
-  private truckSpot(v: ViewState): ViewToy {
-    const s = v.truck, o = this.truckV; o.on = s.on; o.phase = s.phase; o.gait = s.gait; o.rise = s.rise; if (!s.on) return o;
-    const withHorse = v.horse.on; o.x = withHorse ? 0.168 : v.horse.x; o.y = withHorse ? 0.808 : v.horse.y; o.heading = withHorse ? -Math.PI / 2 : Math.PI;
-    const leave = s.heading === 0 ? Math.min(1, Math.max(0, (s.x - 0.12) / 0.2)) : 0; o.rise = 1 - leave; o.heading += leave * leave * 8; o.gait = leave > 0 ? 1 : 0;
-    return o;
-  }
   return c;
 }

@@ -23,6 +23,7 @@ export function buildDom(root: HTMLElement) {
 <div id="room" aria-hidden="true"><canvas id="studio"></canvas><div id="roomfx"></div><div id="lamp"><span>ON AIR</span></div></div>
 <canvas id="table" aria-label="Pinball table"></canvas>
 <div id="flashfx" aria-hidden="true"></div>
+<div id="castcap" aria-hidden="true"><div class="who"></div><div class="said"></div></div>
 <div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
 <aside id="bg">
