@@ -60,6 +60,20 @@ try {
     await page.keyboard.press('Enter'); await sleep(1500); rep.again = await G(page);
     for (const [w, h] of [[1024, 640], [1920, 1080], [3440, 1440]]) { await page.setViewportSize({ width: w, height: h }); await sleep(900); await page.screenshot({ path: OUT + '/' + TAG + '07-size-' + w + 'x' + h + '.png' }); }
     await page.close();
+    // resume after a reload: save at the second scene with a story on, reload, RESUME from the title (R)
+    {
+      const { page: p2 } = await open(1280, 720, QS);
+      await p2.keyboard.press('Space'); await sleep(600); await p2.keyboard.press('KeyS');
+      await p2.waitForFunction(() => window.__b36.game.live, null, { timeout: 15000 }).catch(() => {});
+      rep.resumeSave = await p2.evaluate(() => { const g = window.__b36.game; g.listeners = 23456; g.comeTrue('cow', 'COWBELL'); const i = g.ep.steps.findIndex(s => s.k === 'scene' && !s.pre && s.id !== g.firstSceneId); g.saveShow(i); return { i, saved: !!localStorage.getItem('bumper36.resume') }; });
+      await p2.reload(); await p2.waitForFunction(() => window.__ready, null, { timeout: 30000 }); await sleep(1500);
+      rep.resumeBtn = await p2.evaluate(() => document.getElementById('tResume')?.textContent || null);
+      await p2.screenshot({ path: OUT + '/' + TAG + '01c-title-resume.png' });
+      await p2.keyboard.press('KeyR'); await sleep(3000);
+      rep.resumed = await p2.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, live: g.live, listeners: g.listeners, flags: [...g.flags], step: g.stepId, cow: !!g.cow.on }; });
+      await p2.screenshot({ path: OUT + '/' + TAG + '01d-resumed.png' });
+      await p2.close();
+    }
   } else if (mode === 'perf') {
     rep.perf = [];
     for (const qs of ['?tier=low&pr=0.6', '?tier=low&pr=0.45', '?tier=low&pr=0.35', '?tier=mid&pr=0.6', '?tier=high&pr=0.6', '']) {

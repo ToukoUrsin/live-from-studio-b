@@ -19,6 +19,8 @@ export type SimEvent =
   | { t: number; type: 'flip'; side: number; up: boolean };
 
 export interface SimParams { gravity: number; roll: number; kickScale: number; slingKick: number; grip: number; wallGrip: number; flipUpW: number; flipDownW: number; flipAlpha: number; flipE: number; }
+/** the wet table once the storm comes true: a third of the rolling drag, rubber that barely grips, hotter kickers */
+export const WET_PARAMS: Partial<SimParams> = { roll: 0.015, grip: 0.1, wallGrip: 0.15, kickScale: 1.15 };
 export const DEFAULT_PARAMS: SimParams = { gravity: G_PLANE, roll: 0.035, kickScale: 1, slingKick: 1.05, grip: 0.15, wallGrip: 0.25, flipUpW: 40, flipDownW: 24, flipAlpha: 9000, flipE: 0.5 };
 
 let nextBallId = 1;

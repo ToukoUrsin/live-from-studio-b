@@ -60,7 +60,7 @@ export class AudioEngine {
     return p;
   }
   /** deadline (s, wall clock): if the file is not loaded by then, give up and return null (the caller shows a caption instead) */
-  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number; deadline?: number } = {}): Promise<Playing | null> {
+  async play(url: string, bus: BusName, o: { gain?: number; loop?: boolean; rate?: number; when?: number; deadline?: number; segs?: [number, number][] } = {}): Promise<Playing | null> {
     let b: AudioBuffer | null | undefined;
     const dl = o.deadline ?? (o.loop ? undefined : url.includes('/music/') ? 2 : url.includes('/sfx/') ? 0.5 : undefined);
     if (dl != null) {
@@ -68,13 +68,23 @@ export class AudioEngine {
       if (b === undefined) { this.late.push(url.split('/').pop()!); return null; }
     } else b = await this.load(url);
     if (!b) return null;
-    const ctx = this.ctx; const src = ctx.createBufferSource(); src.buffer = b; src.loop = !!o.loop; src.playbackRate.value = o.rate ?? 1;
-    const gain = ctx.createGain(); gain.gain.value = o.gain ?? 1; src.connect(gain); gain.connect(this.buses[bus]);
-    src.start(o.when ?? 0);
+    const ctx = this.ctx; let src = ctx.createBufferSource(); src.buffer = b; src.loop = !!o.loop; src.playbackRate.value = o.rate ?? 1;
+    const gain = ctx.createGain(); gain.gain.value = o.gain ?? 1; gain.connect(this.buses[bus]);
+    let dur = b.duration / (o.rate ?? 1);
+    if (o.segs?.length) {
+      // only these stretches of the recording, back to back with a breath between, each faded in and out over 12 ms
+      const t0 = Math.max(ctx.currentTime, o.when ?? 0); let at = t0;
+      o.segs.forEach(([off, len], k) => {
+        const s = k ? ctx.createBufferSource() : src; if (k) s.buffer = b; const g = ctx.createGain(); s.connect(g); g.connect(gain);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.012); g.gain.setValueAtTime(1, at + Math.max(0.013, len - 0.012)); g.gain.linearRampToValueAtTime(0, at + len);
+        s.start(at, off, len); at += len + 0.06; src = s;
+      });
+      dur = at - 0.06 - t0;
+    } else { src.connect(gain); src.start(o.when ?? 0); }
     this.played.push(url.split('/').pop()!); if (this.played.length > 400) this.played.shift();
     const ended = new Promise<void>(r => { src.onended = () => r(); });
     if (bus === 'voice') { this.voiceOn(); void ended.then(() => this.voiceOff()); }
-    return { src, gain, dur: b.duration / (o.rate ?? 1), ended };
+    return { src, gain, dur, ended };
   }
   fadeOut(p: Playing | null, t = 0.4) { if (!p) return; try { p.gain.gain.setTargetAtTime(0, this.now, t / 3); p.src.stop(this.now + t + 0.1); } catch { /* already stopped */ } }
   private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.05); }
