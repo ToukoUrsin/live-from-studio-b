@@ -557,3 +557,6 @@ html #castcap.big .said { font-size: calc(40px * var(--ts)); line-height: 1.1; }
 #cast.startle .fig { animation: castJolt .5s cubic-bezier(.3,1.5,.5,1); }
 @keyframes castJolt { 0% { translate: 0 0; } 28% { translate: 0 -18px; } 100% { translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { html #castcap.big, #cast.startle .fig { animation: none; } }
+
+/* round 13, one rule on the first show (play's request): the clean counter and the routes / ending-ladder band wait for the second show */
+body.first-show #stat .cln, body.first-show #evS { display: none; }
