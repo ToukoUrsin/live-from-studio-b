@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-11T14:16:16.005Z",
+ "generated": "2026-12-11T14:50:19.630Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 1010,
-  "jsGzipKB": 298,
+  "jsKB": 1012,
+  "jsGzipKB": 299,
   "audioKB": 11814,
-  "siteKB": 12943,
+  "siteKB": 12944,
   "files": 351
  },
  "tunnelTest": {
@@ -16,7 +16,7 @@
   "stepHz": 960,
   "tunnels": 0,
   "first": [],
-  "secs": 175.133
+  "secs": 142.284
  },
  "aimTable": {
   "reachable": 20,
@@ -2152,37 +2152,37 @@
   "rttMs": 40,
   "runs": [
    {
-    "readyMs": 6099,
-    "navLoadEventMs": 601,
-    "domContentLoadedMs": 500,
-    "firstFrameMs": 6072,
-    "kBBeforeReady": 384,
+    "readyMs": 5001,
+    "navLoadEventMs": 564,
+    "domContentLoadedMs": 462,
+    "firstFrameMs": 4993,
+    "kBBeforeReady": 376,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 57,
+    "spaceToFirstLineMs": 76,
     "afterShowSecs": 45,
-    "gt": 41.1,
-    "step": "K001",
+    "gt": 42.3,
+    "step": "K002",
     "late": [],
-    "played": 14,
+    "played": 13,
     "loadedKB": 5970,
-    "kBTotal": 6374,
+    "kBTotal": 6375,
     "errors": []
    },
    {
-    "readyMs": 3055,
-    "navLoadEventMs": 570,
-    "domContentLoadedMs": 466,
-    "firstFrameMs": 3026,
-    "kBBeforeReady": 375,
+    "readyMs": 2247,
+    "navLoadEventMs": 528,
+    "domContentLoadedMs": 422,
+    "firstFrameMs": 2212,
+    "kBBeforeReady": 376,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 99,
+    "spaceToFirstLineMs": 117,
     "afterShowSecs": 45,
-    "gt": 42.7,
+    "gt": 43.5,
     "step": "KP1",
     "late": [],
-    "played": 8,
+    "played": 11,
     "loadedKB": 5970,
-    "kBTotal": 6374,
+    "kBTotal": 6375,
     "errors": []
    }
   ]
