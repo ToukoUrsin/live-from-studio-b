@@ -21,6 +21,9 @@ export const KEYS_HTML = '<span class="kr"><kbd>Z</kbd><kbd>/</kbd> or <kbd clas
 const COARSE = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 /** the launch prompt, the rehearsal skip plate and the strip's type size (placed each frame by main.ts placeLaunch) */
 const HUD_CSS = `
+/* a long line grows up the strip over the sunset art: a soft dark backing keeps the speaker and the words readable on it */
+#line > .hist, #line > .who, #line > .text { background: rgba(14,9,5,.74); box-shadow: 0 0 14px 10px rgba(14,9,5,.74); }
+
 #launch { position: fixed; left: 0; top: 0; z-index: 4; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center; box-sizing: border-box; padding: .28em .45em .38em; background: rgba(16,10,5,.86); border: 2px solid #c9a24a; border-radius: 10px; box-shadow: 0 0 26px rgba(255,190,80,.35), 0 6px 18px rgba(0,0,0,.5); }
 #launch b { display: block; font-family: 'Limelight', serif; font-weight: 400; color: #fff3d0; letter-spacing: .05em; line-height: 1.05; text-shadow: 0 0 18px rgba(255,190,80,.8); animation: cuepulse 1s infinite; white-space: nowrap; }
 #launch i { display: block; font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; color: #f1dcae; font-size: .46em; letter-spacing: .1em; margin-top: .3em; }

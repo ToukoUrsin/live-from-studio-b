@@ -256,7 +256,7 @@ const titleEl = document.getElementById('title')!;
 let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
 /** banners never print over play: beside a side strip they sit in the strip, in the gap under the sound-cue card; with no strip
  *  (portrait) they become a plate over the apron while the apron is on screen, else they keep their slot at the bottom of the playfield */
-let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null;
+let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null; let castCap: HTMLElement | null = null;
 const BANNER_PROPS = ['left', 'right', 'top', 'bottom', 'width', 'height', 'min-height', 'max-width', 'display', 'align-items', 'justify-content', 'background', 'margin', 'box-sizing', 'font-size', 'border-top', 'border-bottom', 'z-index', 'padding'];
 function placeBanner() {
   const el = bannerEl ||= document.getElementById('banner'); if (!el || !view) return;
@@ -265,7 +265,11 @@ function placeBanner() {
   const plate = { margin: '0', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,10,5,.95)', borderTop: '2px solid #c9a24a', borderBottom: '2px solid #c9a24a', maxWidth: 'none', right: 'auto', bottom: 'auto', zIndex: '4' };
   if (shown && bw > 150) {
     const c = (cueCard ||= document.getElementById('cue'))?.getBoundingClientRect();
-    const left = innerWidth - bw + 10, w = bw - 20, top = c && c.bottom > 0 ? c.bottom + 10 : innerHeight * 0.38, fs = Math.max(15, Math.min(30, w * 0.085));
+    // under the cue card, and under the cast's cover plate when it sits in the strip too (never over the words the cast is saying)
+    const cc = (castCap ||= document.getElementById('castcap')); const cr = cc && cc.classList.contains('show') ? cc.getBoundingClientRect() : null;
+    const left = innerWidth - bw + 10, w = bw - 20, fs = Math.max(15, Math.min(30, w * 0.085));
+    let top = c && c.bottom > 0 ? c.bottom + 10 : innerHeight * 0.38;
+    if (cr && cr.height > 0 && cr.right > left && cr.left < left + w && cr.bottom > top - 4 && cr.top < top + fs * 2.6) top = cr.bottom + 8;
     key = 's' + [left, top, w].map(Math.round).join(',');
     sty = { ...plate, left: left + 'px', width: w + 'px', top: top + 'px', height: 'auto', minHeight: (fs * 2.4) + 'px', padding: '.25em .5em', fontSize: fs + 'px' };
   } else if (shown) {
@@ -338,5 +342,5 @@ async function boot() {
   requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, props)), 50));
 }
 // test hooks (headless checks drive the real game through these)
-(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, get v() { return v; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers };
+(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, get v() { return v; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers, AudioEngine };
 void boot();

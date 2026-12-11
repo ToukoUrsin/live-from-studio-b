@@ -1,5 +1,5 @@
 // Audio: five buses (voice, on-air effects, table mechanics, music, beds) into a gentle compressor.
-// While a line plays the table bus ducks by 10 dB so no cue is lost under the machine.
+// While a line plays the table bus ducks by 12 dB so no cue is lost under the machine.
 // Table sounds are synthesised; on-air effects, lines and music are the recorded files in public/audio.
 export type BusName = 'voice' | 'onair' | 'table' | 'music' | 'bed';
 /** at: the audio-clock time the source starts; first: the audio-clock time of its first audible sample (|x| > 0.02) */
@@ -19,9 +19,10 @@ export class AudioEngine {
   late: string[] = []; loadedBytes = 0;
   private noise: AudioBuffer; private rollGain: GainNode; private rollFilter: BiquadFilterNode;
   private voices = 0; muted = false; played: string[] = [];
-  constructor() {
+  /** ctx: an OfflineAudioContext for the mix measurements (tools/sfx-mix.mjs); the game always makes its own */
+  constructor(given?: AudioContext) {
     const AC = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
-    const ctx = this.ctx = new AC({ latencyHint: 'interactive' });
+    const ctx = this.ctx = given ?? new AC({ latencyHint: 'interactive' });
     this.master = ctx.createGain(); this.master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
     this.master.connect(comp); comp.connect(ctx.destination);
@@ -32,7 +33,11 @@ export class AudioEngine {
     const nb = this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = nb.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
     const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true; this.rollFilter = ctx.createBiquadFilter(); this.rollFilter.type = 'lowpass'; this.rollFilter.frequency.value = 260; this.rollGain = ctx.createGain(); this.rollGain.gain.value = 0;
     src.connect(this.rollFilter); this.rollFilter.connect(this.rollGain); this.rollGain.connect(this.buses.table); src.start();
+    // the coil and rubber thumps go through a soft saturator, so a hit has body without a higher peak
+    const sh = ctx.createWaveShaper(); const cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } sh.curve = cv; sh.oversample = '2x';
+    this.body = ctx.createGain(); this.body.gain.value = 0.8; this.body.connect(sh); sh.connect(this.buses.table);
   }
+  private body: GainNode;
   get now() { return this.ctx.currentTime; }
   resume() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
   setMuted(m: boolean) { this.muted = m; this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.02); }
@@ -97,14 +102,14 @@ export class AudioEngine {
   /** the music swells (house lights up) or settles back: level 1 is the normal mix */
   swell(level: number, t = 0.8) { this.buses.music.gain.setTargetAtTime(0.42 * level, this.now, t / 3); }
   fadeOut(p: Playing | null, t = 0.4) { if (!p) return; try { p.gain.gain.setTargetAtTime(0, this.now, t / 3); p.src.stop(this.now + t + 0.1); } catch { /* already stopped */ } }
-  private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(this.covering ? 0.1 : 0.316, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(this.covering ? 0.25 : 0.5, this.now, 0.05); }
+  private voiceOn() { this.voices++; this.duckNode.gain.setTargetAtTime(this.covering ? 0.1 : 0.25, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(this.covering ? 0.25 : 0.5, this.now, 0.05); }
   private voiceOff() { this.voices = Math.max(0, this.voices - 1); if (!this.voices && !this.covering) { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); } }
   /** the cast covering a wrong sound: the table drops 20 dB and the music and beds to a quarter, so the cover line is heard over the toy */
   private covering = false;
   coverDuck(on: boolean) {
     this.covering = on;
     if (on) { this.duckNode.gain.setTargetAtTime(0.1, this.now, 0.03); this.musicDuck.gain.setTargetAtTime(0.25, this.now, 0.05); }
-    else if (this.voices) { this.duckNode.gain.setTargetAtTime(0.316, this.now, 0.1); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.1); }
+    else if (this.voices) { this.duckNode.gain.setTargetAtTime(0.25, this.now, 0.1); this.musicDuck.gain.setTargetAtTime(0.5, this.now, 0.1); }
     else { this.duckNode.gain.setTargetAtTime(1, this.now + 0.15, 0.12); this.musicDuck.gain.setTargetAtTime(1, this.now + 0.2, 0.2); }
   }
   get speaking() { return this.voices > 0; }
@@ -116,25 +121,38 @@ export class AudioEngine {
     const t = this.now, c = this.ctx; const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = c.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); s.connect(f); f.connect(g); g.connect(this.buses[bus]); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
   }
-  private tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', bus: BusName = 'table', delay = 0) {
-    const t = this.now + delay, c = this.ctx; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(this.buses[bus]); o.start(t); o.stop(t + dur + 0.05);
+  private tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', bus: BusName = 'table', delay = 0, dest?: AudioNode, atk = 0.004) {
+    const t = this.now + delay, c = this.ctx; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur * 0.6);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + atk); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(dest ?? this.buses[bus]); o.start(t); o.stop(t + dur + 0.05);
   }
+  /** the attack: a few ms of bright noise, the strike of metal on metal or ball on rubber */
+  private click(gain: number, hp = 3000, dur = 0.008) { this.nz(dur, hp, 0.7, gain, 'highpass'); }
+  /** the weight: a sine that drops fast in pitch (a coil or a rubber ring giving), through the soft saturator */
+  private thump(f0: number, f1: number, dur: number, gain: number, delay = 0) { this.tone(f0, f1, dur, gain, 'sine', 'table', delay, this.body, 0.0015); }
   chime(f: number, gain = 0.35, delay = 0) { [1, 2.76, 5.4].forEach((m, i) => this.tone(f * m, f * m * 0.998, 1.3 / (i + 1), gain / (i * 1.8 + 1), 'sine', 'table', delay)); }
-  flip(up: boolean) { if (up) { this.nz(0.05, 2600, 1.4, 0.55); this.tone(150, 70, 0.07, 0.7, 'triangle'); } else this.nz(0.04, 1200, 1, 0.25); }
-  bumper() { this.tone(240, 80, 0.11, 0.9, 'triangle'); this.nz(0.05, 1400, 1, 0.6); this.chime(1046, 0.22); }
-  sling() { this.nz(0.07, 900, 0.8, 0.85); this.tone(170, 75, 0.06, 0.55, 'triangle'); }
-  target() { this.tone(320, 130, 0.08, 0.6, 'square'); this.nz(0.035, 2800, 2, 0.45); }
-  post(v: number) { this.nz(0.035, 1700, 1.2, Math.min(0.5, v * 0.2)); }
+  // a flipper: the coil slams the bat (click and a low clunk), the linkage rattles; letting go is a softer clack
+  flip(up: boolean) {
+    if (up) { this.click(0.45, 2400, 0.007); this.thump(118, 46, 0.1, 0.9); this.nz(0.06, 650, 1.3, 0.4); this.tone(150, 70, 0.07, 0.35, 'triangle'); }
+    else { this.click(0.16, 2000, 0.005); this.thump(85, 44, 0.05, 0.35); this.nz(0.04, 1200, 1, 0.2); }
+  }
+  // a pop bumper: the ring snaps down hard (click, a heavy thump, a burst of metal) and the deco bell answers, quieter than before
+  bumper() { this.click(0.6, 2600, 0.009); this.thump(150, 50, 0.14, 1.0); this.nz(0.06, 1500, 1, 0.45); this.tone(240, 80, 0.09, 0.35, 'triangle'); this.chime(1046, 0.13); }
+  // a slingshot: a hard snap and the rubber band's twang
+  sling() { this.click(0.55, 2000, 0.008); this.thump(125, 52, 0.09, 0.85); this.nz(0.06, 900, 0.8, 0.45); this.tone(390, 260, 0.08, 0.14, 'triangle'); }
+  // a target: a sharp knock with a woody ring
+  target() { this.click(0.5, 3400, 0.006); this.thump(185, 90, 0.07, 0.7); this.nz(0.09, 1250, 7, 1.1); this.tone(320, 130, 0.06, 0.22, 'square'); }
+  post(v: number) { const k = Math.min(1, v * 0.4); this.nz(0.035, 1700, 1.2, 0.5 * k); this.thump(160, 70, 0.045, 0.45 * k); }
   wall(v: number) { this.nz(0.03, 900, 0.8, Math.min(0.4, v * 0.12)); }
   plunge(p: number) { this.nz(0.22, 380 + 900 * p, 0.7, 0.8); this.tone(95, 45, 0.18, 0.75, 'triangle'); }
   pull() { this.nz(0.12, 300, 0.6, 0.15); }
-  drain() { this.tone(330, 110, 0.6, 0.45, 'triangle'); this.tone(220, 70, 0.8, 0.35, 'sine', 'table', 0.12); }
+  // the drain: the ball drops into the trough (a deep thud and a rattle), then the falling tone
+  drain() { this.thump(72, 30, 0.38, 1.0); this.nz(0.22, 320, 0.7, 0.45, 'lowpass'); this.tone(330, 110, 0.6, 0.4, 'triangle', 'table', 0.06); this.tone(220, 70, 0.8, 0.32, 'sine', 'table', 0.18); }
   lane() { this.chime(1568, 0.18); }
   rollover() { this.nz(0.03, 3500, 2, 0.25); this.chime(1318, 0.15); }
   /** a cue goes live: the studio's two-note cue light, over the table and under the voices */
   cueCall() { this.chime(988, 0.34); this.chime(1318, 0.34, 0.13); }
-  cueOk() { this.chime(784, 0.42); this.chime(988, 0.38, 0.11); this.chime(1175, 0.38, 0.22); }
+  // on the mark: the knocker-like thump lands with the hit, then the three-note studio chime
+  cueOk() { this.click(0.4, 2600, 0.01); this.thump(105, 42, 0.22, 1.0); this.chime(784, 0.4); this.chime(988, 0.36, 0.11); this.chime(1175, 0.36, 0.22); }
   miss() { this.tone(220, 180, 0.35, 0.3, 'sawtooth'); this.tone(165, 120, 0.45, 0.3, 'sawtooth', 'table', 0.12); }
   knocker() { this.tone(70, 35, 0.25, 1.0, 'square'); this.nz(0.12, 300, 0.7, 0.9); }
   tiltWarn() { this.tone(110, 100, 0.3, 0.6, 'sawtooth'); }
