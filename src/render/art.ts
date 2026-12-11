@@ -7,7 +7,10 @@ export const GOLD = '#d8b25a', CREAM = '#f1e6c8', RED = '#b8321f', JADE = '#2f7a
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanvasElement {
+/** a plaque name in table units (text anchor, alignment, font size), for the screen-space label layer */
+export interface PlaqueLabel { id: string; label: string; x: number; y: number; align: 'left' | 'right' | 'center'; size: number; toy: boolean }
+/** noText: leave the plaque names off the texture (the view draws them crisp in screen space); the layout is in .plaques */
+export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = false): HTMLCanvasElement & { plaques: PlaqueLabel[] } {
   const { X0, X1, Y0, Y1 } = ART; const PX = H / (Y1 - Y0); const W = Math.round((X1 - X0) * PX);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   const tx = (x: number) => (x - X0) * PX, ty = (y: number) => (Y1 - y) * PX, s = (m: number) => m * PX;
@@ -63,7 +66,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
   // target is easy to find (the same pictogram is on the backglass cue card)
   g.textBaseline = 'middle';
   type Pl = { bx0: number; bx1: number; by0: number; by1: number; txX: number; txY: number; align: CanvasTextAlign; cx: number; cy: number };
-  const PR = 0.0165; const placed: Pl[] = [];
+  const PR = 0.0165; const placed: Pl[] = []; const plaques: PlaqueLabel[] = [];
   const layout = (t: typeof T.targets[number], label: string, dr: number, lat = 0): Pl => {
     const side = Math.abs(t.nx) > 0.9; const cx = t.x + t.nx * dr - t.ny * lat, cy = t.y + t.ny * dr + t.nx * lat; const tw = g.measureText(label).width;
     if (side) { const dir = t.nx > 0 ? 1 : -1; const txX = tx(cx) + dir * s(PR + 0.006), e0 = tx(cx) - dir * s(PR + 0.004), e1 = txX + dir * (tw + s(0.006)); return { cx, cy, txX, txY: ty(cy), align: dir > 0 ? 'left' : 'right', bx0: Math.min(e0, e1), bx1: Math.max(e0, e1), by0: ty(cy) - s(PR + 0.004), by1: ty(cy) + s(PR + 0.004) }; }
@@ -85,7 +88,8 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
     const dg = g.createRadialGradient(tx(cx) - s(PR * 0.3), ty(cy) - s(PR * 0.3), 0, tx(cx), ty(cy), s(PR)); dg.addColorStop(0, '#fff8e6'); dg.addColorStop(1, p.toy ? '#e8b4a0' : '#e6d3a6');
     g.fillStyle = dg; g.beginPath(); g.arc(tx(cx), ty(cy), s(PR), 0, Math.PI * 2); g.fill(); g.strokeStyle = p.toy ? '#b8321f' : '#8a6a2a'; g.lineWidth = s(0.002); g.stroke();
     drawIcon(g, p.prop, tx(cx), ty(cy), s(PR * 1.45), p.toy ? '#a3241a' : '#3a1d0e');
-    g.textAlign = align; g.fillStyle = p.toy ? '#ff9a7a' : '#f6e7c4'; g.fillText(p.label, txX, txY + s(0.0008));
+    if (!noText) { g.textAlign = align; g.fillStyle = p.toy ? '#ff9a7a' : '#f6e7c4'; g.fillText(p.label, txX, txY + s(0.0008)); }
+    plaques.push({ id: t.id, label: p.label, x: txX / PX + X0, y: Y1 - txY / PX, align: align as PlaqueLabel['align'], size: Math.round(s(0.0128)) / PX, toy: !!p.toy });
   }
   // bumper halos
   for (const cc of T.circles) if (cc.kind === 'bumper') { const rg = g.createRadialGradient(tx(cc.x), ty(cc.y), s(cc.r * 0.8), tx(cc.x), ty(cc.y), s(cc.r * 2.0)); rg.addColorStop(0, 'rgba(216,178,90,0.5)'); rg.addColorStop(1, 'rgba(216,178,90,0)'); g.fillStyle = rg; g.beginPath(); g.arc(tx(cc.x), ty(cc.y), s(cc.r * 2.0), 0, Math.PI * 2); g.fill(); }
@@ -102,7 +106,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048): HTMLCanva
   g.restore();
   // lacquer grain and fine wear
   const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
-  return c;
+  return Object.assign(c, { plaques });
 }
 
 /** the apron plate in front of the flippers */
@@ -196,8 +200,8 @@ export function paintTin(kind: 'cow' | 'horse' | 'truck' | 'cowhead' | 'horsehea
 export function paintRain(w = 512, h = 1024): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; const r = rng(11);
   g.clearRect(0, 0, w, h);
-  for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, l = 20 + r() * 90; const lg = g.createLinearGradient(x, y, x, y + l); lg.addColorStop(0, 'rgba(220,235,255,0)'); lg.addColorStop(1, 'rgba(220,235,255,0.55)'); g.strokeStyle = lg; g.lineWidth = 1 + r() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + l); g.stroke(); g.fillStyle = 'rgba(230,240,255,0.6)'; g.beginPath(); g.arc(x, y + l, 1.6 + r() * 1.6, 0, Math.PI * 2); g.fill(); }
-  for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(230,240,255,' + (0.2 + r() * 0.4) + ')'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 2.5, 0, Math.PI * 2); g.fill(); }
+  // short, thin, motion-blurred streaks: faded at both ends and no bead at the foot (a bead read as a pin head on the table)
+  for (let i = 0; i < 150; i++) { const x = r() * w, y = r() * h, l = 14 + r() * 34, a = 0.22 + r() * 0.3; const lg = g.createLinearGradient(x, y, x, y + l); lg.addColorStop(0, 'rgba(220,235,255,0)'); lg.addColorStop(0.6, 'rgba(220,235,255,' + a.toFixed(2) + ')'); lg.addColorStop(1, 'rgba(220,235,255,0)'); g.strokeStyle = lg; g.lineWidth = 0.6 + r() * 0.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y + l); g.stroke(); }
   return c;
 }
 
@@ -205,15 +209,14 @@ export function paintRain(w = 512, h = 1024): HTMLCanvasElement {
 export function paintDrops(w = 512, h = 1024): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; const r = rng(23);
   g.clearRect(0, 0, w, h);
-  for (let i = 0; i < 420; i++) {
-    const x = r() * w, y = r() * h, rad = 1.6 + Math.pow(r(), 2.2) * 7, sq = 0.8 + r() * 0.35;
+  for (let i = 0; i < 300; i++) {
+    const x = r() * w, y = r() * h, rad = 1.4 + Math.pow(r(), 2.4) * 5, sq = 0.8 + r() * 0.35;
     g.save(); g.translate(x, y); g.scale(1, sq);
     const body = g.createRadialGradient(0, rad * 0.25, rad * 0.1, 0, 0, rad);
     body.addColorStop(0, 'rgba(150,175,210,0.10)'); body.addColorStop(0.75, 'rgba(120,150,190,0.22)'); body.addColorStop(1, 'rgba(20,30,45,0.55)');
     g.fillStyle = body; g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(245,250,255,0.9)'; g.beginPath(); g.ellipse(-rad * 0.32, -rad * 0.38, rad * 0.32, rad * 0.2, -0.6, 0, Math.PI * 2); g.fill();
     g.restore();
-    if (rad > 5.5 && r() < 0.5) { const lg = g.createLinearGradient(x, y, x, y + 40 + r() * 80); lg.addColorStop(0, 'rgba(200,220,250,0.4)'); lg.addColorStop(1, 'rgba(200,220,250,0)'); g.strokeStyle = lg; g.lineWidth = rad * 0.5; g.beginPath(); g.moveTo(x, y + rad * 0.5); g.lineTo(x + (r() - 0.5) * 4, y + 40 + r() * 80); g.stroke(); }
   }
   return c;
 }

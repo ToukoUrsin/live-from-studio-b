@@ -200,6 +200,16 @@ html:not(.portrait) .score .num { font-size: calc(50px * var(--ts)); }
 #callout i { font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .42em; letter-spacing: .18em; color: #ffd47a; margin-top: .25em; }
 #callout::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
 #callout.reh { border-style: dashed; }
+#callout.up::after { bottom: auto; top: -15px; margin-left: -13px; border: 13px solid transparent; border-bottom: 15px solid #ffd47a; border-top: 0; filter: drop-shadow(0 0 5px rgba(255,210,110,.9)); }
+#callout.up { margin-top: 18px; }
+/* edge markers: an armed temptation the camera has cut off; red disc with the sound's icon, chevron pointing at it */
+#edgemk .emk { position: fixed; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; z-index: 4; pointer-events: none; will-change: transform; }
+#edgemk .emk canvas { position: absolute; inset: 2px; width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 14px rgba(255,70,40,.9), 0 3px 8px rgba(0,0,0,.6); }
+#edgemk .emk { animation: emkP .9s ease-in-out infinite; }
+#edgemk .emk i { position: absolute; inset: -12px; }
+#edgemk .emk i::before { content: ''; position: absolute; left: 50%; top: 0; margin-left: -11px; border: 11px solid transparent; border-bottom: 13px solid #ff5a3a; border-top: 0; filter: drop-shadow(0 0 4px rgba(255,80,50,.9)); }
+@keyframes emkP { 50% { opacity: .62; } }   /* opacity only: no repaint per frame */
+@media (prefers-reduced-motion: reduce) { #edgemk .emk { animation: none; } }
 #callout.ok { border-color: #8ff0a8; color: #eaffef; box-shadow: 0 0 24px rgba(120,255,160,.6), 0 6px 14px rgba(0,0,0,.6); }
 #callout.ok i { color: #8ff0a8; } #callout.ok::after { border-top-color: #8ff0a8; }
 
@@ -215,6 +225,18 @@ html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
 .hist p.director b { color: rgba(111,211,193,.6); } .hist p.adlib b { color: rgba(255,159,122,.6); }
 .hist p.prog { color: rgba(246,234,208,.45); } .hist p.prog b { color: rgba(226,189,107,.75); }
 .portrait .hist { display: none; }
+/* landscape strip: the sentence on the air plus one line before it (the previous sentence, else the previous line) */
+html:not(.portrait) .line .text .sent { display: none; }
+html:not(.portrait) .line .text .sent.cur { display: inline; }
+html:not(.portrait) .line .text .sent.prev { display: block; font-size: .62em; line-height: 1.28; color: rgba(246,234,208,.5); margin-bottom: .35em; }
+html:not(.portrait) .line .text .sent.prev span { color: inherit; }
+html:not(.portrait) .hist p:not(:last-child) { display: none; }
+html:not(.portrait) .line.mid .hist { display: none; }
+html:not(.portrait) .hist p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html:not(.portrait) .hist p:not(:last-child) { display: none; }
+/* the morning paper sits over the table, never over the strip */
+html:not(.portrait) #paper { right: var(--bgw); }
+html:not(.portrait) .paper { width: min(740px, calc(100vw - var(--bgw) - 24px)); }
 /* the title's two winning routes: a gold card and a red card, readable at a glance */
 #tRoutes { margin: 12px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; text-align: left; }
 #tRoutes .rl { grid-column: 1 / -1; text-align: center; font-family: 'Limelight', serif; font-size: 13px; letter-spacing: .22em; color: #cdbd98; }
@@ -233,3 +255,22 @@ html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
 }
 @media (max-height: 860px) and (max-aspect-ratio: 4/3) { .tcard h1 { font-size: min(9vh, 12vw); } .t-pitch { display: none; } }
 .portrait .line { justify-content: flex-start; }
+
+/* plaque names over the playfield, drawn by the browser at device resolution (the 3D view may run at half resolution) */
+#plq { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+#plq .pl { position: absolute; left: 0; top: 0; will-change: transform; white-space: nowrap; font-family: 'Limelight', serif; line-height: 1; color: #f6e7c4; letter-spacing: .01em;
+  text-shadow: 0 0 2px rgba(0,0,0,.95), 0 1px 1px rgba(0,0,0,.9); transition: color .15s; }
+#plq .pl.center { translate: -50% -50%; } #plq .pl.left { translate: 0 -50%; } #plq .pl.right { translate: -100% -50%; }
+#plq .pl.toy { color: #ffb08f; }
+#plq .pl.cue { color: #ffd86e; text-shadow: 0 0 2px #000, 0 0 9px rgba(255,190,70,1), 0 0 3px rgba(255,210,120,.9); }
+#plq .pl.arm { color: #ff8a6a; text-shadow: 0 0 2px #000, 0 0 7px rgba(255,60,30,.9); }
+#plq.dim .pl:not(.cue) { opacity: .3; }
+#cring { position: absolute; left: 0; top: 0; will-change: transform; display: none; }
+#cring i { position: absolute; inset: 0; margin: 0; translate: -50% -50%; border: 3px solid #ffd47a; border-radius: 50%; box-shadow: 0 0 10px rgba(255,200,90,.8);
+  left: 0; top: 0; width: 100%; height: 100%; animation: cring 1.2s ease-out infinite; }
+#cring i + i { animation-delay: -.6s; }
+@keyframes cring { 0% { transform: scale(.75); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #cring i { animation: none; } #cring i + i { display: none; } }
+/* the strip's last row (COW / STORM / HORSE chips) stays clear of the frame's corner flourishes */
+html:not(.portrait) #bg { padding-bottom: calc(26px * var(--ts)); }
+html:not(.portrait) .stat .mode { letter-spacing: .12em; }
