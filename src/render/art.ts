@@ -382,6 +382,14 @@ export function paintMatcap(kind: 'chrome' | 'brass' | 'steel' | 'tin' | 'dark',
     let col = [e, e * 0.95, e * 0.85];
     if (ry < -0.05) col = [e * 0.6, e * 1.3, e * 1.1];                                                  // jade below
     const sp = Math.pow(s1, p1) * (1.6 + 2 * sharp) + Math.pow(s1, 6) * 0.25, sc = Math.pow(s2, p2) * 0.9, sw = Math.pow(s3, p2) * 0.5;
+    // polished metal (u7 F): the studio's two long softboxes as bright bands in the reflection, over a darker room, so a rail or
+    // a post shows a hard light streak down its length instead of an even grey
+    if (kind === 'chrome' || kind === 'brass' || kind === 'steel') {
+      const band = (lo: number, hi: number, s: number) => Math.min(1, Math.max(0, (ry - lo + s) / s)) * Math.min(1, Math.max(0, (hi + s - ry) / s));
+      const k = kind === 'steel' ? 0.5 : 1; col = col.map(c => c * (1 - 0.35 * k));
+      const sb = (band(0.3, 0.5, 0.05) * 1.25 + band(0.68, 0.76, 0.04) * 0.7) * k * (0.6 + 0.4 * Math.max(0, rz));
+      col = [col[0] + sb, col[1] + sb * 0.97, col[2] + sb * 0.9];
+    }
     const diff = kind === 'tin' || kind === 'steel' || kind === 'dark' ? 0.55 * Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]) + 0.2 : 0;
     const r = (col[0] + diff + sp) * tint[0] + sc * 1.0 + sw * 0.55, gg = (col[1] + diff + sp) * tint[1] + sc * 0.78 + sw * 0.62, b = (col[2] + diff + sp) * tint[2] + sc * 0.5 + sw * 0.75;
     d[i] = Math.min(255, Math.pow(r, 1 / 2.2) * 255); d[i + 1] = Math.min(255, Math.pow(gg, 1 / 2.2) * 255); d[i + 2] = Math.min(255, Math.pow(b, 1 / 2.2) * 255); d[i + 3] = 255;
