@@ -27,12 +27,12 @@ function sweetOf(A: AimTable) {
 const AIMS = { dry: AIM_DRY as unknown as AimTable, wet: AIM_WET as unknown as AimTable };
 const SWEETS = { dry: sweetOf(AIMS.dry), wet: sweetOf(AIMS.wet) };
 
-export interface Step { k: string; id: string; who?: string; text?: string; prop?: string; label?: string; pre?: boolean; pencil?: boolean; cut?: boolean; dc?: boolean; keep?: number[][]; flag?: string; track?: string; under?: number; stopBeds?: boolean; title?: string;
+export interface Step { k: string; id: string; who?: string; text?: string; file?: string; trim?: number[][]; mute?: boolean; demo?: { file: string; who: string; text: string }; prop?: string; label?: string; pre?: boolean; pencil?: boolean; cut?: boolean; dc?: boolean; keep?: number[][]; flag?: string; track?: string; under?: number; stopBeds?: boolean; title?: string;
   miss?: { who: string; text: string; skip?: number }; wrong?: Record<string, { who: string; text: string; flag?: string; skip?: number }>; alt?: Record<string, string>;
   ride?: { label: string; tap?: string; loop?: string; until: string; drop?: { who: string; text: string } } }
 export interface Episode { id: string; title: string; aired: string; steps: Step[] }
-export interface CueView { prop: string; label: string; objLabel: string; pencil: boolean; rehearsal: boolean; hurry: boolean; toyHint: string[] }
-export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number }
+export interface CueView { prop: string; label: string; objLabel: string; pencil: boolean; rehearsal: boolean; hurry: boolean; toyHint: string[]; demo?: boolean }
+export interface Result { listeners: number; ending: string; head?: string; sub?: string; date?: string; tier?: Tier; flags: string[]; clean: number; wrong: number; missed: number; story: number; bestCombo: number; endedEarly: boolean; endingsFound: string[]; adlibs: number; drains?: number; standby?: number }
 export interface UIHooks {
   line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director'): void;
   lineWords(file: string, t: number): void;
@@ -78,24 +78,24 @@ export const FLOPS: Record<string, { head: string; sub: string }> = {
 };
 /** three ways a show can read in the morning paper:
  *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues) and 65% of those answered on purpose;
- *  great (the clean broadcast): 5+ on the mark (or 3+ on the mark and 7+ answered);
- *  wild (the chaos route, played well): two or more stories brought on by straight shots at lit temptations, 3+ wrong sounds on the air, 6+ answered;
- *  flop: anything else (random flipping misses cues and loses its balls early, whatever it sets loose) */
+ *  great (the clean broadcast): 5+ on the mark (or 3+ on the mark and 7+ answered), three clean in a row (a x4 run), and no stand-by ball;
+ *  wild (the chaos route, played well): two or more stories taken on purpose (a lit temptation shot straight off a flipper; ricochets bring stories on too, but do not count here), 3+ wrong sounds on the air, 6+ answered, at most one stand-by ball;
+ *  flop: anything else (random flipping misses cues, whatever it sets loose) */
 export type Tier = 'great' | 'wild' | 'flop';
-export function endingTier(r: { clean: number; wrong: number; missed: number; endedEarly: boolean; flags?: number; cues?: number }): Tier {
-  const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong; if (!n || ans / n < 0.65 || n < 0.6 * (r.cues || 0)) return 'flop';
-  if ((r.flags || 0) >= 2 && r.wrong >= 3 && ans >= 6) return 'wild';
-  return r.clean >= 5 || (r.clean >= 3 && ans >= 7) ? 'great' : 'flop';
+export function endingTier(r: { clean: number; wrong: number; missed: number; endedEarly: boolean; flags?: number; cues?: number; standby?: number; bestCombo?: number }): Tier {
+  const n = r.clean + r.wrong + r.missed, ans = r.clean + r.wrong, sb = r.standby || 0; if (!n || ans / n < 0.65 || n < 0.6 * (r.cues || 0)) return 'flop';
+  if ((r.flags || 0) >= 2 && r.wrong >= 3 && ans >= 6 && sb <= 1) return 'wild';
+  return sb === 0 && (r.bestCombo ?? 5) >= 4 && (r.clean >= 5 || (r.clean >= 3 && ans >= 7)) ? 'great' : 'flop';
 }
 /** resume after a reload: the show is saved after every cue (step to resume at, score, story, balls) */
 const RESUME_KEY = 'bumper36.resume';
-export interface SavedShow { v: 1; show: string; at: number; scene: string; everyLine: boolean; listeners: number; flags: string[]; clean: number; wrongs: number; missed: number; story: number; adlibs: number; combo: number; bestCombo: number; ball: number; ballsTotal: number; extraBalls: number; sceneXball: number; xballGiven: boolean; multiUsed: boolean; cleanSinceMb: number; mbLit: boolean; air: number; when: number }
+export interface SavedShow { v: 1; show: string; at: number; scene: string; everyLine: boolean; listeners: number; flags: string[]; clean: number; wrongs: number; missed: number; story: number; adlibs: number; combo: number; bestCombo: number; ball: number; ballsTotal: number; extraBalls: number; sceneXball: number; xballGiven: boolean; multiUsed: boolean; cleanSinceMb: number; mbLit: boolean; air: number; when: number; standby?: number; drains?: number; aimed?: number }
 export function loadSaved(): SavedShow | null {
   try { const s = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); return s && s.v === 1 && Date.now() - s.when < 7 * 864e5 ? s : null; } catch { return null; }
 }
 export function clearShow() { try { localStorage.removeItem(RESUME_KEY); } catch { /* private mode */ } }
 /** the two winning routes, in one line (title and the start of the show) */
-export const ROUTES = 'Clean: every gold cue on the mark. Wild: take the red temptations with straight shots and still answer every cue. Flailing gets the flop.';
+export const ROUTES = 'Clean: every gold cue on the mark. Wild: shoot the red temptations straight off a flipper and still answer every cue. Flailing gets the flop.';
 const HURRY = new Set(['K07']);
 const CUE_SECS = 15, CUE_SECS_DC = 12;
 /** seconds a cue lights before the end of the line it follows ("stand by") */
@@ -103,7 +103,7 @@ const CUE_LEAD = 2.5;
 /** a speech cut to its kept word ranges: the audio segments to play, the caption and a retimed alignment the captions read */
 const TRIMS = new Map<string, { key: string; text: string; segs: [number, number][] }>();
 function trimmed(file: string, text: string, keep: number[][]) {
-  const hit = TRIMS.get(file); if (hit) return hit;
+  const ck = file + '~' + keep.map(k => k.join('-')).join('_'); const hit = TRIMS.get(ck); if (hit) return hit;
   const al = (ALIGN as any)[file]; const words = text.split(/\s+/).filter(Boolean);
   if (!al?.w || al.w.length !== words.length) return null;
   const w: number[][] = al.w; const segs: [number, number][] = []; const nw: number[][] = []; const kept: string[] = []; let off = 0;
@@ -112,8 +112,8 @@ function trimmed(file: string, text: string, keep: number[][]) {
     for (let k = x; k <= y; k++) { nw.push([off + w[k][0] - a, off + w[k][1] - a]); kept.push(words[k]); }
     segs.push([a, b - a]); off += b - a + 0.06;
   }
-  const key = file + '~dc'; (ALIGN as any)[key] = { t0: nw[0][0], t1: off - 0.06, w: nw };
-  const r = { key, text: kept.join(' '), segs }; TRIMS.set(file, r); return r;
+  const key = ck; (ALIGN as any)[key] = { t0: nw[0][0], t1: off - 0.06, w: nw };
+  const r = { key, text: kept.join(' '), segs }; TRIMS.set(ck, r); return r;
 }
 
 /** each show has its own endings, morning paper date and gallery; selectShow swaps them in place (the UI reads ENDINGS and FLOPS) */
@@ -162,13 +162,14 @@ export function showAssets(ep: Episode, props: PropInfo[]): string[] {
   const out: string[] = [M('theme_open'), S('onair')];
   const toyProps = props.filter(p => p.toy).map(p => p.prop);
   for (const st of ep.steps) {
-    if ((st.k === 'line' || st.k === 'flagline') && !st.cut) { out.push(L(st.id)); if (st.alt) for (const k of Object.keys(st.alt)) out.push(L(st.id + '_' + k)); }
+    if ((st.k === 'line' || st.k === 'flagline') && !st.cut && !st.mute) { out.push(L(st.file || st.id)); if (st.alt) for (const k of Object.keys(st.alt)) out.push(L(st.id + '_' + k)); }
     if (st.k === 'music' && st.track) out.push(M(st.track));
     if (st.k === 'cue' && st.prop) {
       out.push(S(st.prop)); if (st.miss) out.push(L('M_' + st.id));
       if (st.wrong) for (const k of Object.keys(st.wrong)) out.push(S(k), L('W_' + st.id + '_' + k));
       if (st.ride) { if (st.ride.loop) out.push(S(st.ride.loop)); if (st.ride.tap) out.push(S(st.ride.tap)); if (st.ride.drop) out.push(L('R_' + st.id)); }
       if (st.pre) for (const p of toyProps) out.push(S(p));
+      if (st.demo) out.push(L(st.demo.file));
     }
   }
   const gen = (ks: string[]) => ks.flatMap(k => ['JIM', 'BESS'].map(who => L('G_' + k + '_' + who)));
@@ -225,7 +226,7 @@ export class Game {
   /** the title screen: the live table plays itself with the toys out, no show, no score */
   startAttract() { this.started = true; this.attractMode = true; this.bot = true; this.serve(); this.autoLaunch(0.6); this.spawnCow(); this.horse.on = true; this.gateOpen = 1; this.sim.setGate('gallopGate', false); }
   start() {
-    this.started = true; this.serve(); this.status(); clearShow();
+    this.started = true; this.serve(); this.autoLaunch(1.2); this.status(); clearShow();
     this.ui.score(0, 0, '');
     void this.runShow(0);
   }
@@ -284,19 +285,28 @@ export class Game {
     if (this.attractMode) { if (!left) { this.serve(); this.autoLaunch(0.8); } return; }
     if (this.over) return;
     if (!this.tilted && (this.rehearsal || this.gt < this.saveUntil || this.wizard)) {
-      this.ui.banner('BALL SAVED', 'good'); this.audio.chime(660, 0.3);
+      // one banner per save stretch: a run of saves (rehearsal, multiball, the closing) does not keep the banner up
+      if (this.gt - this.saveBannerT > 6) this.ui.banner(this.rehearsal ? 'FREE BALL \u00b7 REHEARSAL' : 'BALL SAVED', 'good'); this.saveBannerT = this.gt; this.audio.chime(660, 0.3);
       this.serve(); this.autoLaunch(); if (!this.multiball && !this.rehearsal && !this.wizard) this.saveUntil = 0; return;
     }
     if (left > 0) { if (this.multiball && left === 1) this.endMultiball(); return; }
     // the last ball is gone
     this.audio.drain(); this.shake = 0.4;
     if (this.multiball) this.endMultiball();
-    if (this.live && !this.closing) this.addListeners(-1500, 'DEAD AIR: BALL DRAINED');
+    if (this.live && !this.closing) { this.drains++; this.addListeners(-1500, 'DEAD AIR: BALL DRAINED'); }
     this.tilted = false; this.warnings = 0; this.bob = 0; this.sim.flippers.forEach(f => (f.dead = false));
     this.ballLost(); this.newBall = true;
     if (this.extraBalls > 0) { this.extraBalls--; this.ui.banner('SHOOT AGAIN', 'good'); this.drainHold = 1.4; this.status(); return; }
     this.ball++;
-    if (this.ball > this.ballsTotal) { this.ball = this.ballsTotal; this.signOffEarly(); return; }
+    if (this.ball > this.ballsTotal) {
+      // out of balls: the show never stops. A stand-by ball costs listeners and the clean broadcast, and play goes on to the sign-off
+      this.ball = this.ballsTotal;
+      if (this.live && !this.closing) {
+        this.standby++; this.addListeners(-2500, 'STAND-BY BALL');
+        this.ui.banner('STAND-BY BALL', 'bad'); if (this.standby === 1) this.ui.event('STAND-BY BALL', 'Out of balls, but the show goes on: -2,500 listeners and no Clean Broadcast', 'bad');
+      }
+      this.drainHold = 1.4; this.status(); return;
+    }
     this.ui.banner('BALL ' + this.ball, 'info'); this.drainHold = 1.4; this.status();
   }
   private endMultiball() { this.multiball = false; this.later(0.1, () => this.status()); this.ui.event('FIRE OUT', 'Multiball over. The truck rolls home.', 'info'); this.truckLeave = true; }
@@ -311,6 +321,8 @@ export class Game {
   // ---------------- score ----------------
   addListeners(n: number, why: string) {
     if (!this.live || this.tilted) return;
+    // the closing pays at most a third of what the show earned before it (a quarter of the final count)
+    if (this.wizard && n > 0) { n = Math.min(n, Math.max(0, this.wizCap - this.wizGain)); this.wizGain += n; if (!n) return; }
     this.listeners = Math.max(0, Math.round(this.listeners + n)); this.ui.score(this.listeners, n, why);
   }
   /** the goal ladder: what to shoot next, in one line under the ball count */
@@ -326,7 +338,7 @@ export class Game {
     return need + ' CLEAN CUE' + (need === 1 ? '' : 'S') + ' LIGHT MULTIBALL';
   }
   status() {
-    this.ui.status({ ball: this.ball, balls: this.ballsTotal + this.extraBalls, combo: this.combo, story: this.story, flags: [...this.flags], mode: this.nextGoal(), tiltWarn: this.warnings, save: this.gt < this.saveUntil, plunger: !!this.sim.ballOnPlunger() });
+    this.ui.status({ ball: this.ball, balls: this.ballsTotal + this.extraBalls, combo: this.combo, story: this.story, flags: [...this.flags], mode: this.nextGoal(), tiltWarn: this.warnings, save: this.gt < this.saveUntil && !this.wizard, plunger: !!this.sim.ballOnPlunger() });
   }
 
   /** stop everything this show still has playing (before a new show starts) */
@@ -350,14 +362,18 @@ export class Game {
     if (this.drainHold > 0) { this.drainHold -= dt; if (this.drainHold <= 0) this.serve(); }
     // a ball resting in the lane too long still lets the cue clock run
     if (this.sim.ballOnPlunger() && !this.ballInPlay()) this.laneIdle += dt; else this.laneIdle = 0;
+    // a ball left in the lane goes in by itself after 3 s (the cue clocks wait for it meanwhile)
+    if (this.laneIdle > 3 && this.autoLaunchAt < 0 && !this.over) { this.laneIdle = 0; this.release2(); }
     // cue clock
     const c = this.active;
     if (c && !c.done && this.endedEarly) this.endCue('abort');
     if (c && !c.done) {
-      if (this.ballInPlay() || this.laneIdle > 6) c.t += dt;
+      if (this.ballInPlay()) c.t += dt;
+      // the rehearsal demo: after 20 s the director drops the cowbell in on the next hit of anything
+      if (c.st.demo && c.t > 20 && !this.demoDrop) { this.demoDrop = true; this.ui.event('THE DIRECTOR DROPS IT IN', 'Next thing you hit, the cowbell goes on the air', 'chaos'); }
       const hv = HURRY.has(c.st.id) ? this.hurryValue(c) : null;
       this.ui.cueTick(1 - c.t / c.T, Math.max(0, c.T - c.t), hv);
-      if (c.t >= c.T) this.endCue('miss');
+      if (c.t >= c.T) { if (c.st.demo) this.endCue('wrong', c.st.prop); else this.endCue('miss'); }
     }
     // ride
     if (this.ride) { this.ride.meter -= dt / 7; if (this.ride.meter <= 0) { const r = this.ride; this.stopRide(); if (r.drop) this.pendingDrop = { file: 'R_' + r.st.id, who: r.drop.who, text: r.drop.text }; this.ui.event('RIDE DROPPED', r.st.ride!.label + ' went quiet', 'bad'); } }
@@ -390,17 +406,18 @@ export class Game {
   private onEvent(e: ReturnType<Sim['drainEvents']>[number]) {
     if (e.type === 'drain') { this.onDrain(); return; }
     if (e.type === 'launch') return;
-    if (e.type === 'flip') { if (e.up && this.sim.balls.some(b => this.nearFlipper(b, e.side))) { this.flipShotT = this.gt; this.bounced = false; } return; }
+    if (e.type === 'flip') { const b = e.up ? this.sim.balls.find(q => this.nearFlipper(q, e.side)) : null; if (b) { this.flipShotT = this.gt; this.bounced = false; this.flipSpd = Math.hypot(b.vx, b.vy); this.flipSlow = this.flipSpd < 1; } return; }
     if (e.type === 'sensor') { this.onSensor(e.id, e.dir, e.ball); return; }
     if (e.type !== 'hit') return;
     const id = e.id; this.hitCount[e.kind] = (this.hitCount[e.kind] || 0) + 1;
-    this.direct = this.gt - this.flipShotT < 2.2 && !this.bounced; if (e.kind === 'bumper' || e.kind === 'sling' || e.kind === 'toy') this.bounced = true;
+    this.direct = this.gt - this.flipShotT < 2.2 && !this.bounced && this.flipSlow; if (e.kind === 'bumper' || e.kind === 'sling' || e.kind === 'toy') this.bounced = true;
     if (this.tilted) { if (e.kind === 'bumper') this.audio.post(1); return; }
-    if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); this.addListeners(this.wizard ? 300 * this.combo : 30, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(60, ''); } return; }
-    if (e.kind === 'target') { this.flash.set(id, 1); this.audio.target(); this.addListeners(this.wizard ? 1000 * this.combo : 50, ''); this.onObject(id); return; }
-    if (e.kind === 'sling') { this.flash.set(id, 1); this.audio.sling(); this.addListeners(10, ''); return; }
-    if (e.kind === 'toy') { this.audio.bumper(); void this.audio.play('audio/sfx/cowbell.mp3', 'table', { gain: 0.5, rate: 1.1 }); this.addListeners(150, ''); this.cowTurn = 0.4; return; }
-    if (e.kind === 'post') { this.audio.post(e.speed); return; }
+    if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); this.addListeners(this.wizard ? 300 * this.combo : 10, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(20, ''); } return; }
+    if (e.kind === 'target') { this.flash.set(id, 1); this.audio.target(); this.addListeners(this.wizard ? 1000 * this.combo : 20, ''); this.onObject(id); return; }
+    if (e.kind === 'sling') { this.flash.set(id, 1); this.audio.sling(); this.addListeners(10, ''); this.demoHit(); return; }
+    if (e.kind === 'postkick') { this.audio.knocker(); this.audio.post(1); this.flash.set('upPost', 1); this.shake = Math.max(this.shake, 0.3); return; }
+    if (e.kind === 'toy') { this.audio.bumper(); void this.audio.play('audio/sfx/cowbell.mp3', 'table', { gain: 0.5, rate: 1.1 }); this.addListeners(50, ''); this.cowTurn = 0.4; return; }
+    if (e.kind === 'post') { this.audio.post(e.speed); this.demoHit(); return; }
     if (e.kind === 'gate') { this.audio.post(e.speed); return; }
     if (e.kind === 'wall' && e.speed > 0.6) this.audio.wall(e.speed);
   }
@@ -409,23 +426,23 @@ export class Game {
     if (id.startsWith('lane') && id.length === 5) {
       const l = id[4]; this.audio.rollover();
       if (this.skillLane && this.gt < this.skillUntil) {
-        if (l === this.skillLane) { this.addListeners(5000, 'SKILL SHOT'); this.ui.banner('SKILL SHOT', 'good'); this.audio.jackpot(); }
+        if (l === this.skillLane) { this.addListeners(2500, 'SKILL SHOT'); this.ui.banner('SKILL SHOT', 'good'); this.audio.jackpot(); }
         this.skillLane = ''; this.skillUntil = 0;
       }
-      this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(100, '');
-      if (this.lanes.size === 3) { this.lanes.clear(); this.addListeners(2500 * this.combo, 'A-I-R: ON AIR BONUS'); this.ui.banner('ON AIR BONUS', 'good'); this.audio.jackpot(); if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ui.event('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); } }
+      this.lanes.add(l); this.flash.set('lane:' + id, 1); this.addListeners(25, '');
+      if (this.lanes.size === 3) { this.lanes.clear(); this.addListeners(1000 * this.combo, 'A-I-R: ON AIR BONUS'); this.ui.banner('ON AIR BONUS', 'good'); this.audio.jackpot(); if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.ui.event('OUTLANE SAVES LIT', 'A-I-R relights both kickers', 'good'); } }
       return;
     }
     if (id === 'orbitL' && dir > 0) {
-      this.flash.set('orbit', 1); this.audio.lane(); this.addListeners(750 * this.combo, 'SPONSOR ORBIT');
+      this.flash.set('orbit', 1); this.audio.lane(); this.addListeners(500, 'SPONSOR ORBIT');
       if (this.extraLit) { this.extraLit = false; this.extraBalls++; this.ui.banner('EXTRA BALL', 'good'); this.audio.knocker(); this.ui.event('EXTRA BALL', 'The sponsor buys you another ball', 'good'); }
       return;
     }
     if (id === 'gallop' && dir > 0 && this.gateOpen > 0.5) {
-      this.horseRock = 2.5; void this.audio.play('audio/sfx/clop.mp3', 'onair', { gain: 0.9 }); this.addListeners(1500 * this.combo, 'GALLOP LANE'); this.ui.banner('GALLOP!', 'good');
+      this.horseRock = 2.5; void this.audio.play('audio/sfx/clop.mp3', 'onair', { gain: 0.9 }); this.addListeners(500 * this.combo, 'GALLOP LANE'); this.ui.banner('GALLOP!', 'good');
       this.onObject('t_coconuts', 'gallop'); return;
     }
-    if (id === 'inL' || id === 'inR') { this.addListeners(100, ''); this.audio.rollover(); return; }
+    if (id === 'inL' || id === 'inR') { this.addListeners(25, ''); this.audio.rollover(); return; }
     if (id === 'outL' || id === 'outR') {
       const b = this.sim.balls.find(q => q.id === ballId); const side = id === 'outL' ? 'L' : 'R';
       if (b && b.vy < 0 && this.kick[side]) {
@@ -439,28 +456,31 @@ export class Game {
   }
 
   // ---------------- show: objects meet the script ----------------
-  /** a straight shot: the last flipper swing that met a ball, and whether the ball has touched a bumper, sling or toy since */
-  private flipShotT = -9; private bounced = true; private direct = false; private strayTold = false;
+  /** an aimed shot: the last flipper swing met a ball under control (slower than 1 m/s: cradled, rolling, dead-flipped), and the ball has touched no bumper, sling or toy since.
+   *  Any hit on a lit red brings its story on; only aimed ones count toward the wild ending */
+  flipShotT = -9; bounced = true; direct = false; flipSlow = false; flipSpd = 9; redLog: [number, number, number][] = [];
+  /** the rehearsal demo after its 20 s: any hit at all puts the cowbell on the air */
+  private demoDrop = false;
+  private demoHit() { const c = this.active; if (c && !c.done && c.st.demo && this.demoDrop) this.endCue('wrong', c.st.prop); }
   private nearFlipper(b: { x: number; y: number }, i: number) { const f = this.sim.flippers[i]; const along = (b.x - f.px) * (i === 0 ? 1 : -1); const dy = b.y - f.py; return along > -0.015 && along < f.len + 0.02 && dy > -0.045 && dy < 0.06; }
   private onObject(id: string, via = '') {
     const info = this.propOf(id); if (!info) return;
     if (this.wizard) { this.audio.chime(880 + this.sim.rng() * 600, 0.25); return; }
     const c = this.active;
     if (c && !c.done) {
+      // the rehearsal demo: the red cowbell (ricochets count), or after 20 s anything at all
+      if (c.st.demo) { if (plays(info, c.st.prop!) || this.demoDrop) this.endCue('wrong', c.st.prop); return; }
       if (plays(info, c.st.prop!)) { this.endCue('hit', undefined, via); return; }
-      // only the armed temptations (lit red, named on the cue card) can come true; a scripted wrong sound with no toy is a cast ad-lib
-      // and only from a straight shot off a flipper (no bumper or sling on the way): taking one is a choice, not a ricochet
-      if (c.armed.includes(info.prop)) {
-        if (this.direct) { this.endCue('wrong', info.prop); return; }
-        if (!this.strayTold && !this.bot) { this.strayTold = true; this.ui.event('A RICOCHET DOES NOT COUNT', 'To put a red sound on the air, shoot it straight from a flipper', 'info'); }
-      }
+      // only the armed temptations (lit red, named on the cue card) can come true, and any hit on one counts, ricochets too;
+      // a scripted wrong sound with no toy is a cast ad-lib
+      if (c.armed.includes(info.prop)) { const fresh = !this.flags.has(info.toy || ''); this.redLog.push([this.gt - this.flipShotT < 2.2 && !this.bounced ? 1 : 0, +this.flipSpd.toFixed(2), fresh ? 1 : 0]); this.endCue('wrong', info.prop, this.direct ? 'direct' : ''); return; }
       // any other prop: a stray noise the cast ignores
       this.flash.set('arrow:' + id, 1);
       if (info.toy !== 'fire' || !(this.mbLit || this.multiball)) return;
     }
     // multiball: the siren is the jackpot, worth 1,000 more each time this multiball
     if (info.toy === 'fire' && this.multiball && this.live && !this.closing) {
-      const v = (4000 + 1000 * this.jackpots++) * this.combo; this.addListeners(v, 'JACKPOT'); this.ui.banner('JACKPOT ' + v.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('arrow:' + id, 1); this.shake = 0.8; this.status(); return;
+      const v = (2000 + 500 * this.jackpots++) * this.combo; this.addListeners(v, 'JACKPOT'); this.ui.banner('JACKPOT ' + v.toLocaleString('en-US'), 'good'); this.audio.jackpot(); this.flash.set('arrow:' + id, 1); this.shake = 0.8; this.status(); return;
     }
     // the siren is the multiball start shot once it is lit
     if (info.toy === 'fire' && this.mbLit && this.live && !this.closing && !this.multiball) {
@@ -497,7 +517,7 @@ export class Game {
   saveShow(at: number) {
     if (!this.live || this.bot || this.attractMode || this.over || this.endedEarly) return;
     const S = this.ep.steps; let scene = ''; for (let k = Math.min(at, S.length - 1); k >= 0; k--) if (S[k].k === 'scene' && !S[k].pre) { scene = S[k].title || ''; break; }
-    const s: SavedShow = { v: 1, show: this.ep.id, at, scene, everyLine: this.everyLine, listeners: this.listeners, flags: [...this.flags], clean: this.clean, wrongs: this.wrongs, missed: this.missed, story: this.story, adlibs: this.adlibs, combo: this.combo, bestCombo: this.bestCombo, ball: this.ball, ballsTotal: this.ballsTotal, extraBalls: this.extraBalls, sceneXball: this.sceneXball, xballGiven: this.xballGiven, multiUsed: this.multiUsed, cleanSinceMb: this.cleanSinceMb, mbLit: this.mbLit, air: this.airT0 >= 0 ? this.gt - this.airT0 : 0, when: Date.now() };
+    const s: SavedShow = { v: 1, show: this.ep.id, at, scene, everyLine: this.everyLine, listeners: this.listeners, flags: [...this.flags], clean: this.clean, wrongs: this.wrongs, missed: this.missed, story: this.story, adlibs: this.adlibs, combo: this.combo, bestCombo: this.bestCombo, ball: this.ball, ballsTotal: this.ballsTotal, extraBalls: this.extraBalls, sceneXball: this.sceneXball, xballGiven: this.xballGiven, multiUsed: this.multiUsed, cleanSinceMb: this.cleanSinceMb, mbLit: this.mbLit, air: this.airT0 >= 0 ? this.gt - this.airT0 : 0, when: Date.now(), standby: this.standby, drains: this.drains, aimed: this.aimedStories };
     try { localStorage.setItem(RESUME_KEY, JSON.stringify(s)); } catch { /* private mode */ }
   }
   /** back on the air where the last cue left off: score, stories and balls as they were, a fresh ball on the plunger */
@@ -505,7 +525,7 @@ export class Game {
     this.started = true; this.everyLine = s.everyLine; this.skipReh = true; this.rehearsal = false; this.live = true;
     this.listeners = s.listeners; this.clean = s.clean; this.wrongs = s.wrongs; this.missed = s.missed; this.story = s.story; this.adlibs = s.adlibs;
     this.combo = s.combo; this.bestCombo = s.bestCombo; this.ball = s.ball; this.ballsTotal = s.ballsTotal; this.extraBalls = s.extraBalls;
-    this.sceneXball = s.sceneXball; this.xballGiven = s.xballGiven; this.multiUsed = s.multiUsed; this.cleanSinceMb = s.cleanSinceMb; this.mbLit = s.mbLit;
+    this.sceneXball = s.sceneXball; this.xballGiven = s.xballGiven; this.multiUsed = s.multiUsed; this.cleanSinceMb = s.cleanSinceMb; this.mbLit = s.mbLit; this.standby = s.standby || 0; this.drains = s.drains || 0; this.aimedStories = s.aimed || 0;
     for (const f of s.flags) { this.flags.add(f); this.applyToy(f); }
     this.airT0 = this.gt - s.air; this.serve(); this.raisePost(15);
     this.ui.onAir(true); this.ui.score(this.listeners, 0, ''); if (s.scene) this.ui.scene(s.scene);
@@ -513,13 +533,18 @@ export class Game {
     void this.runShow(s.at);
   }
   private spawnCow() {
+    if (this.cowCircle) this.sim.toys = this.sim.toys.filter(t => t !== this.cowCircle); this.cowLeave = false;
     this.cow.on = true; this.cow.rise = 0; this.cow.x = -0.07; this.cow.y = COW_LANE_Y; this.cowDir = 1;
     this.cowCircle = { x: this.cow.x, y: this.cow.y, r: 0.02, e: 0.7, kind: 'toy', id: 'cow', kick: 0.8, on: false, vx: 0, vy: 0, layer: 1 };
     this.sim.toys.push(this.cowCircle);
   }
   private updateToys(dt: number) {
     const cw = this.cow;
-    if (cw.on && this.cowCircle) {
+    if (cw.on && this.cowCircle && this.cowLeave) {
+      // led off before the show goes on the air (the rehearsal cow)
+      this.cowCircle.on = false; cw.gait = 0.3; cw.rise = Math.max(0, cw.rise - dt * 1.2);
+      if (cw.rise <= 0) { cw.on = false; this.sim.toys = this.sim.toys.filter(t => t !== this.cowCircle); this.cowCircle = null; this.cowLeave = false; }
+    } else if (cw.on && this.cowCircle) {
       if (cw.rise < 1) { cw.rise = Math.min(1, cw.rise + dt * 0.8); this.cowCircle.on = cw.rise > 0.6 && !this.sim.balls.some(b => Math.hypot(b.x - cw.x, b.y - cw.y) < 0.04); }
       const sp = 0.028; let vx = 0;
       if (this.cowTurn > 0) { this.cowTurn -= dt; cw.gait = 0.3; }
@@ -587,11 +612,15 @@ export class Game {
 
   // ---------------- the script ----------------
   private altKey(st: Step) { if (!st.alt) return null; let best: string | null = null; for (const k of Object.keys(st.alt)) if (k.split('-').every(f => this.flags.has(f)) && (!best || k.length > best.length)) best = k; return best; }
-  async say(file: string, who: string, text: string, kind: 'line' | 'adlib' | 'director' = 'line', o: { keep?: number[][]; onLead?: () => void } = {}) {
+  /** every recording played this show: no ad-lib is heard twice in one show */
+  usedLines = new Set<string>();
+  async say(file: string, who: string, text: string, kind: 'line' | 'adlib' | 'director' = 'line', o: { keep?: number[][]; onLead?: () => void; mute?: boolean } = {}) {
+    if (kind === 'adlib' && this.usedLines.has(file)) return;
+    this.usedLines.add(file);
     // the director's cut plays only the kept words of a long speech (cut on word boundaries from the alignment)
-    const tr = o.keep ? trimmed(file, text, o.keep) : null; const cap = tr ? tr.key : file;
-    // a line that has not downloaded within 0.7 s is not waited for: its caption plays alone, timed like the recording
-    const p = await this.audio.play('audio/lines/' + file + '.mp3', 'voice', { deadline: 0.7, segs: tr?.segs }); this.voiceP = p;
+    const tr = o.keep ? trimmed(file, text, o.keep) : null; const cap = tr ? tr.key : o.mute ? '' : file;
+    // a line that has not downloaded within 0.7 s is not waited for: its caption plays alone, timed like the recording; a mute line is a caption only
+    const p = o.mute ? null : await this.audio.play('audio/lines/' + file + '.mp3', 'voice', { deadline: 0.7, segs: tr?.segs }); this.voiceP = p;
     this.ui.line(who, tr ? tr.text : text, cap, kind); if (kind === 'adlib') this.adlibs++;
     const al = (ALIGN as any)[cap];
     const dur = p ? (al ? Math.min(p.dur, al.t1 + 0.3) : p.dur) : al ? al.t1 + 0.3 : 0.6 + text.split(/\s+/).length * 0.33;
@@ -605,14 +634,14 @@ export class Game {
     if (st.track === 'transition' && st.stopBeds) this.stopRide();
     if (st.under) await this.wait(st.under * 0.5); else if (this.musicSrc) await this.wait(Math.min(this.musicSrc.dur, this.everyLine ? 3.5 : 2.5));
   }
-  /** the 1-2 wrong sounds this cue arms: the script's own temptations first (toys not yet in the show before ones that are), else one fresh toy */
+  /** the one wrong sound this cue arms: the script's own temptations first (toys not yet in the show before ones that are), else one fresh toy */
   private cueN = 0;
   armFor(st: Step): string[] {
     if (st.pre || !st.prop || st.prop === 'all') return [];
     const toyProps = this.props.filter(p => p.toy && p.toy !== 'fire').map(p => p.prop);
     const fresh = (p: string) => !this.flags.has(this.objOfProp(p)!.toy!);
     let w = Object.keys(st.wrong || {}).filter(p => toyProps.includes(p) && p !== st.prop);
-    w.sort((a, b) => Number(fresh(b)) - Number(fresh(a))); w = w.slice(0, 2);
+    w.sort((a, b) => Number(fresh(b)) - Number(fresh(a))); w = w.slice(0, 1);
     if (!w.length) { const f = toyProps.filter(p => fresh(p) && p !== st.prop && (GENERIC as any)[p]); if (f.length) w = [f[this.cueN % f.length]]; }
     return w;
   }
@@ -643,13 +672,13 @@ export class Game {
     // the last ball may drain while a line before this cue plays: the station is already cutting to the closing
     if (this.endedEarly || this.over) return Promise.resolve({ outcome: 'abort' });
     const info = this.objOfProp(st.prop!);
-    const armed = this.armFor(st); this.cueN++;
+    const armed = st.demo ? [st.prop!] : this.armFor(st); this.cueN++; this.demoDrop = false;
     const WHAT: Record<string, string> = { cow: 'THE COW', storm: 'THE STORM', horse: 'THE HORSE' };
     const toyHint = armed.map(p => { const o = this.objOfProp(p)!; return o.label + ' \u2192 ' + (this.flags.has(o.toy!) ? 'AD-LIB' : WHAT[o.toy!] || 'AD-LIB'); });
     return new Promise<{ outcome: 'hit' | 'wrong' | 'miss' | 'abort'; prop?: string; via?: string }>(res => {
-      this.active = { st, t: 0, T: (HURRY.has(st.id) ? 16 : st.pre ? 18 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead, objId: info ? info.id : null, armed, res, done: false };
+      this.active = { st, t: 0, T: (st.demo ? 32 : HURRY.has(st.id) ? 16 : st.pre ? 18 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead, objId: info ? info.id : null, armed, res, done: false };
       // the card adds its own REHEARSAL tag, so the script's "(REHEARSAL)" suffix is dropped; a rehearsal card can only show before air
-      this.ui.cue({ prop: st.prop!, label: (st.label || '').replace(/\s*\(REHEARSAL\)\s*$/i, ''), objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre && this.rehearsal, hurry: HURRY.has(st.id), toyHint });
+      this.ui.cue({ prop: st.prop!, label: (st.label || '').replace(/\s*\(REHEARSAL\)\s*$/i, ''), objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre && this.rehearsal, hurry: HURRY.has(st.id), toyHint, demo: !!st.demo });
       this.audio.chime(1318, 0.2);
     });
   }
@@ -661,7 +690,7 @@ export class Game {
   private stopRide() { if (this.ride?.loop) this.audio.fadeOut(this.ride.loop, 1.2); this.ride = null; }
   async runShow(from: number) {
     const tok = ++this.runToken; const steps = this.ep.steps;
-    if (this.rehearsal) { this.ui.banner('REHEARSAL', 'info'); this.ui.event('REHEARSAL', 'Three practice cues, no score. Listen to the director. S skips.', 'info'); }
+    if (this.rehearsal) { this.ui.banner('REHEARSAL', 'info'); this.ui.event('REHEARSAL', 'Two practice cues, no score. Listen to the director. S skips.', 'info'); }
     for (let i = from; i < steps.length; i++) {
       if (tok !== this.runToken || this.over) return;
       const st = steps[i]; this.stepId = st.id; const stepT0 = this.gt; const pk = st.pre ? 'rehearsal' : st.k;
@@ -685,8 +714,9 @@ export class Game {
         if (st.cut || (st.dc && !this.everyLine)) continue; if (st.k === 'flagline' && !this.flags.has(st.flag!)) continue;
         if (this.skipLines > 0) { this.skipLines--; continue; }
         const ak = this.altKey(st); const nx = st.pre ? null : this.nextCue(i);
-        await this.say(ak ? st.id + '_' + ak : st.id, st.who!, ak ? st.alt![ak] : st.text!, st.pre ? 'director' : 'line',
-          { keep: !ak && !this.everyLine ? st.keep : undefined, onLead: nx ? () => this.armEarly(nx, tok) : undefined });
+        const fid = st.file || st.id;
+        await this.say(ak ? fid + '_' + ak : fid, st.who!, ak ? st.alt![ak] : st.text!, st.pre ? 'director' : 'line',
+          { keep: st.trim || (!ak && !this.everyLine ? st.keep : undefined), mute: st.mute, onLead: nx ? () => this.armEarly(nx, tok) : undefined });
         if (st.id === this.closeId) { await this.finish(); return; }
         await this.wait(0.15); continue;
       }
@@ -707,6 +737,8 @@ export class Game {
   }
   private async goOnAir() {
     this.rehearsal = false; this.live = true; this.listeners = 10000; this.ui.score(this.listeners, 0, '');
+    // the rehearsal cow is led off: on the air every story starts from nothing
+    if (this.flags.size || this.story) { this.flags.clear(); this.story = 0; this.adlibs = 0; this.wrongs = 0; if (this.cow.on) this.cowLeave = true; }
     this.ui.onAir(true); this.ui.banner('ON THE AIR', 'good'); this.ui.event('ON THE AIR', '10,000 listeners tuned in. Every cue counts now.', 'good');
     void this.audio.play('audio/sfx/onair.mp3', 'onair', { gain: 0.7 });
     this.ball = 1; this.raisePost(15); if (this.lifeStart >= 0) this.lifeStart = this.gt; this.flash.set('onair', 1); this.status(); this.airT0 = this.gt;
@@ -719,11 +751,14 @@ export class Game {
       this.audio.cueOk(); this.shake = Math.max(this.shake, 0.5);
       if (!st.pre) {
         this.clean++;
-        let pts = (st.pencil ? 400 : 500) * this.combo;
+        // the cues are the show: a clean cue pays 1,500 a step of the clean run (x1 to x5), the playfield only small change
+        let pts = (st.pencil ? 1200 : 1500) * this.combo;
         if (HURRY.has(st.id)) { pts += this.lastHurry; this.ui.banner('HURRY-UP ' + this.lastHurry.toLocaleString('en-US'), 'good'); }
         this.addListeners(pts, 'ON CUE: ' + (info?.label || st.prop) + (this.combo > 1 ? ' (' + this.combo + '\u00d7)' : ''));
         this.combo = Math.min(5, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
         this.cleanSinceMb++; this.raisePost(10, true);
+        // a clean cue relights both outlane kickers: good play keeps its balls, flailing does not
+        if (!this.kick.L || !this.kick.R) { this.kick.L = this.kick.R = true; this.flash.set('kick:L', 1.5); this.flash.set('kick:R', 1.5); }
         if (!this.mbLit && !this.multiball && this.cleanSinceMb >= (this.multiUsed ? 4 : 2)) { this.mbLit = true; this.ui.event('MULTIBALL IS LIT', 'Shoot the flashing SIREN: the fire brigade joins the show', 'good'); }
         if (info?.toy === 'fire') this.comeTrue('fire', info.label);
         if (this.combo >= 3 && !this.extraLit && !this.xballGiven) { this.extraLit = true; this.xballGiven = true; this.ui.event('EXTRA BALL IS LIT', 'Shoot the sponsor orbit', 'good'); }
@@ -732,21 +767,33 @@ export class Game {
       this.ui.event('ON CUE: ' + (info?.label || st.prop!.toUpperCase()), st.pre ? 'That is how it is done. Again on the air.' : 'The real effect goes out on the air', 'good');
       const s = await this.audio.play('audio/sfx/' + st.prop + '.mp3', 'onair'); if (st.ride && !st.pre) void this.startRide(st);
       await this.wait(Math.min(s ? s.dur : 1, 1.6));
+    } else if (r.outcome === 'wrong' && st.demo) {
+      // the rehearsal demo: the cowbell goes out, the cow walks on, a cast member covers (no score; the cow is led off before air)
+      await this.audio.play('audio/sfx/' + st.prop + '.mp3', 'onair').then(p => p && this.wait(Math.min(p.dur, 0.9)));
+      const winfo = this.objOfProp(st.prop!); if (winfo?.toy && winfo.toy !== 'fire') this.comeTrue(winfo.toy, winfo.label); this.demoAt = this.gt;
+      await this.say(st.demo.file, st.demo.who, st.demo.text, 'adlib');
     } else if (r.outcome === 'wrong') {
       this.wrongs++; this.combo = 1;
       const w = st.wrong?.[r.prop!]; const winfo = this.objOfProp(r.prop!);
       await this.audio.play('audio/sfx/' + r.prop + '.mp3', 'onair').then(p => p && this.wait(Math.min(p.dur, 0.9)));
       const toy = winfo?.toy;
       const flag = w?.flag || (toy && toy !== 'fire' ? toy : undefined);
+      // the wild ending credits the stories taken on purpose: straight off a flipper, no bumper or sling on the way
+      if (flag && toy !== 'fire' && r.via === 'direct' && !this.flags.has(flag)) this.aimedStories++;
       if (toy === 'fire') this.comeTrue('fire', winfo!.label);
       else if (flag) this.comeTrue(flag as any, winfo!.label);
       else { this.ui.event((winfo?.label || r.prop!.toUpperCase()) + ' ON AIR', 'Wrong sound. The cast covers for you.', 'chaos'); this.addListeners(-300, 'WRONG SOUND'); }
-      if (w) { await this.say('W_' + st.id + '_' + r.prop, w.who, w.text, 'adlib'); if (w.skip) this.skipLines += w.skip; }
-      else { const g = (GENERIC as any)[r.prop!]; if (g) { const who = this.sim.rng() < 0.5 ? 'JIM' : 'BESS'; await this.say('G_' + r.prop + '_' + who, who, g[who], 'adlib'); } }
+      if (w && !this.usedLines.has('W_' + st.id + '_' + r.prop)) { await this.say('W_' + st.id + '_' + r.prop, w.who, w.text, 'adlib'); if (w.skip) this.skipLines += w.skip; }
+      else {
+        // a cover the cast has not used yet this show (either voice); none left: the moment passes in silence
+        const g = (GENERIC as any)[r.prop!]; const first = this.sim.rng() < 0.5 ? 'JIM' : 'BESS';
+        const who = g ? [first, first === 'JIM' ? 'BESS' : 'JIM'].find(k => !this.usedLines.has('G_' + r.prop + '_' + k)) : undefined;
+        if (who) await this.say('G_' + r.prop + '_' + who, who, g[who], 'adlib');
+      }
     } else {
       this.missed++; this.combo = 1; this.audio.miss();
       this.ui.event('MISSED: ' + (info?.label || st.prop!.toUpperCase()), st.miss ? 'Dead air. The cast covers.' : 'The moment passes.', 'bad');
-      if (!st.pre) this.addListeners(-800, 'MISSED CUE');
+      if (!st.pre) this.addListeners(-1500, 'MISSED CUE');
       if (st.miss) { await this.say('M_' + st.id, st.miss.who, st.miss.text, st.pre ? 'director' : 'adlib'); if (st.miss.skip) this.skipLines += st.miss.skip; }
     }
     this.status();
@@ -762,6 +809,7 @@ export class Game {
     if (this.active) this.endCue('abort');
     return true;
   }
+  standby = 0; drains = 0; demoAt = -1; aimedStories = 0; wizCap = 0; wizGain = 0; saveBannerT = -9; cowLeave = false;
   kick = { L: true, R: true }; xballGiven = false; sceneXball = 0; lastHurry = 0; stillT = new Map<number, number>(); hitCount: Record<string, number> = {};
   /** balls ran out before the script did: the station cuts to the closing */
   signOffEarly() {
@@ -777,7 +825,7 @@ export class Game {
       // wizard mode: every sound on the table is live under the closing theme.
       // Played to the end it runs 20 s (25 s with every line); cut short by the last drain it is a 15 s last-chance ball.
       const len = this.endedEarly ? 15 : this.everyLine ? 25 : 20;
-      this.wizard = true; this.wizardEnd = this.gt + len; this.saveUntil = this.gt + len;
+      this.wizard = true; this.wizardEnd = this.gt + len; this.saveUntil = this.gt + len; this.wizCap = Math.round(this.listeners / 3); this.wizGain = 0;
       this.ui.banner('THE CLOSING LINE', 'good'); this.ui.event('THE CLOSING LINE', this.endedEarly ? 'One last ball under the theme. Every sound is live for 15 seconds.' : 'Every sound is live. Hit everything before the announcer signs off.', 'good');
       this.ui.cue({ prop: 'all', label: 'EVERYTHING, UNDER THE THEME', objLabel: 'EVERYTHING', pencil: false, rehearsal: false, hurry: false, toyHint: [] });
       if (this.sim.balls.length < 2) { this.serve(); this.autoLaunch(1.2); }
@@ -797,12 +845,14 @@ export class Game {
     this.over = true; this.live = false; this.ui.onAir(false); this.ui.banner('OFF THE AIR', 'info');
     this.sim.flippers.forEach(f => { f.dead = true; f.pressed = false; });
     const key = ['cow', 'horse', 'storm'].filter(f => this.flags.has(f)).join('-');
-    const found = loadEndings(); if (!found.includes(key)) { found.push(key); try { localStorage.setItem(SHOW.lsKey, JSON.stringify(found)); } catch { /* private mode */ } }
+    // the gallery keeps the endings the paper celebrated (great or wild); a flop unlocks nothing
+    const tier = endingTier({ clean: this.clean, wrong: this.wrongs, missed: this.missed, endedEarly: this.endedEarly, flags: this.aimedStories, cues: this.showCues(), standby: this.standby, bestCombo: this.bestCombo });
+    const found = loadEndings(); if (tier !== 'flop' && !found.includes(key)) { found.push(key); try { localStorage.setItem(SHOW.lsKey, JSON.stringify(found)); } catch { /* private mode */ } }
     await this.wait(2.2);
-    const tier = endingTier({ clean: this.clean, wrong: this.wrongs, missed: this.missed, endedEarly: this.endedEarly, flags: this.flags.size, cues: this.showCues() }); const txt = tier === 'wild' ? WILDS[key] : tier === 'great' ? ENDINGS[key] : FLOPS[key];
+    const txt = tier === 'wild' ? WILDS[key] : tier === 'great' ? ENDINGS[key] : FLOPS[key];
     clearShow();
     this.lastResult = { key, tier }; this.airSecs = this.airT0 >= 0 ? this.gt - this.airT0 : 0;
-    this.ui.ended({ listeners: this.listeners, ending: key, head: txt?.head, sub: txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs });
+    this.ui.ended({ listeners: this.listeners, ending: key, head: txt?.head, sub: txt?.sub, date: SHOW.date, tier, flags: [...this.flags], clean: this.clean, wrong: this.wrongs, missed: this.missed, story: this.story, bestCombo: this.bestCombo, endedEarly: this.endedEarly, endingsFound: found, adlibs: this.adlibs, drains: this.drains, standby: this.standby });
   }
 
   // ---------------- autoplay (tests and the attract film) ----------------

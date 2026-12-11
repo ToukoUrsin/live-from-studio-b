@@ -18,9 +18,58 @@
   },
   {
    "k": "line",
-   "id": "KRL1",
+   "id": "KRL1a",
+   "file": "KRL1",
    "who": "DIRECTOR",
    "text": "Thirty seconds to air. Give me a knock on the door.",
+   "trim": [
+    [
+     0,
+     3
+    ]
+   ],
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "KRL1b",
+   "who": "DIRECTOR",
+   "text": "First, the trick of it, kid. Shoot the wrong one: the red cowbell.",
+   "mute": true,
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "KR00",
+   "prop": "cowbell",
+   "label": "THE WRONG ONE: SHOOT THE RED COWBELL",
+   "demo": {
+    "file": "G_cowbell_JIM",
+    "who": "JIM",
+    "text": "Was that a cow? Somebody let the cow in again."
+   },
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "KRL1c",
+   "who": "DIRECTOR",
+   "text": "See that? On the air, a wrong sound comes true. Now the right ones.",
+   "mute": true,
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "KRL1d",
+   "file": "KRL1",
+   "who": "DIRECTOR",
+   "text": "Thirty seconds to air. Give me a knock on the door.",
+   "trim": [
+    [
+     4,
+     10
+    ]
+   ],
    "pre": true
   },
   {
@@ -32,42 +81,6 @@
    "miss": {
     "who": "DIRECTOR",
     "text": "The knock, kid. On the air you get one shot."
-   }
-  },
-  {
-   "k": "line",
-   "id": "KRL2",
-   "who": "DIRECTOR",
-   "text": "Now the horses.",
-   "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "KR02",
-   "prop": "coconuts",
-   "label": "HORSES HOOFS (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The coconuts, kid. Those are our horses."
-   }
-  },
-  {
-   "k": "line",
-   "id": "KRL3",
-   "who": "DIRECTOR",
-   "text": "And a car door.",
-   "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "KR03",
-   "prop": "door_slam",
-   "label": "CAR DOOR SHUTS (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The slam board, kid. Never mind, we're out of time."
    }
   },
   {

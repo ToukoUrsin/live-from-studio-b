@@ -41,7 +41,7 @@ function mkSeg(ax: number, ay: number, bx: number, by: number, o: Partial<Seg> =
 }
 
 /** layout knobs (tuning tools change these; the game uses the defaults) */
-export const TABLE_OPTS = { flipLen: 0.076, flipPx: 0.088, restDeg: 30, upDeg: 26, sepX: 0.198, sepTop: 0.36, sepPostR: 0.005, bumperKick: 1.15, bumperE: 0.75, slingE: 0.6, outGuard: 0 };
+export const TABLE_OPTS = { flipLen: 0.076, tipR: 0.0075, flipPx: 0.088, restDeg: 30, upDeg: 26, sepX: 0.198, sepTop: 0.36, sepPostR: 0.005, bumperKick: 1.15, bumperE: 0.75, slingE: 0.6, outGuard: 0.01 };
 export function buildTable(o = TABLE_OPTS): Table {
   const segs: Seg[] = [], circles: Circle[] = [], sensors: Sensor[] = [], targets: TargetDef[] = [];
   const S = (ax: number, ay: number, bx: number, by: number, o: Partial<Seg> = {}) => { const s = mkSeg(ax, ay, bx, by, o); segs.push(s); return s; };
@@ -102,6 +102,7 @@ export function buildTable(o = TABLE_OPTS): Table {
     const sep = [[sepX, o.sepTop], [sepX, 0.25], [m(0.100), 0.176]];
     poly(sep, { r: 0.004 });
     post(sepX, o.sepTop, o.sepPostR, 0.6);
+    // outlane guard: a post over the outlane mouth (tuned with tools/show-sim.mjs: 0.01 lifts the clean bot's ball life from 19.5 s to 26.5 s)
     if (o.outGuard) post(m(0.235 - o.outGuard), 0.40, 0.006, 0.6);
     // slingshot triangle: kicker face looks at the centre
     const A = [m(0.150), 0.37], B = [m(0.150), 0.275], C = [m(0.108), 0.245];
@@ -114,7 +115,7 @@ export function buildTable(o = TABLE_OPTS): Table {
     S(xw, 0.06, m(0.13), -0.05, { r: 0.003 });
     sensor(xw, 0.20, sepX, 0.20, sd < 0 ? 'outL' : 'outR');
     sensor(sepX, 0.30, m(0.150), 0.30, sd < 0 ? 'inL' : 'inR');
-    flippers.push({ px: m(o.flipPx), py: 0.15, len: o.flipLen, r0: 0.0125, r1: 0.0065, rest: sd < 0 ? -o.restDeg * D : Math.PI + o.restDeg * D, up: sd < 0 ? o.upDeg * D : Math.PI - o.upDeg * D, side: sd < 0 ? 1 : -1 });
+    flippers.push({ px: m(o.flipPx), py: 0.15, len: o.flipLen, r0: 0.0125, r1: o.tipR, rest: sd < 0 ? -o.restDeg * D : Math.PI + o.restDeg * D, up: sd < 0 ? o.upDeg * D : Math.PI - o.upDeg * D, side: sd < 0 ? 1 : -1 });
   }
   // the bottom between the flippers drains; a short apron lip keeps the drain visible
   // the up-post: a centre post between the flipper tips that rises for a while (new ball, clean cues); down, the centre drains

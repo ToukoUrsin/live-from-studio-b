@@ -70,7 +70,7 @@ function startShow(resume?: SavedShow) {
   game?.dispose();
   document.getElementById('title')!.classList.add('hidden'); document.getElementById('paper')!.classList.add('hidden');
   closeOverlays();
-  ui.enabled = true; ui.reset(); document.getElementById('scene')!.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + ep.title;
+  ui.enabled = true; ui.reset(); ui.scene('Uncle Sam\u2019s Forest Rangers \u00b7 ' + ep.title);
   game = new Game(audio, ui, ep, props, (Math.random() * 1e9) | 0);
   if (q.has('bot')) game.bot = true;
   game.everyLine = resume ? resume.everyLine : everyLine;

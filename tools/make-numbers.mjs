@@ -12,8 +12,7 @@ await pool([
   () => run('node', ['tools/stuck-scan.mjs', '{"post":1}']),
   () => run('node', ['tools/show-sim.mjs', '24', 'all', '2']),
   () => run('node', ['tools/show-sim.mjs', '24', 'all', '1']),
-  () => run('node', ['tools/show-sim.mjs', '8', 'aim', 'both', 'inf']),
-  () => run('node', ['tools/show-sim.mjs', '8', 'aim', 'both', 'inf', 'every']),
+  () => run('node', ['tools/show-sim.mjs', '8', 'aim', 'both', '-', 'every']),
 ], 4);
 await run('node', ['tools/load-test.mjs', 'site', '10', '40', '45']);
 const sim = J('test-out/sim-report.json'); const load = J('test-out/load-test.json');
@@ -22,7 +21,7 @@ const size = (re) => files.filter(f => re.test(f)).reduce((s, f) => s + fs.statS
 const js = files.filter(f => /\.js$/.test(f)); const kb = b => Math.round(b / 1024);
 const bots = (f, keys) => { const o = J(f); return Object.fromEntries(Object.entries(o).filter(([k]) => !keys || keys.some(x => k.startsWith(x))).map(([k, v]) => [k, {
   shows: v.shows, ballLifeSecs: v.ballLife, onAirSecs: v.airSecs, naturalSignOff: +v.naturalEnd.toFixed(3), tiers: v.tiers, endings: v.endings, headlines: v.headlines,
-  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med }, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio }])); };
+  listeners: v.listeners, perShow: { clean: v.clean.med, wrong: v.wrong.med, missed: v.missed.med, thingsCameTrue: v.stories.med, storiesOnPurpose: v.aimed.med, standByBalls: v.standby.med, drainsOnAir: v.airDrains.med }, showSecs: v.showSecs, rehearsalCowAtSecs: v.demoAt, closingSharePct: v.wizShare, listenersBySource: v.lisBy, ballSearches: v.ballSearches, postKicks: v.postKicks, cueHitSecs: v.cueHitSecs, missingAudio: v.missingAudio }])); };
 const numbers = {
   generated: new Date().toISOString(), tool: 'tools/make-numbers.mjs',
   build: { jsKB: kb(js.reduce((s, f) => s + fs.statSync(f).size, 0)), jsGzipKB: kb(js.reduce((s, f) => s + zlib.gzipSync(fs.readFileSync(f)).length, 0)), audioKB: kb(size(/\.mp3$/)), siteKB: kb(size(/./)), files: files.length },
@@ -30,10 +29,9 @@ const numbers = {
   aimTable: { reachable: Object.keys(sim.aim.reach || {}).length, unreachable: sim.aim.unreachable, noTenMsWindow: sim.aim.notAimable },
   stuckScan: { postDown: J('test-out/stuck-scan-base.json'), postUp: J('test-out/stuck-scan-post.json') },
   bots: {
-    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls. dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
+    note: 'show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue',
     directorsCut: { ...bots('test-out/show-sim-all-2.json'), ...bots('test-out/show-sim-all-1.json') },
-    endlessBalls: bots('test-out/show-sim-aim-both-inf.json'),
-    endlessBallsEveryLine: bots('test-out/show-sim-aim-both-inf-every.json'),
+    everyLine: bots('test-out/show-sim-aim-both-every.json'),
   },
   load: { mbit: load.mbit, rttMs: load.rttMs, runs: load.runs },
 };

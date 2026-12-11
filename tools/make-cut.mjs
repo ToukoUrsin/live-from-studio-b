@@ -7,8 +7,8 @@ const AL = JSON.parse(fs.readFileSync('src/data/align.json', 'utf8'));
 const CUT = {
   // The Lost Mine: the knock and the door slam told once, Kyger's small talk, the second half of the Bess/Jim debate, Tom's slip told once, the paying-thanks exchange
   2: ['K012', 'K013', 'K03', 'K019', 'K022', 'K025', 'K026', 'K027', 'K030', 'K043', 'K044', 'K069', 'K070', 'K01', 'KP2', 'KP3', 'KP4', 'KP5', 'K08'],
-  // The Stolen Car: Bert's hang-up, the truck warming twice, the horn chase told once, the drive home, Bess and Mary's worry told once
-  1: ['C05', 'P02', 'L007', 'C09', 'C10', 'L030', 'C11', 'C13', 'C16', 'L044', 'C17', 'L028', 'L029', 'L043', 'L042', 'L047', 'L048', 'L053', 'C23', 'C24', 'P03', 'P04', 'L064'],
+  // The Stolen Car: the second phone bell, the brakes before the motor dies, the punch before the shot, Bert's hang-up, the truck warming twice, the horn chase told once, the drive home, Bess and Mary's worry told once
+  1: ['C05', 'P02', 'L007', 'C09', 'C10', 'L030', 'C11', 'C13', 'C16', 'L044', 'C17', 'L028', 'L029', 'L043', 'L042', 'L047', 'L048', 'L053', 'C23', 'C24', 'P03', 'P04', 'L064', 'C02', 'C19', 'C21'],
 };
 const sec = s => (AL[s.id] ? AL[s.id].t1 + 0.45 : 0);
 const keepSec = s => { const a = AL[s.id]; if (!s.keep || !a?.w) return sec(s); return s.keep.reduce((t, [x, y]) => t + a.w[y][1] - a.w[x][0] + 0.08, 0.45); };

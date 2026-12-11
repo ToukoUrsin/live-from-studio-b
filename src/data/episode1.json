@@ -18,9 +18,58 @@
   },
   {
    "k": "line",
-   "id": "RL1",
+   "id": "RL1a",
+   "file": "RL1",
    "who": "DIRECTOR",
    "text": "Thirty seconds to air. Let me hear the phone bell.",
+   "trim": [
+    [
+     0,
+     3
+    ]
+   ],
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "RL1b",
+   "who": "DIRECTOR",
+   "text": "First, the trick of it, kid. Shoot the wrong one: the red cowbell.",
+   "mute": true,
+   "pre": true
+  },
+  {
+   "k": "cue",
+   "id": "R00",
+   "prop": "cowbell",
+   "label": "THE WRONG ONE: SHOOT THE RED COWBELL",
+   "demo": {
+    "file": "G_cowbell_BESS",
+    "who": "BESS",
+    "text": "Was that a cow? In my kitchen?"
+   },
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "RL1c",
+   "who": "DIRECTOR",
+   "text": "See that? On the air, a wrong sound comes true. Now the right ones.",
+   "mute": true,
+   "pre": true
+  },
+  {
+   "k": "line",
+   "id": "RL1d",
+   "file": "RL1",
+   "who": "DIRECTOR",
+   "text": "Thirty seconds to air. Let me hear the phone bell.",
+   "trim": [
+    [
+     4,
+     9
+    ]
+   ],
    "pre": true
   },
   {
@@ -32,42 +81,6 @@
    "miss": {
     "who": "DIRECTOR",
     "text": "The phone bell, kid. On the air you get one shot."
-   }
-  },
-  {
-   "k": "line",
-   "id": "RL2",
-   "who": "DIRECTOR",
-   "text": "Now the door slam.",
-   "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "R02",
-   "prop": "door_slam",
-   "label": "DOOR SLAM (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The slam board, kid. Wake up."
-   }
-  },
-  {
-   "k": "line",
-   "id": "RL3",
-   "who": "DIRECTOR",
-   "text": "And the auto horn.",
-   "pre": true
-  },
-  {
-   "k": "cue",
-   "id": "R03",
-   "prop": "horn",
-   "label": "AUTO HORN (REHEARSAL)",
-   "pre": true,
-   "miss": {
-    "who": "DIRECTOR",
-    "text": "The horn, kid. Never mind, we're out of time."
    }
   },
   {
@@ -155,7 +168,8 @@
    "miss": {
     "who": "BESS",
     "text": "There, it's ringing, I just know it is. My ears are full of flour."
-   }
+   },
+   "dc": true
   },
   {
    "k": "line",
@@ -839,7 +853,8 @@
      "text": "Whoa! There's a cow on the bridge!",
      "flag": "cow"
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "cue",
@@ -913,7 +928,8 @@
      "who": "SHERIFF",
      "text": "He went down tweetin' like a little bird."
     }
-   }
+   },
+   "dc": true
   },
   {
    "k": "cue",

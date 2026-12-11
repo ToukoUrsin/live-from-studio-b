@@ -37,9 +37,11 @@ export class Sim {
   toys: Circle[] = [];      // moving bumpers (the cow)
   stats = { maxSpeed: 0, steps: 0, depen: 0 };
   hitCool = new Map<string, number>();
+  /** the up-post kicks a ball that comes to rest against it back into play (a dead ball between post and flipper tip never sits there) */
+  private upPost: Circle | null = null; private postRest = new Map<number, number>();
 
   constructor(seed = 1, table: Table = buildTable(), params: Partial<SimParams> = {}) {
-    this.table = table;
+    this.table = table; this.upPost = table.circles.find(c => c.id === 'upPost') ?? null;
     this.rng = mulberry32(seed);
     this.p = { ...DEFAULT_PARAMS, ...params };
     this.flippers = table.flippers.map(f => ({ ...f, a: f.rest, w: 0, pressed: false, dead: false }));
@@ -76,8 +78,20 @@ export class Sim {
     for (const c of this.toys) { c.x += c.vx * dt; c.y += c.vy * dt; }
     for (const b of this.balls) if (b.live) this.stepBall(b, dt);
     if (this.balls.length > 1) this.ballBall();
+    if (this.upPost) this.postKick(dt);
     for (const b of this.balls) if (b.live && b.y < this.table.drainY) { b.live = false; this.events.push({ t: this.t, type: 'drain', ball: b.id, x: b.x }); }
     this.balls = this.balls.filter(b => b.live);
+  }
+
+  /** a ball resting against the raised up-post (touching it, slower than 8 cm/s) for 0.3 s is kicked back up the middle */
+  private postKick(dt: number) {
+    const c = this.upPost!; const R = this.table.ballR;
+    for (const b of this.balls) {
+      const touch = c.on && b.live && Math.hypot(b.x - c.x, b.y - c.y) < c.r + R + 0.0015 && Math.hypot(b.vx, b.vy) < 0.08;
+      const k = touch ? (this.postRest.get(b.id) ?? 0) + dt : 0; this.postRest.set(b.id, k);
+      if (k > 0.3) { b.vy = 0.95; b.vx = (b.x >= c.x ? 1 : -1) * 0.06; this.postRest.set(b.id, 0); this.events.push({ t: this.t, type: 'hit', kind: 'postkick', id: 'upPost', ball: b.id, speed: 1, x: b.x, y: b.y }); }
+    }
+    if (this.postRest.size > 8) for (const id of [...this.postRest.keys()]) if (!this.balls.some(b => b.id === id)) this.postRest.delete(id);
   }
 
   stepFlipper(f: Flipper, dt: number) {

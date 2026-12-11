@@ -89,12 +89,12 @@ export class UI implements UIHooks {
     if (!this.enabled) return;
     const el = $('#cue');
     if (!c && this.okT > 0) return; if (c) { this.okT = 0; this.lastProp = c.prop; }
-    this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.rehearsal ? 'REHEARSAL' : c.hurry ? 'HURRY-UP' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
+    this.cueIcon(c ? c.prop : ''); this.callout(c ? c.prop : '', c ? c.objLabel : '', c ? (c.demo ? 'THE WRONG ONE' : c.rehearsal ? 'REHEARSAL' : c.hurry ? 'HURRY-UP' : 'SHOOT IT') : '', c ? 'live' + (c.rehearsal ? ' reh' : '') : '');
     if (!c) { el.className = 'cue idle'; $('#cueProp').textContent = 'STAND BY'; $('#cueLabel').textContent = "Wait for the director's call"; $('#cueSecs').textContent = ''; $('#cueHint').textContent = ''; ($('#cueBar') as HTMLElement).style.transform = 'scaleX(0)'; return; }
     el.className = 'cue live' + (c.rehearsal ? ' reh' : '') + (c.hurry ? ' hurry' : '') + (c.pencil ? ' pencil' : '');
     $('#cueProp').textContent = c.objLabel;
     $('#cueLabel').textContent = (c.rehearsal ? 'REHEARSAL \u00b7 ' : '') + c.label;
-    $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : c.toyHint?.length ? 'Gold: the cue, wins listeners \u00b7 Red: ' + c.toyHint.join(' \u00b7 ') : 'Shoot the flashing target \u00b7 wrong sounds come true';
+    $('#cueHint').textContent = c.prop === 'all' ? 'Every target, every bumper' : c.hurry ? 'HURRY-UP: the faster you hit it, the more it pays' : c.demo ? 'Red sounds come true. Try it: no score yet.' : c.rehearsal ? 'Shoot the flashing target. No score yet.' : c.toyHint?.length ? 'Gold: the cue, wins listeners \u00b7 Red: ' + c.toyHint.join(' \u00b7 ') : 'Shoot the flashing target \u00b7 wrong sounds come true';
   }
   cueTick(frac: number, secs: number, hurry: number | null) {
     if (!this.enabled) return;
@@ -173,13 +173,13 @@ export class UI implements UIHooks {
   <div class="facts">
     <div><b>${r.clean}</b> ${pl(r.clean, 'cue')} on the mark</div>
     <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
-    <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed</div>
+    <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed &middot; <b>${r.drains ?? 0}</b> ${pl(r.drains ?? 0, 'drain')}${r.standby ? ' &middot; <b>' + r.standby + '</b> stand-by' : ''}</div>
     <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true</div>
     <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}</div>
   </div>
 </div>
-<div class="ending">ENDING ${n} OF ${ENDING_ORDER.length}: <b>${esc(e.name)}</b></div>
-<div class="gal small">${galleryHtml(r.endingsFound, r.ending)}</div>
+<div class="ending">${r.tier === 'flop' ? 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + (!(r.clean + r.wrong) || (r.clean + r.wrong) < 0.65 * (r.clean + r.wrong + r.missed) ? 'answer two cues in three' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? undefined : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>
 <div class="pbtn"><button id="again" class="go">AGAIN (ENTER)</button><button id="pCred">CREDITS</button></div>`;
     board.then(b => { const el = document.getElementById('board'); if (!el) return; el.innerHTML = b && b.length ? '<b>TOP LISTENERS</b> ' + b.map((x, i) => '<span' + (x.me ? ' class="me"' : '') + '>' + (i + 1) + '. ' + esc(x.name) + ' ' + fmt(x.score) + '</span>').join(' ') : ''; }).catch(() => {});

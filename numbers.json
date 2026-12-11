@@ -1,732 +1,945 @@
 {
- "generated": "2026-12-11T04:27:08.063Z",
+ "generated": "2026-12-11T07:23:25.016Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 936,
-  "jsGzipKB": 273,
+  "jsKB": 947,
+  "jsGzipKB": 276,
   "audioKB": 11814,
-  "siteKB": 12857,
+  "siteKB": 12871,
   "files": 351
  },
  "tunnelTest": {
   "shots": 10000,
-  "steps": 8503764,
-  "fastSteps": 1430518,
+  "steps": 8541260,
+  "fastSteps": 1442302,
   "maxSpeed": 6,
   "stepHz": 960,
   "tunnels": 0,
   "first": [],
-  "secs": 140.565
+  "secs": 150.085
  },
  "aimTable": {
-  "reachable": 22,
+  "reachable": 21,
   "unreachable": [],
   "noTenMsWindow": [
-   "t_motor_up",
-   "t_door_slam",
-   "t_siren"
+   "t_knock"
   ]
  },
  "stuckScan": {
   "postDown": {
    "variant": "base",
-   "dropped": 3165,
+   "dropped": 3159,
    "stuck": 0,
    "restingSpots": {},
    "flipperRests": 0,
    "pinned": 0,
-   "pinnedAt": []
+   "pinnedAt": [],
+   "flipperAreaDrops": 1981,
+   "flipperAreaRests": 0,
+   "flipperAreaRestAt": [],
+   "postKicked": 0
   },
   "postUp": {
    "variant": "{\"post\":1}",
-   "dropped": 3165,
+   "dropped": 3159,
    "stuck": 0,
    "restingSpots": {},
-   "flipperRests": 1995,
+   "flipperRests": 0,
    "pinned": 0,
-   "pinnedAt": []
+   "pinnedAt": [],
+   "flipperAreaDrops": 1972,
+   "flipperAreaRests": 0,
+   "flipperAreaRestAt": [],
+   "postKicked": 1088
   }
  },
  "bots": {
-  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls. dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue",
+  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). dumb = random late flipping, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue",
   "directorsCut": {
    "dumb-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 139,
-     "p10": 4.4,
-     "p25": 7.3,
-     "med": 17.7,
-     "p75": 27.6,
-     "p90": 42.1,
-     "mean": 20.4
+     "n": 190,
+     "p10": 4.6,
+     "p25": 10.4,
+     "med": 21.3,
+     "p75": 45.2,
+     "p90": 70.6,
+     "mean": 32.3
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 99.2,
-     "p25": 113.7,
-     "med": 138.3,
-     "p75": 182.7,
-     "p90": 215,
-     "mean": 148.6
+     "p10": 277.2,
+     "p25": 300.9,
+     "med": 314.8,
+     "p75": 328.4,
+     "p90": 337.4,
+     "mean": 309.5
     },
-    "naturalSignOff": 0,
+    "naturalSignOff": 1,
     "tiers": {
-     "flop": 21,
-     "great": 1,
-     "wild": 2
+     "flop": 18,
+     "wild": 2,
+     "great": 4
     },
     "endings": {
-     "cow (flop)": 13,
-     "storm (flop)": 1,
-     "cow": 1,
-     "cow-horse-storm (wild)": 1,
-     "clean (flop)": 5,
-     "cow-horse (wild)": 1,
-     "cow-horse (flop)": 1,
-     "cow-storm (flop)": 1
+     "cow-horse-storm (flop)": 14,
+     "cow-horse (flop)": 4,
+     "cow-horse-storm (wild)": 2,
+     "cow-horse-storm": 3,
+     "cow-storm": 1
     },
     "headlines": {
-     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 13,
-     "RAIN, AND LITTLE ELSE, ON RANGER BROADCAST": 1,
-     "MYSTERY COW JOINS RADIO WESTERN": 1,
-     "THE WILDEST HALF HOUR ON RADIO": 1,
-     "RANGER BROADCAST GOES OUT HALF SILENT": 5,
-     "BARNYARD BROADCAST IS THE TALK OF THE NATION": 1,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1,
-     "SOGGY COW, SOGGY SHOW": 1
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 14,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 4,
+     "THE WILDEST HALF HOUR ON RADIO": 2,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 3,
+     "COW CAUGHT IN STUDIO CLOUDBURST": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 19160,
-     "p25": 22450,
-     "med": 31410,
-     "p75": 42800,
-     "p90": 97730,
-     "mean": 38060.8
+     "p10": 15292,
+     "p25": 30790,
+     "med": 47953,
+     "p75": 63012,
+     "p90": 88713,
+     "mean": 49920.9
     },
     "perShow": {
-     "clean": 1,
-     "wrong": 1,
-     "missed": 2
+     "clean": 6,
+     "wrong": 4,
+     "missed": 2,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 1,
+     "standByBalls": 3,
+     "drainsOnAir": 8
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 319,
+     "p25": 340.6,
+     "med": 361,
+     "p75": 375.1,
+     "p90": 385.5,
+     "mean": 355.5
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 10.7,
+     "p25": 13.7,
+     "med": 16.1,
+     "p75": 19.9,
+     "p90": 22,
+     "mean": 16.6
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 20.6,
+     "p25": 22.1,
+     "med": 23.8,
+     "p75": 24.3,
+     "p90": 24.5,
+     "mean": 22.9
+    },
+    "listenersBySource": {
+     "playfield": 9650,
+     "DEAD AIR: BALL DRAINED": -11176,
+     "ON CUE": 23803,
+     "OUTLANE SAVE": 1469,
+     "SPONSOR ORBIT": 1625,
+     "STAND-BY BALL": -6155,
+     "A-I-R: ON AIR BONUS": 4083,
+     "MISSED CUE": -2187,
+     "CLOSING": 11330,
+     "GALLOP LANE": 2563,
+     "JACKPOT": 4500,
+     "SKILL SHOT": 417
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
     "cueHitSecs": {
-     "n": 40,
-     "p10": 0.7,
-     "p25": 2,
-     "med": 4.8,
-     "p75": 6.8,
-     "p90": 10.5,
-     "mean": 4.8
+     "n": 151,
+     "p10": 0.6,
+     "p25": 1.4,
+     "med": 3.3,
+     "p75": 7.3,
+     "p90": 10.4,
+     "mean": 4.6
     },
     "missingAudio": 0
    },
    "aim-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 119,
-     "p10": 5.5,
-     "p25": 11.2,
-     "med": 27.5,
-     "p75": 55.8,
-     "p90": 89.4,
-     "mean": 39
+     "n": 143,
+     "p10": 4.9,
+     "p25": 11.7,
+     "med": 30.2,
+     "p75": 61.6,
+     "p90": 93.4,
+     "mean": 40.6
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 179,
-     "p25": 221.4,
-     "med": 276.5,
-     "p75": 300,
-     "p90": 313.4,
-     "mean": 255.7
+     "p10": 283.7,
+     "p25": 292.5,
+     "med": 307.1,
+     "p75": 326.5,
+     "p90": 338.3,
+     "mean": 307.7
     },
-    "naturalSignOff": 0.458,
+    "naturalSignOff": 1,
     "tiers": {
-     "flop": 12,
-     "great": 11,
+     "great": 9,
+     "flop": 14,
      "wild": 1
     },
     "endings": {
-     "clean (flop)": 6,
-     "cow (flop)": 4,
-     "cow": 4,
-     "cow-horse (flop)": 1,
-     "cow-horse": 2,
-     "horse (flop)": 1,
-     "clean": 2,
+     "cow-horse-storm": 7,
+     "cow-horse (flop)": 3,
+     "cow-horse-storm (flop)": 6,
+     "horse (flop)": 2,
+     "cow-horse": 1,
      "cow-horse-storm (wild)": 1,
-     "horse": 2,
-     "cow-storm": 1
+     "cow (flop)": 1,
+     "horse-storm (flop)": 1,
+     "clean (flop)": 1,
+     "horse": 1
     },
     "headlines": {
-     "RANGER BROADCAST GOES OUT HALF SILENT": 6,
-     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 4,
-     "MYSTERY COW JOINS RADIO WESTERN": 4,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1,
-     "COW AND HORSE STEAL RANGER BROADCAST": 2,
-     "HORSE ON THE AIR, LITTLE ELSE ON CUE": 1,
-     "RANGER SHOW GOES OFF WITHOUT A HITCH": 2,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 7,
+     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 3,
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 6,
+     "HORSE ON THE AIR, LITTLE ELSE ON CUE": 2,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1,
      "THE WILDEST HALF HOUR ON RADIO": 1,
-     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 2,
-     "COW CAUGHT IN STUDIO CLOUDBURST": 1
+     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 1,
+     "HORSE LOOSE IN STUDIO STORM, CUES LOST IN THE RAIN": 1,
+     "RANGER BROADCAST GOES OUT HALF SILENT": 1,
+     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 20190,
-     "p25": 52190,
-     "med": 86120,
-     "p75": 155930,
-     "p90": 230270,
-     "mean": 105578.3
+     "p10": 12218,
+     "p25": 52712,
+     "med": 60710,
+     "p75": 69652,
+     "p90": 73812,
+     "mean": 55418.3
     },
     "perShow": {
-     "clean": 6,
-     "wrong": 1,
-     "missed": 3
+     "clean": 8,
+     "wrong": 3,
+     "missed": 2,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 0,
+     "standByBalls": 0,
+     "drainsOnAir": 5
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 329.6,
+     "p25": 337.2,
+     "med": 355.3,
+     "p75": 368.1,
+     "p90": 388.1,
+     "mean": 353
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 15.4,
+     "p75": 20.4,
+     "p90": 22.4,
+     "mean": 16.3
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 21.7,
+     "p25": 23,
+     "med": 24.6,
+     "p75": 24.7,
+     "p90": 24.8,
+     "mean": 23.6
+    },
+    "listenersBySource": {
+     "playfield": 6337,
+     "ON CUE": 26780,
+     "SPONSOR ORBIT": 979,
+     "A-I-R: ON AIR BONUS": 2917,
+     "OUTLANE SAVE": 1240,
+     "JACKPOT": 5667,
+     "DEAD AIR: BALL DRAINED": -8388,
+     "CLOSING": 13362,
+     "MISSED CUE": -2255,
+     "GALLOP LANE": 917,
+     "STAND-BY BALL": -3074,
+     "SKILL SHOT": 937
+    },
+    "ballSearches": 0,
+    "postKicks": 2,
     "cueHitSecs": {
-     "n": 138,
-     "p10": 1.2,
-     "p25": 2.2,
-     "med": 4.8,
-     "p75": 8.8,
-     "p90": 11.3,
-     "mean": 5.7
+     "n": 177,
+     "p10": 1.4,
+     "p25": 2.6,
+     "med": 5,
+     "p75": 9.3,
+     "p90": 12.3,
+     "mean": 6
     },
     "missingAudio": 0
    },
    "chaos-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 126,
-     "p10": 5.9,
-     "p25": 11.2,
-     "med": 26,
-     "p75": 49,
-     "p90": 77.3,
-     "mean": 35.4
+     "n": 161,
+     "p10": 5,
+     "p25": 12.5,
+     "med": 28.9,
+     "p75": 54.7,
+     "p90": 69.4,
+     "mean": 36.8
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 138,
-     "p25": 179.1,
-     "med": 200.4,
-     "p75": 291.9,
-     "p90": 315.2,
-     "mean": 226.8
+     "p10": 314,
+     "p25": 329.8,
+     "med": 339.4,
+     "p75": 350.6,
+     "p90": 355.1,
+     "mean": 335.7
     },
-    "naturalSignOff": 0.292,
+    "naturalSignOff": 1,
     "tiers": {
-     "wild": 7,
-     "flop": 16,
+     "flop": 18,
+     "wild": 5,
      "great": 1
     },
     "endings": {
-     "cow-horse-storm (wild)": 7,
-     "cow-storm (flop)": 5,
-     "horse (flop)": 1,
-     "cow (flop)": 7,
-     "cow-horse (flop)": 2,
-     "cow-horse": 1,
-     "cow-horse-storm (flop)": 1
+     "cow-horse-storm (flop)": 18,
+     "cow-horse-storm (wild)": 5,
+     "cow-horse": 1
     },
     "headlines": {
-     "THE WILDEST HALF HOUR ON RADIO": 7,
-     "SOGGY COW, SOGGY SHOW": 5,
-     "HORSE ON THE AIR, LITTLE ELSE ON CUE": 1,
-     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 7,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 2,
-     "COW AND HORSE STEAL RANGER BROADCAST": 1,
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 18,
+     "THE WILDEST HALF HOUR ON RADIO": 5,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 15130,
-     "p25": 17820,
-     "med": 31080,
-     "p75": 76840,
-     "p90": 189730,
-     "mean": 63049.6
+     "p10": 6400,
+     "p25": 19955,
+     "med": 36842,
+     "p75": 60745,
+     "p90": 69127,
+     "mean": 37405.6
     },
     "perShow": {
-     "clean": 2,
-     "wrong": 2,
-     "missed": 2
+     "clean": 6,
+     "wrong": 4,
+     "missed": 4,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 2,
+     "standByBalls": 2,
+     "drainsOnAir": 6
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 356.8,
+     "p25": 367.8,
+     "med": 386.5,
+     "p75": 398.1,
+     "p90": 404.5,
+     "mean": 381
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 15.4,
+     "p75": 20.4,
+     "p90": 22.4,
+     "mean": 16.3
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 18,
+     "p25": 22.3,
+     "med": 23.9,
+     "p75": 24.5,
+     "p90": 24.6,
+     "mean": 22.7
+    },
+    "listenersBySource": {
+     "playfield": 7782,
+     "ON CUE": 18504,
+     "OUTLANE SAVE": 1302,
+     "DEAD AIR: BALL DRAINED": -9069,
+     "SPONSOR ORBIT": 833,
+     "MISSED CUE": -4333,
+     "CLOSING": 8852,
+     "A-I-R: ON AIR BONUS": 2417,
+     "STAND-BY BALL": -3945,
+     "GALLOP LANE": 1125,
+     "JACKPOT": 3313,
+     "SKILL SHOT": 625
+    },
+    "ballSearches": 0,
+    "postKicks": 1,
     "cueHitSecs": {
-     "n": 66,
-     "p10": 0.8,
-     "p25": 1.9,
-     "med": 4.9,
-     "p75": 8.3,
-     "p90": 10.8,
-     "mean": 5.3
+     "n": 131,
+     "p10": 1.2,
+     "p25": 2.6,
+     "med": 4.3,
+     "p75": 7.7,
+     "p90": 10.7,
+     "mean": 5.2
     },
     "missingAudio": 0
    },
    "dumb-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 135,
-     "p10": 4.4,
-     "p25": 8.1,
-     "med": 15.8,
-     "p75": 24.4,
-     "p90": 35.6,
-     "mean": 18.4
+     "n": 209,
+     "p10": 5,
+     "p25": 10.6,
+     "med": 23.9,
+     "p75": 46.3,
+     "p90": 74.4,
+     "mean": 32.5
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 94,
-     "p25": 104,
-     "med": 127.3,
-     "p75": 156.2,
-     "p90": 184.1,
-     "mean": 132.1
+     "p10": 307.1,
+     "p25": 337.6,
+     "med": 346.8,
+     "p75": 360.4,
+     "p90": 365.7,
+     "mean": 344.4
     },
-    "naturalSignOff": 0,
+    "naturalSignOff": 1,
     "tiers": {
-     "flop": 24
+     "flop": 22,
+     "great": 2
     },
     "endings": {
-     "cow-storm (flop)": 2,
-     "cow-horse-storm (flop)": 4,
-     "storm (flop)": 2,
-     "cow (flop)": 6,
-     "cow-horse (flop)": 5,
-     "horse (flop)": 2,
-     "horse-storm (flop)": 1,
-     "clean (flop)": 2
+     "cow-horse-storm (flop)": 18,
+     "cow-horse-storm": 1,
+     "cow-horse (flop)": 4,
+     "cow-horse": 1
     },
     "headlines": {
-     "SOGGY COW, SILENT SIREN": 2,
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 4,
-     "RAIN DROWNS RANGER BROADCAST": 2,
-     "COW AT RANGER STATION, SOUND MAN AT LUNCH": 6,
-     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 5,
-     "HORSE ON THE AIR, FIRE TRUCK NOWHERE": 2,
-     "RUNAWAY HORSE, RUNAWAY BROADCAST": 1,
-     "PINE CONE BROADCAST GOES OUT HALF SILENT": 2
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 18,
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 1,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 4,
+     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 16350,
-     "p25": 20730,
-     "med": 28390,
-     "p75": 43640,
-     "p90": 67780,
-     "mean": 34967.9
+     "p10": 16500,
+     "p25": 32053,
+     "med": 48957,
+     "p75": 56110,
+     "p90": 82663,
+     "mean": 47410.1
     },
     "perShow": {
-     "clean": 2,
-     "wrong": 2,
-     "missed": 2
+     "clean": 7,
+     "wrong": 5,
+     "missed": 4,
+     "thingsCameTrue": 4,
+     "storiesOnPurpose": 1,
+     "standByBalls": 4,
+     "drainsOnAir": 9
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 362,
+     "p25": 377.3,
+     "med": 389.6,
+     "p75": 398.9,
+     "p90": 406.2,
+     "mean": 387
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 9.1,
+     "p25": 13,
+     "med": 15.3,
+     "p75": 19.9,
+     "p90": 22,
+     "mean": 16.2
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 21.8,
+     "p25": 23.2,
+     "med": 24.1,
+     "p75": 24.6,
+     "p90": 24.7,
+     "mean": 22.9
+    },
+    "listenersBySource": {
+     "playfield": 11553,
+     "OUTLANE SAVE": 1740,
+     "DEAD AIR: BALL DRAINED": -12293,
+     "MISSED CUE": -5494,
+     "ON CUE": 18400,
+     "GALLOP LANE": 3208,
+     "SPONSOR ORBIT": 1896,
+     "SKILL SHOT": 1354,
+     "A-I-R: ON AIR BONUS": 4833,
+     "CLOSING": 11377,
+     "STAND-BY BALL": -6914,
+     "JACKPOT": 7750
+    },
+    "ballSearches": 0,
+    "postKicks": 1,
     "cueHitSecs": {
-     "n": 41,
-     "p10": 1.4,
-     "p25": 2.3,
-     "med": 6.7,
-     "p75": 9.8,
-     "p90": 11.8,
-     "mean": 6.2
+     "n": 167,
+     "p10": 0.6,
+     "p25": 1.4,
+     "med": 4.8,
+     "p75": 8.8,
+     "p90": 11.5,
+     "mean": 5.4
     },
     "missingAudio": 0
    },
    "aim-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 113,
-     "p10": 5.4,
-     "p25": 13.7,
-     "med": 27.5,
-     "p75": 55.8,
-     "p90": 102.8,
-     "mean": 45
+     "n": 149,
+     "p10": 4.6,
+     "p25": 9.6,
+     "med": 31.7,
+     "p75": 61.5,
+     "p90": 95.4,
+     "mean": 40.2
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 169,
-     "p25": 223.4,
-     "med": 285.2,
-     "p75": 311.4,
-     "p90": 315.5,
-     "mean": 262.1
+     "p10": 303.5,
+     "p25": 328.2,
+     "med": 347,
+     "p75": 366.9,
+     "p90": 376.4,
+     "mean": 345.9
     },
-    "naturalSignOff": 0.333,
+    "naturalSignOff": 1,
     "tiers": {
-     "great": 9,
-     "flop": 8,
-     "wild": 7
+     "great": 10,
+     "flop": 11,
+     "wild": 3
     },
     "endings": {
-     "clean": 2,
-     "horse (flop)": 1,
-     "cow-horse (flop)": 3,
-     "horse": 3,
-     "cow-horse-storm (wild)": 4,
-     "horse-storm (wild)": 1,
-     "cow (flop)": 3,
-     "clean (flop)": 1,
-     "cow-horse": 4,
-     "cow-horse (wild)": 2
+     "cow-horse-storm": 6,
+     "cow-horse-storm (flop)": 10,
+     "cow-horse-storm (wild)": 3,
+     "cow": 1,
+     "cow-horse": 3,
+     "cow-horse (flop)": 1
     },
     "headlines": {
-     "PINE CONE STATION BROADCAST RINGS TRUE": 2,
-     "HORSE ON THE AIR, FIRE TRUCK NOWHERE": 1,
-     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 3,
-     "RANGERS CHASE CAR THIEF ON HORSEBACK, ON THE RADIO": 3,
-     "THE WILDEST HALF HOUR ON RADIO": 4,
-     "THIEF CHASED ON HORSEBACK THROUGH A RADIO STORM": 1,
-     "COW AT RANGER STATION, SOUND MAN AT LUNCH": 3,
-     "PINE CONE BROADCAST GOES OUT HALF SILENT": 1,
-     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 4,
-     "BARNYARD JOINS THE CAR CHASE, NATION CHEERS": 2
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 6,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 10,
+     "THE WILDEST HALF HOUR ON RADIO": 3,
+     "COW ANSWERS RANGER TELEPHONE": 1,
+     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 3,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 28420,
-     "p25": 40120,
-     "med": 88850,
-     "p75": 157280,
-     "p90": 282530,
-     "mean": 111297.5
+     "p10": 11298,
+     "p25": 33832,
+     "med": 55905,
+     "p75": 85682,
+     "p90": 104527,
+     "mean": 57022.8
     },
     "perShow": {
-     "clean": 10,
-     "wrong": 2,
-     "missed": 3
+     "clean": 8,
+     "wrong": 4,
+     "missed": 4,
+     "thingsCameTrue": 5,
+     "storiesOnPurpose": 0,
+     "standByBalls": 0,
+     "drainsOnAir": 5
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 349.9,
+     "p25": 367.4,
+     "med": 385.6,
+     "p75": 412.9,
+     "p90": 426.1,
+     "mean": 386.8
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 15.4,
+     "p75": 20.4,
+     "p90": 22.4,
+     "mean": 16.3
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 21.5,
+     "p25": 23.8,
+     "med": 24.4,
+     "p75": 24.7,
+     "p90": 24.8,
+     "mean": 23.7
+    },
+    "listenersBySource": {
+     "playfield": 9221,
+     "ON CUE": 20213,
+     "JACKPOT": 13104,
+     "OUTLANE SAVE": 1479,
+     "A-I-R: ON AIR BONUS": 3250,
+     "MISSED CUE": -5805,
+     "DEAD AIR: BALL DRAINED": -8849,
+     "GALLOP LANE": 1500,
+     "SPONSOR ORBIT": 1271,
+     "CLOSING": 13737,
+     "STAND-BY BALL": -2930,
+     "SKILL SHOT": 833
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
     "cueHitSecs": {
-     "n": 210,
-     "p10": 1.2,
-     "p25": 2.3,
-     "med": 4.7,
-     "p75": 8.3,
-     "p90": 11.8,
-     "mean": 5.6
+     "n": 188,
+     "p10": 1,
+     "p25": 2.6,
+     "med": 5.6,
+     "p75": 9.3,
+     "p90": 12.1,
+     "mean": 6.1
     },
     "missingAudio": 0
    },
    "chaos-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 132,
-     "p10": 5.1,
-     "p25": 11.7,
-     "med": 19.2,
-     "p75": 43.8,
-     "p90": 82.3,
-     "mean": 34.1
+     "n": 156,
+     "p10": 5,
+     "p25": 10.8,
+     "med": 25.7,
+     "p75": 57.2,
+     "p90": 93.9,
+     "mean": 39.9
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 111.1,
-     "p25": 187.3,
-     "med": 217.1,
-     "p75": 309.4,
-     "p90": 331.2,
-     "mean": 228.4
-    },
-    "naturalSignOff": 0.125,
-    "tiers": {
-     "flop": 11,
-     "wild": 13
-    },
-    "endings": {
-     "cow-horse-storm (flop)": 8,
-     "cow-horse-storm (wild)": 13,
-     "cow-horse (flop)": 1,
-     "storm (flop)": 1,
-     "cow-storm (flop)": 1
-    },
-    "headlines": {
-     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 8,
-     "THE WILDEST HALF HOUR ON RADIO": 13,
-     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1,
-     "RAIN DROWNS RANGER BROADCAST": 1,
-     "SOGGY COW, SILENT SIREN": 1
-    },
-    "listeners": {
-     "n": 24,
-     "p10": 13070,
-     "p25": 26410,
-     "med": 40290,
-     "p75": 67630,
-     "p90": 191070,
-     "mean": 66663.8
-    },
-    "perShow": {
-     "clean": 4,
-     "wrong": 3,
-     "missed": 3
-    },
-    "cueHitSecs": {
-     "n": 102,
-     "p10": 1.3,
-     "p25": 2.3,
-     "med": 4.9,
-     "p75": 9.1,
-     "p90": 11.8,
-     "mean": 5.7
-    },
-    "missingAudio": 0
-   }
-  },
-  "endlessBalls": {
-   "aim-ep2-inf": {
-    "shows": 8,
-    "ballLifeSecs": {
-     "n": 47,
-     "p10": 4.4,
-     "p25": 8.3,
-     "med": 30.8,
-     "p75": 53.5,
-     "p90": 89.4,
-     "mean": 37.8
-    },
-    "onAirSecs": {
-     "n": 8,
-     "p10": 281,
-     "p25": 292.2,
-     "med": 300,
-     "p75": 317.8,
-     "p90": 320.3,
-     "mean": 300.6
-    },
-    "naturalSignOff": 1,
-    "tiers": {
-     "flop": 3,
-     "great": 5
-    },
-    "endings": {
-     "clean (flop)": 2,
-     "cow": 2,
-     "cow-horse": 2,
-     "horse": 1,
-     "cow-horse (flop)": 1
-    },
-    "headlines": {
-     "RANGER BROADCAST GOES OUT HALF SILENT": 2,
-     "MYSTERY COW JOINS RADIO WESTERN": 2,
-     "COW AND HORSE STEAL RANGER BROADCAST": 2,
-     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 1,
-     "BARNYARD BEDLAM, SPONSOR WRITES A STERN LETTER": 1
-    },
-    "listeners": {
-     "n": 8,
-     "p10": 93120,
-     "p25": 106750,
-     "med": 124910,
-     "p75": 181290,
-     "p90": 198860,
-     "mean": 132501.3
-    },
-    "perShow": {
-     "clean": 7,
-     "wrong": 1,
-     "missed": 4
-    },
-    "cueHitSecs": {
-     "n": 58,
-     "p10": 0.9,
-     "p25": 2.3,
-     "med": 4.4,
-     "p75": 9.5,
-     "p90": 12.9,
-     "mean": 5.7
-    },
-    "missingAudio": 0
-   },
-   "aim-ep1-inf": {
-    "shows": 8,
-    "ballLifeSecs": {
-     "n": 54,
-     "p10": 5.1,
-     "p25": 13.1,
-     "med": 30.9,
-     "p75": 55.5,
-     "p90": 88.5,
-     "mean": 38.8
-    },
-    "onAirSecs": {
-     "n": 8,
-     "p10": 297.6,
-     "p25": 313,
-     "med": 339.4,
-     "p75": 356.3,
-     "p90": 369.6,
-     "mean": 330.3
+     "p10": 326.4,
+     "p25": 338.4,
+     "med": 360.2,
+     "p75": 378,
+     "p90": 389.9,
+     "mean": 356.9
     },
     "naturalSignOff": 1,
     "tiers": {
      "great": 4,
-     "wild": 4
+     "wild": 5,
+     "flop": 15
     },
     "endings": {
-     "clean": 2,
-     "horse": 2,
-     "cow-horse-storm (wild)": 4
+     "cow-horse-storm": 4,
+     "cow-horse-storm (wild)": 5,
+     "cow-horse-storm (flop)": 15
     },
     "headlines": {
-     "PINE CONE STATION BROADCAST RINGS TRUE": 2,
-     "RANGERS CHASE CAR THIEF ON HORSEBACK, ON THE RADIO": 2,
-     "THE WILDEST HALF HOUR ON RADIO": 4
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 4,
+     "THE WILDEST HALF HOUR ON RADIO": 5,
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 15
     },
     "listeners": {
-     "n": 8,
-     "p10": 104440,
-     "p25": 155960,
-     "med": 204510,
-     "p75": 244090,
-     "p90": 313550,
-     "mean": 187126.3
+     "n": 24,
+     "p10": 14413,
+     "p25": 32142,
+     "med": 45553,
+     "p75": 61255,
+     "p90": 121587,
+     "mean": 54400.1
     },
     "perShow": {
-     "clean": 12,
-     "wrong": 3,
-     "missed": 3
+     "clean": 7,
+     "wrong": 4,
+     "missed": 5,
+     "thingsCameTrue": 5,
+     "storiesOnPurpose": 2,
+     "standByBalls": 2,
+     "drainsOnAir": 6
     },
+    "showSecs": {
+     "n": 24,
+     "p10": 359,
+     "p25": 382.5,
+     "med": 403.1,
+     "p75": 423.7,
+     "p90": 433.8,
+     "mean": 397.8
+    },
+    "rehearsalCowAtSecs": {
+     "n": 24,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 15.4,
+     "p75": 20.4,
+     "p90": 22.4,
+     "mean": 16.3
+    },
+    "closingSharePct": {
+     "n": 24,
+     "p10": 20.9,
+     "p25": 23.2,
+     "med": 24.2,
+     "p75": 24.7,
+     "p90": 24.8,
+     "mean": 23.6
+    },
+    "listenersBySource": {
+     "playfield": 9143,
+     "OUTLANE SAVE": 1531,
+     "DEAD AIR: BALL DRAINED": -9356,
+     "MISSED CUE": -6228,
+     "ON CUE": 20925,
+     "SPONSOR ORBIT": 1083,
+     "A-I-R: ON AIR BONUS": 3625,
+     "JACKPOT": 10875,
+     "GALLOP LANE": 3167,
+     "CLOSING": 13027,
+     "STAND-BY BALL": -4017,
+     "SKILL SHOT": 625
+    },
+    "ballSearches": 0,
+    "postKicks": 1,
     "cueHitSecs": {
-     "n": 96,
-     "p10": 1.2,
+     "n": 175,
+     "p10": 1,
      "p25": 2.7,
-     "med": 5.1,
-     "p75": 8.3,
-     "p90": 10.8,
-     "mean": 5.6
+     "med": 5.7,
+     "p75": 9.4,
+     "p90": 11.6,
+     "mean": 6.1
     },
     "missingAudio": 0
    }
   },
-  "endlessBallsEveryLine": {
-   "aim-ep2-inf every": {
+  "everyLine": {
+   "aim-ep2 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 71,
-     "p10": 6.8,
-     "p25": 13,
-     "med": 31.6,
-     "p75": 53.9,
-     "p90": 80.5,
-     "mean": 43
+     "n": 58,
+     "p10": 5,
+     "p25": 11.1,
+     "med": 30.2,
+     "p75": 68.9,
+     "p90": 114,
+     "mean": 47.1
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 391.1,
-     "p25": 448.4,
-     "med": 467.6,
-     "p75": 489.8,
-     "p90": 524.6,
-     "mean": 458.8
+     "p10": 436.8,
+     "p25": 441.3,
+     "med": 478.3,
+     "p75": 503.5,
+     "p90": 545.5,
+     "mean": 475.1
     },
     "naturalSignOff": 1,
     "tiers": {
-     "great": 3,
-     "flop": 2,
-     "wild": 3
+     "flop": 5,
+     "great": 1,
+     "wild": 2
     },
     "endings": {
-     "cow": 1,
-     "cow-horse-storm (flop)": 1,
-     "cow-horse": 1,
-     "cow (flop)": 1,
-     "cow-horse-storm (wild)": 2,
-     "horse": 1,
-     "cow-horse (wild)": 1
+     "cow-horse-storm (flop)": 5,
+     "cow-horse-storm": 1,
+     "cow-horse-storm (wild)": 2
     },
     "headlines": {
-     "MYSTERY COW JOINS RADIO WESTERN": 1,
-     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 1,
-     "COW AND HORSE STEAL RANGER BROADCAST": 1,
-     "COW WANDERS INTO RADIO PLAY, SOUND MAN NOWHERE": 1,
-     "THE WILDEST HALF HOUR ON RADIO": 2,
-     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 1,
-     "BARNYARD BROADCAST IS THE TALK OF THE NATION": 1
+     "TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES": 5,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 1,
+     "THE WILDEST HALF HOUR ON RADIO": 2
     },
     "listeners": {
      "n": 8,
-     "p10": 97470,
-     "p25": 183700,
-     "med": 242460,
-     "p75": 268780,
-     "p90": 326800,
-     "mean": 216471.3
+     "p10": 50607,
+     "p25": 61783,
+     "med": 85293,
+     "p75": 99470,
+     "p90": 102450,
+     "mean": 78454.5
     },
     "perShow": {
-     "clean": 13,
-     "wrong": 3,
-     "missed": 4
+     "clean": 12,
+     "wrong": 4,
+     "missed": 4,
+     "thingsCameTrue": 5,
+     "storiesOnPurpose": 1,
+     "standByBalls": 1,
+     "drainsOnAir": 7
     },
+    "showSecs": {
+     "n": 8,
+     "p10": 468.1,
+     "p25": 489.3,
+     "med": 528.2,
+     "p75": 547.3,
+     "p90": 586.5,
+     "mean": 517.9
+    },
+    "rehearsalCowAtSecs": {
+     "n": 8,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 13.4,
+     "p75": 16.2,
+     "p90": 17.1,
+     "mean": 13.4
+    },
+    "closingSharePct": {
+     "n": 8,
+     "p10": 14.3,
+     "p25": 23.5,
+     "med": 24.3,
+     "p75": 24.6,
+     "p90": 24.9,
+     "mean": 22.9
+    },
+    "listenersBySource": {
+     "playfield": 11684,
+     "ON CUE": 40063,
+     "OUTLANE SAVE": 1875,
+     "DEAD AIR: BALL DRAINED": -10500,
+     "MISSED CUE": -4875,
+     "STAND-BY BALL": -5000,
+     "A-I-R: ON AIR BONUS": 5125,
+     "CLOSING": 18270,
+     "SPONSOR ORBIT": 1813,
+     "GALLOP LANE": 2875,
+     "JACKPOT": 6188,
+     "SKILL SHOT": 938
+    },
+    "ballSearches": 0,
+    "postKicks": 1,
     "cueHitSecs": {
-     "n": 99,
-     "p10": 0.9,
-     "p25": 2.4,
-     "med": 4.1,
-     "p75": 9.9,
-     "p90": 13.8,
-     "mean": 6.1
+     "n": 98,
+     "p10": 0.8,
+     "p25": 2.9,
+     "med": 5.7,
+     "p75": 9.3,
+     "p90": 13.2,
+     "mean": 6.4
     },
     "missingAudio": 0
    },
-   "aim-ep1-inf every": {
+   "aim-ep1 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 116,
-     "p10": 4.4,
-     "p25": 9.2,
-     "med": 21.8,
-     "p75": 46.6,
-     "p90": 76.7,
-     "mean": 32.3
+     "n": 104,
+     "p10": 7.6,
+     "p25": 12.1,
+     "med": 26.1,
+     "p75": 50.9,
+     "p90": 87.7,
+     "mean": 38.1
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 513.6,
-     "p25": 531.9,
-     "med": 553.4,
-     "p75": 572.7,
-     "p90": 576.8,
-     "mean": 545.9
+     "p10": 490,
+     "p25": 577.9,
+     "med": 598.5,
+     "p75": 614.5,
+     "p90": 637.8,
+     "mean": 584.2
     },
     "naturalSignOff": 1,
     "tiers": {
-     "wild": 7,
-     "great": 1
+     "flop": 8
     },
     "endings": {
-     "cow-horse (wild)": 3,
-     "cow-horse-storm (wild)": 4,
-     "cow-storm": 1
+     "cow-horse-storm (flop)": 7,
+     "cow-horse (flop)": 1
     },
     "headlines": {
-     "BARNYARD JOINS THE CAR CHASE, NATION CHEERS": 3,
-     "THE WILDEST HALF HOUR ON RADIO": 4,
-     "COW STRANDED ON LITTLE BRIDGE IN CLOUDBURST": 1
+     "TOTAL CHAOS AT PINE CONE STATION, NETWORK APOLOGISES": 7,
+     "BARNYARD TAKES OVER FIRE PREVENTION HOUR": 1
     },
     "listeners": {
      "n": 8,
-     "p10": 94870,
-     "p25": 232780,
-     "med": 298080,
-     "p75": 404380,
-     "p90": 456950,
-     "mean": 282613.8
+     "p10": 20243,
+     "p25": 35608,
+     "med": 75945,
+     "p75": 166050,
+     "p90": 167730,
+     "mean": 84103
     },
     "perShow": {
-     "clean": 21,
-     "wrong": 4,
-     "missed": 6
+     "clean": 17,
+     "wrong": 7,
+     "missed": 9,
+     "thingsCameTrue": 7,
+     "storiesOnPurpose": 1,
+     "standByBalls": 8,
+     "drainsOnAir": 13
     },
+    "showSecs": {
+     "n": 8,
+     "p10": 521.1,
+     "p25": 620.2,
+     "med": 630.3,
+     "p75": 643.3,
+     "p90": 678.7,
+     "mean": 621.7
+    },
+    "rehearsalCowAtSecs": {
+     "n": 8,
+     "p10": 9.8,
+     "p25": 11.9,
+     "med": 13.4,
+     "p75": 16.2,
+     "p90": 17.1,
+     "mean": 13.4
+    },
+    "closingSharePct": {
+     "n": 8,
+     "p10": 21.2,
+     "p25": 23.6,
+     "med": 24.7,
+     "p75": 24.8,
+     "p90": 24.9,
+     "mean": 23.9
+    },
+    "listenersBySource": {
+     "playfield": 15799,
+     "ON CUE": 49575,
+     "JACKPOT": 21625,
+     "OUTLANE SAVE": 3031,
+     "DEAD AIR: BALL DRAINED": -19203,
+     "SPONSOR ORBIT": 1688,
+     "MISSED CUE": -10687,
+     "A-I-R: ON AIR BONUS": 7250,
+     "STAND-BY BALL": -18280,
+     "GALLOP LANE": 2375,
+     "CLOSING": 19993,
+     "SKILL SHOT": 938
+    },
+    "ballSearches": 0,
+    "postKicks": 0,
     "cueHitSecs": {
-     "n": 169,
+     "n": 134,
      "p10": 1.4,
-     "p25": 2.6,
-     "med": 5.8,
-     "p75": 9.6,
-     "p90": 12.9,
-     "mean": 6.3
+     "p25": 3.3,
+     "med": 6,
+     "p75": 9.4,
+     "p90": 13.3,
+     "mean": 6.7
     },
     "missingAudio": 0
    }
@@ -737,37 +950,37 @@
   "rttMs": 40,
   "runs": [
    {
-    "readyMs": 3731,
-    "navLoadEventMs": 515,
-    "domContentLoadedMs": 413,
-    "firstFrameMs": 3685,
-    "kBBeforeReady": 348,
+    "readyMs": 4077,
+    "navLoadEventMs": 537,
+    "domContentLoadedMs": 435,
+    "firstFrameMs": 4042,
+    "kBBeforeReady": 352,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 114,
+    "spaceToFirstLineMs": 113,
     "afterShowSecs": 45,
-    "gt": 39.2,
-    "step": "KR03",
+    "gt": 42.4,
+    "step": "K001",
     "late": [],
-    "played": 5,
-    "loadedKB": 6064,
-    "kBTotal": 6441,
+    "played": 15,
+    "loadedKB": 5989,
+    "kBTotal": 6369,
     "errors": []
    },
    {
-    "readyMs": 1763,
-    "navLoadEventMs": 493,
-    "domContentLoadedMs": 388,
-    "firstFrameMs": 1710,
-    "kBBeforeReady": 348,
+    "readyMs": 2240,
+    "navLoadEventMs": 505,
+    "domContentLoadedMs": 394,
+    "firstFrameMs": 2198,
+    "kBBeforeReady": 352,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 134,
+    "spaceToFirstLineMs": 114,
     "afterShowSecs": 45,
-    "gt": 40.2,
-    "step": "K001",
+    "gt": 43.3,
+    "step": "KP1",
     "late": [],
-    "played": 10,
-    "loadedKB": 6064,
-    "kBTotal": 6441,
+    "played": 13,
+    "loadedKB": 5989,
+    "kBTotal": 6369,
     "errors": []
    }
   ]

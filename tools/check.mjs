@@ -34,6 +34,10 @@ try {
     await page.waitForFunction(() => window.__b36.game.sim.ballOnPlunger(), null, { timeout: 5000 }).catch(() => {}); rep.plungerMs = Date.now() - tStart;
     await page.evaluate(() => { window.__b36.game.bot = true; });
     await sleep(9000); await page.screenshot({ path: OUT + '/' + TAG + '02-rehearsal.png' }); rep.rehearsal = await G(page);
+    // the rehearsal demo: the red cowbell goes out and the cow walks on (the bot aims at it; after 20 s any hit drops it in)
+    await page.waitForFunction(() => window.__b36.game.demoAt > 0, null, { timeout: 45000 }).catch(() => {}); await sleep(1600);
+    await page.screenshot({ path: OUT + '/' + TAG + '02b-demo-cow.png' });
+    rep.demo = await page.evaluate(() => { const g = window.__b36.game; return { demoAt: +g.demoAt.toFixed(1), cow: !!g.cow.on, flags: [...g.flags], line: document.querySelector('#text')?.textContent || '' }; });
     rep.playFps = await frameStats(page, 8);
     // pause / unpause / mute
     await page.keyboard.press('KeyP'); await sleep(300); rep.pausedP = (await G(page)).paused; await page.screenshot({ path: OUT + '/' + TAG + '03-pause.png' });
@@ -42,6 +46,8 @@ try {
     // story chaos on the table: cow, horse, storm, fire truck multiball
     // go on the air the way a player does (S skips the rehearsal), then bring the toys in
     await page.keyboard.press('KeyS'); await page.waitForFunction(() => window.__b36.game.live, null, { timeout: 15000 }).catch(() => {}); rep.skipToAir = await page.evaluate(() => window.__b36.game.live);
+    // the rehearsal cow is led off when the show goes on the air
+    await sleep(2500); rep.airCow = await page.evaluate(() => { const g = window.__b36.game; return { cow: !!g.cow.on, flags: [...g.flags], story: g.story }; }); await page.screenshot({ path: OUT + '/' + TAG + '03b-on-air.png' });
     await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('cow', 'COWBELL'); g.comeTrue('horse', 'HOOVES'); });
     await sleep(3500); await page.screenshot({ path: OUT + '/' + TAG + '04-cow-horse.png' });
     await page.evaluate(() => { const g = window.__b36.game; g.comeTrue('storm', 'THUNDER'); g.comeTrue('fire', 'SIREN'); });
