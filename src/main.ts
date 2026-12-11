@@ -65,6 +65,7 @@ function resumeShow() {
   startShow(s);
 }
 let showsPlayed = 0; const epPlayed = new Set<string>();
+const firstVisit = () => showsPlayed === 0 && !loadEndings().length;
 function startShow(resume?: SavedShow) {
   if (state === 'play') return;
   audio.resume(); audio.tableOn(true);
@@ -78,6 +79,9 @@ function startShow(resume?: SavedShow) {
   // the rehearsal plays only in a session's first show (AGAIN and the other episode go straight to air);
   // each episode's first show of the session gets the newcomer's help (longer cue windows, longer saves, five drains), so the endings mean the same whichever episode is played first
   game.firstShow = !resume && !epPlayed.has(showId); if (showsPlayed > 0) game.skipReh = true; showsPlayed++; epPlayed.add(showId);
+  // round 13 (one rule on the first play): the first show of a visit hides the skill-shot words under the launch prompt; body.first-show lets the stylesheet hide the rest
+  document.body.classList.toggle('first-show', game.firstShow);
+  const li = document.querySelector('#launch i') as HTMLElement | null; if (li) li.style.display = game.firstShow ? 'none' : '';
   if (resume) game.resume(resume); else game.start(); state = 'play'; setPaused(false);
   // say which cut is playing, so a player who picked EVERY LINE on the title sees it took
   if (game.everyLine) ui.event('EVERY LINE', 'The whole 1936 script tonight: about ' + (ep.id === 'ep1' ? 9 : 7) + ' minutes on the air', 'info');
@@ -97,7 +101,7 @@ ui.endedCb = (r: Result) => {
   document.getElementById('pCred')!.onclick = () => openOverlay('credits');
   // the paper never traps the player: OTHER EPISODE and TITLE (Esc) sit beside AGAIN, and a click off the buttons goes to the title
   const row = document.querySelector('#paper .pbtn');
-  if (row && !document.getElementById('pOther')) { const b = document.createElement('button'); b.id = 'pOther'; b.textContent = 'OTHER EPISODE'; b.onclick = () => { if (paperLive()) { toTitle(); switchShow(1); } }; const t = document.createElement('button'); t.id = 'pTitle'; t.textContent = 'TITLE (ESC)'; t.onclick = () => { if (paperLive()) toTitle(); }; row.append(b, t); }
+  if (row && !document.getElementById('pOther')) { const b = document.createElement('button'); b.id = 'pOther'; b.textContent = 'OTHER EPISODE (\u2190 \u2192)'; b.onclick = () => { if (paperLive()) { toTitle(); switchShow(1); } }; const t = document.createElement('button'); t.id = 'pTitle'; t.textContent = 'TITLE (ESC)'; t.onclick = () => { if (paperLive()) toTitle(); }; row.append(b, t); }
 };
 function toTitle() {
   if (state !== 'paper') return;
@@ -187,12 +191,15 @@ function showTitle() {
     } else rb?.remove();
     let rt = document.getElementById('tRoutes');
     if (!rt) { rt = document.createElement('div'); rt.id = 'tRoutes'; row.after(rt); }
+    // round 13: a first visit (no show played, no ending found) sees one rule on the title, the pitch; the two routes and the ending ladder come after the first show
+    rt.style.display = firstVisit() ? 'none' : '';
     rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>most gold cues on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
   }
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().filter(k => ENDING_ORDER.includes(k)).length + '/' + ENDING_ORDER.length;
   // the ending ladder: the next ending to find and what it takes (round 10), under the two routes
   const nx = nextEnding(loadEndings()); let tn = document.getElementById('tNext');
   if (!tn) { const rt = document.getElementById('tRoutes'); if (rt) { tn = document.createElement('div'); tn.id = 'tNext'; rt.after(tn); } }
+  if (tn) tn.style.display = firstVisit() ? 'none' : '';
   if (tn) tn.innerHTML = nx ? '<b>NEXT ENDING ' + nx.n + ' OF ' + ENDING_ORDER.length + '</b>' + nx.text : '<b>ALL ' + ENDING_ORDER.length + ' ENDINGS FOUND</b>';
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
 }
