@@ -579,8 +579,15 @@ export class TableView {
     const zNeed = Math.max(1, (f.ah - mT - mB) / Math.max(1, fb + 6 - top));   // fb + 6: the same bottom edge vis1 keeps below
     // the finale frames the whole table twice: for the curtain call (every story back at once) and for the sign-off
     const fin = v.finale, finWide = !!fin && ((fin.phase === 'bow' && fin.t < 2.4) || fin.phase === 'out' || (fin.phase === 'run' && !fin.lit && fin.step >= fin.steps - 1));
-    // (the title under the band pulls back a little: the whole cabinet and the cast beside it, left of the card)
-    const zT = v.attract ? (this.band ? 0.86 : 1) : finWide ? 1 : Math.min(f.zPlay, zNeed);
+    // (the title under the band pulls back a little: the whole cabinet and the cast beside it, left of the card; on a narrow
+    // window further, until the cabinet's bottom edge leaves the trio room left of it: 0.36 of the height under the band, at
+    // most 230 px tall (Cast.layout's group is 1.24 of its height wide). cabHalf is measured at the present zoom)
+    let zA = 0.86;
+    if (this.band && v.attract && this.cabHalf > 0) {
+      const HLt = Math.min((this.h - f.ay) * 0.36, 230), room = f.ax + f.aw - Math.min(430, f.aw * 0.34) - f.aw * 0.032 - (1.24 * HLt + 16);
+      zA = Math.max(0.66, Math.min(0.86, room / (2 * this.cabHalf / Math.max(0.3, this.view.z))));
+    }
+    const zT = v.attract ? (this.band ? zA : 1) : finWide ? 1 : Math.min(f.zPlay, zNeed);
     const k = this.viewSnap ? 1 : 1 - Math.exp(-dt * (finWide ? 1.9 : zT < this.view.z ? 7 : 1.6));
     this.view.z += (zT - this.view.z) * k; if (!v.attract) this.view.z = Math.min(this.view.z, Math.max(1, zNeed)); const Z = this.view.z;
     const py = this.fitPx(0.02, Math.max(0.16, low), 0, this.tmpP).y;   // never chase a ball below the flippers (drain, plunger lane)
