@@ -28,6 +28,8 @@ export interface Table {
   lane: { x0: number; x1: number; top: number };
   // named points the renderer uses
   bumperIds: string[]; topLanes: { id: string; x: number; y: number }[];
+  /** round 10: FOOTSTEPS star rollovers (sensor lines, nothing to collide with) and the WIND MACHINE spinner across the left orbit (w: flag width across the channel) */
+  rollovers: { id: string; x: number; y: number }[]; spinner: { id: string; x: number; y: number; w: number };
 }
 
 const D = Math.PI / 180;
@@ -74,6 +76,9 @@ export function buildTable(o = TABLE_OPTS): Table {
   post(XLI, 0.60, 0.007, 0.6);
   post(inner[inner.length - 1][0], inner[inner.length - 1][1], 0.006, 0.5);
   sensor(XL, 0.64, XLI, 0.64, 'orbitL');
+  // the WIND MACHINE spinner across the orbit channel (round 10: every launch comes down this channel)
+  const spinner = { id: 'spin', x: (XL + XLI) / 2, y: 0.70, w: XLI - XL };
+  sensor(XL, spinner.y, XLI, spinner.y, 'spin');
 
   // right gallop lane: channel between a guide at x=0.193 and the plunger wall, closed at the top by the horse gate
   const XG = 0.193;
@@ -117,6 +122,10 @@ export function buildTable(o = TABLE_OPTS): Table {
     sensor(sepX, 0.30, m(0.150), 0.30, sd < 0 ? 'inL' : 'inR');
     flippers.push({ px: m(o.flipPx), py: 0.15, len: o.flipLen, r0: 0.0125, r1: o.tipR, rest: sd < 0 ? -o.restDeg * D : Math.PI + o.restDeg * D, up: sd < 0 ? o.upDeg * D : Math.PI - o.upDeg * D, side: sd < 0 ? 1 : -1 });
   }
+  // FOOTSTEPS: one star rollover a side above the slingshot, between its top post (±0.150, 0.37) and the separator post (±0.198, 0.36),
+  // where the ball rolls quiet the most (tools/show-sim.mjs HEAT=1, look-notes round 10b)
+  const rollovers = [-1, 1].map(sd => ({ id: sd < 0 ? 'stepL' : 'stepR', x: sd * 0.174, y: 0.400 }));
+  for (const r of rollovers) sensor(r.x - 0.022, r.y, r.x + 0.022, r.y, r.id);
   // the bottom between the flippers drains; a short apron lip keeps the drain visible
   // the up-post: a centre post between the flipper tips that rises for a while (new ball, clean cues); down, the centre drains
   post(0, 0.106, 0.006, 0.5, 'upPost'); circles[circles.length - 1].on = false;
@@ -149,6 +158,6 @@ export function buildTable(o = TABLE_OPTS): Table {
     plungeRest: { x: (XR + XO) / 2, y: 0.028 + 0.003 + BALL_R + 0.0002 }, drainY: -0.03,
     bounds: { x0: XL, x1: XO, y0: -0.06, y1: arc.cy + arc.r },
     arc, lane: { x0: XR, x1: XO, top: laneTop },
-    bumperIds: ['bumperL', 'bumperR', 'bumperB'], topLanes,
+    bumperIds: ['bumperL', 'bumperR', 'bumperB'], topLanes, rollovers, spinner,
   };
 }

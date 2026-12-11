@@ -60,6 +60,10 @@ try {
   await waitFor(page, () => { const b = window.__b36.v.board; return b && b.line && b.call; }, 30000);
   const bd = await page.evaluate(() => { const b = window.__b36.v.board; return b && { keys: Object.keys(b), line: b.line && { who: b.line.who, words: b.line.words.length, said: b.line.said }, call: b.call && { prop: b.call.prop, label: b.call.label, rehearsal: b.call.rehearsal, demo: b.call.demo }, rehearsal: b.rehearsal, onAir: b.onAir }; });
   ok('boardFields', bd && bd.line && bd.call && bd.call.prop === 'cowbell' && bd.rehearsal, bd);
+  // 4b) the foley view (FOOTSTEPS rollovers, WIND MACHINE spinner): positions from the table, the spinner turns once a ball goes round the orbit
+  const spun = await waitFor(page, () => { const f = window.__b36.v.foley; return f && f.spinner.speed > 0; }, 30000);
+  const fo = await page.evaluate(() => { const f = window.__b36.v.foley; return f && { steps: f.steps, rollovers: f.rollovers, spinner: f.spinner, lamps: [...window.__b36.game.lamps.keys()].filter(k => /^(step|roll|spin)/.test(k)) }; });
+  ok('foleyFields', !!spun && fo && fo.rollovers.length === 2 && Math.abs(fo.rollovers[0].x) > 0.17 && fo.spinner.w > 0.04 && fo.steps.goal > 0, fo);
   // 5) nobody shoots the rehearsal cowbell: the show goes on air anyway and the first on-air call is the cowbell
   await page.evaluate(() => { window.__b36.game.bot = false; });
   const aired = await waitFor(page, () => window.__b36.game.live, 60000);
