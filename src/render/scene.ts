@@ -847,7 +847,7 @@ export class TableView {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
     const c = v.cast; const on = !!c && (!v.attract || !!v.demo) && c.age < c.len;
     // under the band the plate stands in for the script line: the line's own speaker and words are hidden, never peeking out round it
-    const big = on && this.mom.t < 2.2 && !portraitNow();
+    const big = on && this.mom.t < 1.4 && !portraitNow();   // 1.4 s on the table, then the band (u7 review: 2.2 s hid the play)
     const lineEl = this.castLine ||= document.getElementById('line'); const hide = on && this.band && !big; if (lineEl && lineEl.classList.contains('castover') !== hide) lineEl.classList.toggle('castover', hide);
     if (!on) { if (this.castKey) { this.castKey = ''; el.className = ''; } return; }
     const key = c!.who + '|' + c!.text; const now = performance.now(); const fresh = key !== this.castKey;
@@ -856,10 +856,16 @@ export class TableView {
     if (big || this.momKey === 'big') {
       if (big) {
         const f = this.fit!, H = this.h; if (this.momKey !== 'big') { this.momKey = 'big'; el.className = 'show big'; this.castOp = 1; }
-        const w = Math.min(f.aw * 0.92, Math.max(300, Math.min(640, this.w * 0.42))); el.style.width = w.toFixed(0) + 'px';
-        const h = el.offsetHeight || 140, p = this.screenOf(this.mom.x, this.mom.y, 0.05), gap = H * 0.07;
-        let y = p.y - gap - h; if (y < f.ay + 6) y = p.y + gap; y = Math.max(f.ay + 6, Math.min(H - h - 8, y));
-        const x = Math.max(f.ax + 6, Math.min(f.ax + f.aw - w - 6, p.x - w / 2));
+        // beside the toy and inside the playfield's own edges at its height: never wider than the table (the 1280 title's
+        // table is 380 px), the type scaled to the plate
+        const p = this.screenOf(this.mom.x, this.mom.y, 0.05), yy = Math.max(0.2, Math.min(1.0, this.mom.y));
+        const xl = Math.max(f.ax + 4, this.screenOf(-0.225, yy, 0).x), xr = Math.min(f.ax + f.aw - 4, this.screenOf(0.225, yy, 0).x);
+        const tT = Math.max(f.ay + 4, this.screenOf(0, 1.1, 0).y), tB = Math.min(H - 6, this.screenOf(0, 0.14, 0).y);
+        const w = Math.max(200, Math.min(560, xr - xl - 8)); el.style.width = w.toFixed(0) + 'px';
+        const bfs = Math.max(15, Math.min(40, w / 13.5)); el.style.setProperty('--bfs', bfs.toFixed(1) + 'px');
+        const h = el.offsetHeight || 120, gap = Math.max(26, H * 0.045);
+        let y = p.y - gap - h; if (y < tT) y = p.y + gap; y = Math.max(tT, Math.min(tB - h, y));
+        const x = Math.max(xl + 4, Math.min(xr - w - 4, p.x - w / 2));
         el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; el.style.opacity = '1'; return;
       }
       this.momKey = 'back'; el.className = ''; void el.offsetWidth; el.className = 'show'; this.castBox.t = 0;
