@@ -121,21 +121,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- the backglass as a lit 1936 glass: deco frame, corner fans, light from behind ---------- */
 #bg { box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 80px rgba(255,180,90,.10), inset 8px 0 0 -4px rgba(226,189,107,.35), -14px 0 34px rgba(0,0,0,.6);
   background: #0a110f; }
-#bg::before { content: ''; position: absolute; inset: calc(5px * var(--ts)); border: 2px solid rgba(226,189,107,.8); border-radius: 6px; pointer-events: none;
-  box-shadow: inset 0 0 0 calc(4px * var(--ts)) rgba(6,8,7,.55), inset 0 0 0 calc(5px * var(--ts) + 1px) rgba(226,189,107,.4), 0 0 16px rgba(255,196,110,.22), inset 0 0 22px rgba(255,196,110,.16); }
-#bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(112deg, transparent 0 34%, rgba(255,250,235,.07) 40%, rgba(255,250,235,.025) 47%, transparent 53%, transparent 70%, rgba(255,250,235,.04) 74%, transparent 78%),
-    radial-gradient(circle at 0 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top left / 60px 60px no-repeat,
-    radial-gradient(circle at 100% 0, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) top right / 60px 60px no-repeat,
-    radial-gradient(circle at 0 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom left / 60px 60px no-repeat,
-    radial-gradient(circle at 100% 100%, transparent 0 calc(26px * var(--ts)), rgba(226,189,107,.75) calc(26px * var(--ts)) calc(28px * var(--ts)), transparent calc(28px * var(--ts)) calc(36px * var(--ts)), rgba(226,189,107,.4) calc(36px * var(--ts)) calc(37px * var(--ts)), transparent calc(37px * var(--ts))) bottom right / 60px 60px no-repeat; }
 #bg > * { position: relative; z-index: 1; }
-/* the painted glass under the HUD, with the frame and its fans in front of it */
+/* the painted glass under the HUD, its frame, fans and sheen painted on it */
 #bg > #bgArt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
-/* the frame and the glass sheen are layers of their own: painted once, never again when a word of the script lights
-   (in the text's layer every karaoke word re-rastered the blurred frame and five gradients: about a third of a 1080p frame on software GL) */
-#bg::before, #bg::after { z-index: 2; will-change: transform; }
+/* the frame, the corner fans and the glass sheen are painted into #bgArt (paintGlassFrame): as ::before/::after over the
+   text, every karaoke word re-rastered them; as layers of their own they were two more full-height composites a frame */
 /* the head of the cabinet: a walnut stile with a chrome bead where it meets the glass; the glass is bevelled into it */
 html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; border-image: linear-gradient(90deg, #1c0f07 0%, #4f2f18 18%, #6a4122 34%, #3d2313 55%, #2a170b 70%, #6d6d70 74%, #f4f4f2 79%, #a8a8ac 84%, #3c3c40 90%, #121212 100%) 1;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), inset 6px 0 10px rgba(0,0,0,.55), inset 0 0 60px rgba(255,180,90,.12), -16px 0 36px rgba(0,0,0,.65); }
@@ -176,7 +166,6 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 .portrait .scene, .portrait .keys, .portrait .event { display: none; }
 .portrait .stat { grid-column: 1 / -1; grid-row: 4; font-size: calc(11px * var(--ts)); padding-top: 3px; gap: .2em .6em; } .portrait .stat .mode { width: auto; }
 .portrait #banner { right: 0; top: auto; bottom: 3%; font-size: 22px; }
-.portrait #bg::after { display: none; }
 
 /* per-frame changes live on their own compositor layers so they never repaint the backglass */
 #cueBar { will-change: transform; }
@@ -303,6 +292,9 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 #room .plamp.glass { background: radial-gradient(closest-side, rgba(255,226,170,.7), rgba(255,180,90,.28) 45%, rgba(255,150,70,0)); }
 #room.fin .plamp { opacity: calc(var(--lk, 0) * .95); }
 #room.full .plamp.glass { display: none; }
+/* drawn into the GL canvas, the studio leaves the DOM room only its ON AIR sign and the finale's lamps: with neither on
+   screen the room (a layer scaled with the play zoom, ~80 Mpx at 1080p) is not composited at all */
+#room.full:not(.fin):not(.lamp) { display: none; }
 #room .plamp.pool { background: radial-gradient(closest-side, rgba(255,200,130,.42), rgba(255,170,90,.16) 55%, rgba(255,150,70,0)); }
 #room.fin #studio { filter: brightness(calc(1 + var(--lk, 0) * .14)) saturate(calc(1 + var(--lk, 0) * .08)); }
 .onair.blaze { color: #fffaf0; background: radial-gradient(circle, #ff8a5c, #c41a0c); border-color: #ffd77a; box-shadow: 0 0 18px 4px rgba(255,90,50,.85), 0 0 50px 12px rgba(255,70,40,.4); text-shadow: 0 0 8px rgba(255,230,200,.9); }

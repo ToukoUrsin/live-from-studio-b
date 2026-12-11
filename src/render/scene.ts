@@ -479,7 +479,7 @@ export class TableView {
       const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
       if (!this.alphaCtx) this.syncGLRoom(w, h);
       this.lampLay = lay.lamps; this.lampDirty = true;
-      if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
+      if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; this.lampEl.parentElement?.classList.toggle('lamp', this.lampEl.style.display !== 'none'); }
     }
   }
   /** the painted studio as the WebGL background (opaque tiers): one screen quad drawn after the table's opaque parts, so

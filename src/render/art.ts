@@ -402,6 +402,32 @@ export function paintBackboxArt(w: number, h: number): HTMLCanvasElement {
 /** the backglass painting behind the HUD: a backlit 1936 desert night. A deco sun cut by bands sits behind the glass with
  *  rays fanning out of it, mesas and saguaros in silhouette, a radio mast sending rings into the sky, and bulbs behind
  *  the glass leaving warm hot spots. The lower third fades dark so the script reads over it. Painted once per size. */
+/** the glass's deco frame, its corner fans and the sheen across it, painted over the backglass art (CSS px, scaled by k).
+ *  They were ::before/::after layers over the HUD: in the text's layer every lit word re-rastered them, in their own layers
+ *  they were two more full-height composites per frame */
+export function paintGlassFrame(c: HTMLCanvasElement, k: number, ts: number, band = false) {
+  const g = c.getContext('2d')!; const W = c.width / k, H = c.height / k; g.save(); g.setTransform(k, 0, 0, k, 0, 0);
+  const gold = (a: number) => 'rgba(226,189,107,' + a + ')';
+  // the sheen: two soft diagonal bands (CSS linear-gradient at 112deg)
+  const a = 112 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(W * dx) + Math.abs(H * dy), cx = W / 2, cy = H / 2;
+  const sh = g.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2); const t = 'rgba(255,250,235,0)';
+  for (const [o, col] of [[0, t], [0.34, t], [0.4, 'rgba(255,250,235,.07)'], [0.47, 'rgba(255,250,235,.025)'], [0.53, t], [0.7, t], [0.74, 'rgba(255,250,235,.04)'], [0.78, t], [1, t]] as [number, string][]) sh.addColorStop(o, col);
+  if (!band) { g.fillStyle = sh; g.fillRect(0, 0, W, H); }
+  // the frame: a gold line inset from the edge, a dark band and a thin gold rule inside it, warm glow both sides
+  const rr = (x: number, r: number) => { g.beginPath(); g.roundRect(x, x, W - 2 * x, H - 2 * x, Math.max(0, r)); };
+  const e = 5 * ts;
+  g.save(); rr(e + 1, 6); g.shadowColor = 'rgba(255,196,110,.3)'; g.shadowBlur = 18 * k; g.strokeStyle = 'rgba(255,196,110,.12)'; g.lineWidth = 2; g.stroke(); g.restore();
+  rr(e + 2 + 4.5 * ts + 0.5, 4 - 4.5 * ts); g.strokeStyle = gold(0.4); g.lineWidth = ts + 1; g.stroke();
+  rr(e + 2 + 2 * ts, 4 - 2 * ts); g.strokeStyle = 'rgba(6,8,7,.55)'; g.lineWidth = 4 * ts; g.stroke();
+  rr(e + 1, 6); g.strokeStyle = gold(0.8); g.lineWidth = 2; g.stroke();
+  // the corner fans: two quarter rings round each corner, in a 60 px square (the portrait band has neither fans nor sheen)
+  if (!band) for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+    g.save(); g.beginPath(); g.rect(x ? W - 60 : 0, y ? H - 60 : 0, 60, 60); g.clip();
+    g.beginPath(); g.arc(x, y, 27 * ts, 0, Math.PI * 2); g.strokeStyle = gold(0.75); g.lineWidth = 2 * ts; g.stroke();
+    g.beginPath(); g.arc(x, y, 36.5 * ts, 0, Math.PI * 2); g.strokeStyle = gold(0.4); g.lineWidth = ts; g.stroke(); g.restore();
+  }
+  g.restore();
+}
 export function paintBackglass(c: HTMLCanvasElement, w: number, h: number) {
   c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h)); w = c.width; h = c.height;
   const g = c.getContext('2d')!; const r = rng(36); const portrait = w > h * 1.3;

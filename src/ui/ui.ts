@@ -5,7 +5,7 @@ import ALIGN from '../data/align.json';
 // written by tools/make-numbers.mjs before it builds the site (the same numbers as numbers.json "voice")
 import NUM from '../data/proof.json';
 const pl = (n: number, w: string) => (n === 1 ? w : w + 's');
-import { drawIcon, paintBackglass } from '../render/art.ts';
+import { drawIcon, paintBackglass, paintGlassFrame } from '../render/art.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -76,7 +76,7 @@ export class UI implements UIHooks {
   /** the backglass painting under the HUD: repainted only when the glass changes size */
   private bgKey = ''; private bgArt = (() => {
     const c = document.getElementById('bgArt') as HTMLCanvasElement | null; if (!c) return null;
-    const paint = () => { const w = this.bg.clientWidth, h = this.bg.clientHeight, k = Math.min(1.5, window.devicePixelRatio || 1); const key = w + 'x' + h + '@' + k; if (!w || !h || key === this.bgKey) return; this.bgKey = key; paintBackglass(c, w * k, h * k); };
+    const paint = () => { const w = this.bg.clientWidth, h = this.bg.clientHeight, k = Math.min(1.5, window.devicePixelRatio || 1); const ts = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1; const key = w + 'x' + h + '@' + k + '/' + ts + document.documentElement.className; if (!w || !h || key === this.bgKey) return; this.bgKey = key; paintBackglass(c, w * k, h * k); paintGlassFrame(c, k, ts, document.documentElement.classList.contains('portrait')); };
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(paint).observe(this.bg); paint(); return c;
   })();
   private lastBar = ''; private lastSecs = ''; private lastLow = false; private lastStat = '';
