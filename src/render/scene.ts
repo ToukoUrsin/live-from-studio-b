@@ -671,7 +671,7 @@ export class TableView {
     if (room) { const key = Z.toFixed(4) + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1); if (key !== this.roomKey) { this.roomKey = key; room.style.transform = Math.abs(Z - 1) < 1e-4 && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 ? '' : 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + Z.toFixed(4) + ')'; } }
   }
   /** the cue callout (DOM, filled by the UI) floats over the called target, on the playfield side of its face */
-  private coH = 0; private coW = 0; private coMid = '';
+  private coH = 0; private coW = 0; private coMid = ''; private coPick = ''; private coSide = '';
   private placeCallout(v: ViewState) {
     if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) { this.coUpX = NaN; return; }
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
@@ -682,12 +682,40 @@ export class TableView {
     if (this.coMid !== this.coId || !this.coH) { this.coMid = this.coId; this.coH = el.offsetHeight || 48; this.coW = el.offsetWidth || 140; }
     const hw = Math.max(70, this.coW / 2 + 6);
     // the target itself above the frame: the pill pins to the top edge with its pointer turned up at it
-    const q = this.objXY(this.coId, 0.01)!; const up = this.screenOf(q.x, q.y, 0.02).y < f.ay + 6;   // same test as the edge markers
-    const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = up ? f.ay + 16 : Math.max(f.ay + this.coH + 12, Math.min(f.ay + f.ah - 10, p.y));
-    this.coUpX = up ? px : NaN;
-    const key = px.toFixed(0) + ',' + py.toFixed(0) + (up ? 'u' : ''); if (key === this.coKey) return; this.coKey = key;
-    el.classList.toggle('up', up);
-    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,' + (up ? '0' : '-100%') + ')';
+    const q = this.objXY(this.coId, 0.01)!; const tp = this.screenOf(q.x, q.y, 0.02); const up = tp.y < f.ay + 6;   // same test as the edge markers
+    if (up) {
+      const px = Math.max(f.ax + hw, Math.min(f.ax + f.aw - hw, p.x)), py = f.ay + 34; this.coUpX = px;
+      const key = px.toFixed(0) + ',' + py.toFixed(0) + 'u'; if (key === this.coKey) return; this.coKey = key; this.coSide = 'u';
+      el.classList.remove('sl', 'sr'); el.classList.add('up'); el.style.setProperty('--po', '0px');
+      el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,0)'; return;
+    }
+    this.coUpX = NaN;
+    // beside the target with a pointer, never over it or over a name: every side is scored by how much of the pill would
+    // cover the target, the visible names (and their plates) and the frame's edge; the side in use is kept unless another is clearly better
+    const W = this.coW, H = this.coH, G = 22, A = tp;
+    const ov = (x0: number, y0: number, x1: number, y1: number, b: number[]) => Math.max(0, Math.min(x1, b[2]) - Math.max(x0, b[0])) * Math.max(0, Math.min(y1, b[3]) - Math.max(y0, b[1]));
+    const obs: number[][] = [];
+    for (const L of this.plq) { if (!L.el || L.hid || L.fs == null) continue; const fs = L.fs, w = L.w * fs, p0 = this.screenOf(L.x, L.y, 0.001);
+      const x0 = L.align === 'center' ? p0.x - w / 2 : L.align === 'left' ? p0.x : p0.x - w; obs.push([x0 - fs * 1.6, p0.y - fs * 0.9, x0 + w + fs * 1.6, p0.y + fs * 0.9]); }
+    const tr = 26; const tb = [A.x - tr, A.y - tr, A.x + tr, A.y + tr];
+    const cands: [string, number, number, number][] = [];   // side, left, top, pointer offset
+    for (const s of [0, -0.3, 0.3]) { cands.push(['a', A.x - W / 2 + s * W, A.y - G - H, -s * W]); cands.push(['b', A.x - W / 2 + s * W, A.y + G, -s * W]); }
+    for (const s of [0, -0.35, 0.35]) { cands.push(['l', A.x - G - W, A.y - H / 2 + s * H, 0]); cands.push(['r', A.x + G, A.y - H / 2 + s * H, 0]); }
+    let best = -1, bestC = 1e18, curC = 1e18;
+    cands.forEach(([sd, x0, y0, po], i) => {
+      const x1 = x0 + W, y1 = y0 + H; let c = ov(x0, y0, x1, y1, tb) * 6;
+      for (const b of obs) c += ov(x0, y0, x1, y1, b);
+      const inside = ov(x0, y0, x1, y1, [f.ax + 4, f.ay + 4, f.ax + f.aw - 4, f.ay + f.ah - 4]); c += (W * H - inside) * 8;
+      c += Math.abs(po) * 2 + (sd === 'a' ? 0 : 60);
+      if (c < bestC) { bestC = c; best = i; } if (sd + po.toFixed(0) + y0.toFixed(0) === this.coPick) curC = c;
+    });
+    let pick = cands[best]; const prev = cands.find(([sd, , y0, po]) => sd + po.toFixed(0) + y0.toFixed(0) === this.coPick);
+    if (prev && curC <= bestC * 1.25 + 300) pick = prev;
+    const [sd, x0, y0, po] = pick; this.coPick = sd + po.toFixed(0) + y0.toFixed(0);
+    const key = x0.toFixed(0) + ',' + y0.toFixed(0) + sd + po.toFixed(0); if (key === this.coKey) return; this.coKey = key;
+    if (sd !== this.coSide) { this.coSide = sd; el.classList.toggle('up', sd === 'b'); el.classList.toggle('sl', sd === 'l'); el.classList.toggle('sr', sd === 'r'); }
+    el.style.setProperty('--po', po.toFixed(0) + 'px');
+    el.style.transform = 'translate(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px)';
   }
   /** window css px of a table point under the current view */
   screenOf(x: number, y: number, z: number) { const p = this.fitPx(x, y, z, { x: 0, y: 0 }); return { x: this.vz * p.x + this.vox, y: this.vz * p.y + this.voy }; }

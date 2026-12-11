@@ -191,17 +191,22 @@ html:not(.portrait) .score .num { font-size: calc(50px * var(--ts)); }
 .pcard .t-keys { margin-top: 14px; font-size: 14px; }
 /* ---- the cue callout: floats over the called target, points at it */
 #callout { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; display: flex; align-items: center; gap: .3em;
-  padding: .12em .7em .12em .16em; margin-top: -14px; border-radius: 999px; background: rgba(14,9,4,.84); border: 2px solid #ffd47a;
+  padding: .12em .7em .12em .16em; margin-top: 0; border-radius: 999px; background: rgba(14,9,4,.84); border: 2px solid #ffd47a;
   box-shadow: 0 0 18px rgba(255,200,90,.5), 0 6px 14px rgba(0,0,0,.6); color: #fff3d0; font-size: clamp(17px, 3.4vh, 36px); white-space: nowrap; }
 #callout.hidden { display: none; }
 #callout canvas { width: 1.55em; height: 1.55em; flex: none; }
 #callout .co-t { display: flex; flex-direction: column; line-height: 1; }
 #callout b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .04em; text-shadow: 0 0 10px rgba(255,200,100,.7); }
 #callout i { font-style: normal; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .42em; letter-spacing: .18em; color: #ffd47a; margin-top: .25em; }
-#callout::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
+#callout::after { content: ''; position: absolute; left: calc(50% + var(--po, 0px)); bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #ffd47a; border-bottom: 0; }
 #callout.reh { border-style: dashed; }
-#callout.up::after { bottom: auto; top: -15px; margin-left: -13px; border: 13px solid transparent; border-bottom: 15px solid #ffd47a; border-top: 0; filter: drop-shadow(0 0 5px rgba(255,210,110,.9)); }
-#callout.up { margin-top: 18px; }
+#callout.up::after { bottom: auto; top: -15px; left: calc(50% + var(--po, 0px)); margin-left: -13px; border: 13px solid transparent; border-bottom: 15px solid #ffd47a; border-top: 0; filter: drop-shadow(0 0 5px rgba(255,210,110,.9)); }
+#callout.up { margin-top: 0; }
+/* beside the target: the pointer leaves the pill's right (sl) or left (sr) end, level with the target */
+#callout.sl::after, #callout.sr::after { top: 50%; bottom: auto; left: auto; margin: -10px 0 0; border: 10px solid transparent; }
+#callout.sl::after { right: -12px; border-left: 12px solid #ffd47a; border-right: 0; }
+#callout.sr::after { left: -12px; border-right: 12px solid #ffd47a; border-left: 0; }
+#callout.ok.sl::after { border-left-color: #8ff0a8; border-top-color: transparent; } #callout.ok.sr::after { border-right-color: #8ff0a8; border-top-color: transparent; } #callout.ok.up::after { border-bottom-color: #8ff0a8; border-top-color: transparent; }
 /* edge markers: an armed temptation the camera has cut off; red disc with the sound's icon, chevron pointing at it */
 #edgemk .emk { position: fixed; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; z-index: 4; pointer-events: none; will-change: transform; }
 #edgemk .emk canvas { position: absolute; inset: 2px; width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 14px rgba(255,70,40,.9), 0 3px 8px rgba(0,0,0,.6); }
