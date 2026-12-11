@@ -296,3 +296,30 @@ html:not(.portrait) .stat .mode { letter-spacing: .12em; }
 #lamp.blaze span { color: #fffaf0; text-shadow: 0 0 10px #fff, 0 0 26px rgba(255,200,150,.95), 0 0 60px rgba(255,80,40,.9); }
 @keyframes blazefl { 0% { opacity: 1 } 7% { opacity: .78 } 9% { opacity: 1 } 52% { opacity: .9 } 54% { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { #lamp.blaze::after { animation: none; } }
+
+/* ---------- touch: a tap prompt on the title, the tap zones at the start of a show ---------- */
+.go .tp, .t-touch { display: none; }
+.t-touch { font-size: 14px; color: #cdbd98; line-height: 1.4; margin-top: 4px; }
+@media (hover: none) and (pointer: coarse) { .go .kb, .tcard .t-keys { display: none; } .go .tp { display: inline; } .t-touch { display: block; } .go { min-height: 52px; } }
+#tapz { position: fixed; left: 0; top: 0; bottom: 0; right: var(--bgw, 0px); pointer-events: none; z-index: 4; opacity: 0; }
+.portrait #tapz { right: 0; top: var(--bgh, 0px); }
+#tapz.on { animation: tapz 6.5s ease-out forwards; }
+#tapz i { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 24vh; border: 2px dashed rgba(255,214,140,.55); background: rgba(255,200,110,.07); font-style: normal; }
+#tapz i.l { left: 0; width: 50%; border-right-width: 1px; } #tapz i.r { left: 50%; right: 0; border-left-width: 1px; }
+#tapz i.p { left: 82%; right: 0; top: 70%; padding-bottom: 4vh; background: rgba(255,120,80,.12); border-color: rgba(255,150,110,.7); }
+#tapz b { font-family: 'Limelight', serif; font-weight: 400; font-size: 18px; letter-spacing: .12em; color: #ffe8b8; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+@keyframes tapz { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* short windows (800x500 and the like): the title card keeps the logo and the button in view */
+@media (max-height: 600px) {
+  .tcard { padding: 8px 18px 10px; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); overflow-y: auto; }
+  .t-pre { font-size: 11px; } .tcard h1 { font-size: min(13vh, 6vw, 64px); }
+  .t-sub { font-size: 15px; } .t-pitch, .tcard .t-keys { display: none; } .t-ep { font-size: 12px; }
+  .go { margin: 6px 0 4px; font-size: 17px; } .t-links { margin-top: 4px; } #tRoutes { display: none; }
+}
+/* narrow portrait phones: the card fills the width under the backglass band, the button is always on screen */
+@media (max-width: 560px) {
+  #title { justify-content: center; align-items: flex-end; padding: 8px; }
+  .tcard { width: 100%; margin: 0; padding: 12px 14px 14px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .tcard h1 { font-size: min(15vw, 9vh); white-space: nowrap; } .t-sub { font-size: 15px; } .t-pitch { display: none; } #tRoutes { display: none; }
+  .go { font-size: 19px; width: 100%; }
+}
