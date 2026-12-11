@@ -202,3 +202,17 @@ html:not(.portrait) .score .num { font-size: calc(50px * var(--ts)); }
 #callout.reh { border-style: dashed; }
 #callout.ok { border-color: #8ff0a8; color: #eaffef; box-shadow: 0 0 24px rgba(120,255,160,.6), 0 6px 14px rgba(0,0,0,.6); }
 #callout.ok i { color: #8ff0a8; } #callout.ok::after { border-top-color: #8ff0a8; }
+
+/* ---- round 2: the strip never wraps its marquee; earlier lines fill the band above the current one */
+.logo { white-space: nowrap; }
+html:not(.portrait) .logo { font-size: calc(28px * var(--ts)); }
+html:not(.portrait) .onair { font-size: calc(13px * var(--ts)); flex: none; }
+html:not(.portrait) .marq { gap: calc(6px * var(--ts)); }
+.line { display: flex; flex-direction: column; justify-content: flex-end; }
+.hist p { margin: 0 0 calc(10px * var(--ts)); font-family: 'Courier Prime', monospace; font-weight: 700; font-size: calc(17px * var(--ts)); line-height: 1.28; color: rgba(246,234,208,.38); }
+.hist p:last-child { color: rgba(246,234,208,.55); }
+.hist b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .08em; color: rgba(226,189,107,.6); margin-right: .3em; }
+.hist p.director b { color: rgba(111,211,193,.6); } .hist p.adlib b { color: rgba(255,159,122,.6); }
+.hist p.prog { color: rgba(246,234,208,.45); } .hist p.prog b { color: rgba(226,189,107,.75); }
+.portrait .hist { display: none; }
+.portrait .line { justify-content: flex-start; }

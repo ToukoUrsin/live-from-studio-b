@@ -1,5 +1,5 @@
 // The studio around the cabinet: a dim 1936 radio studio (velvet curtain, walnut panelling, sconces, an ON AIR lamp,
-// a ribbon microphone, the sound man's door). Painted once per resize into a 2D canvas behind the WebGL canvas, in the
+// the sound man's door). Painted once per resize into a 2D canvas behind the WebGL canvas, in the
 // table camera's own perspective, so it costs the GPU nothing per frame and stays sharp at any pixel ratio.
 import { paintBackboxArt } from './art.ts';
 
@@ -40,7 +40,7 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   for (const sd of [-1, 1]) {
     const x = sd * WX;
     // dado: walnut panels with gold rails up to 1.0 m
-    fillPoly([[x, FLOOR, BACK], [x, FLOOR, 1.6], [x, FLOOR + 1.0, 1.6], [x, FLOOR + 1.0, BACK]], '#2a170c');
+    fillPoly([[x, FLOOR, BACK], [x, FLOOR, 3.2], [x, FLOOR + 1.0, 3.2], [x, FLOOR + 1.0, BACK]], '#2a170c');
     for (let z = BACK; z < 1.6; z += 0.5) {
       fillPoly([[x, FLOOR + 0.12, z + 0.05], [x, FLOOR + 0.12, z + 0.45], [x, FLOOR + 0.92, z + 0.45], [x, FLOOR + 0.92, z + 0.05]], sd < 0 ? '#3a2112' : '#3d2313');
       if (poly([[x, FLOOR + 0.12, z + 0.05], [x, FLOOR + 0.12, z + 0.45], [x, FLOOR + 0.92, z + 0.45], [x, FLOOR + 0.92, z + 0.05]])) { g.strokeStyle = 'rgba(216,178,90,0.35)'; g.lineWidth = 1.2; g.stroke(); }
@@ -60,16 +60,34 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
     // a gold cornice line
     linePts([x, CEIL - 0.05, BACK], [x, CEIL - 0.05, 1.6], 'rgba(226,189,107,0.5)', 2);
   }
-  // ---------- floor: oxblood and black deco tiles ----------
-  const T = 0.34;
-  for (let i = Math.floor(-WX / T); i < Math.ceil(WX / T); i++) for (let j = Math.floor(BACK / T); j < Math.ceil(1.8 / T); j++) {
-    const x0 = Math.max(-WX, i * T), x1 = Math.min(WX, (i + 1) * T), z0 = Math.max(BACK, j * T), z1 = Math.min(1.8, (j + 1) * T);
-    fillPoly([[x0, FLOOR, z0], [x1, FLOOR, z0], [x1, FLOOR, z1], [x0, FLOOR, z1]], (i + j) & 1 ? '#2b100c' : '#130b08');
+  // ---------- floor: waxed walnut boards running toward the player (they converge, so the floor reads as a plane) ----------
+  const ZF = 3.2; let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const BW = 0.11; const tones = ['#2b170c', '#321b0e', '#27140a', '#2e190d', '#241209'];
+  for (let x = -WX; x < WX - 1e-6; x += BW) {
+    let z = BACK - rnd() * 1.2; const x1 = Math.min(WX, x + BW);
+    while (z < ZF) { const L = 0.9 + rnd() * 0.9; const z1 = Math.min(ZF, z + L); fillPoly([[x, FLOOR, Math.max(BACK, z)], [x1, FLOOR, Math.max(BACK, z)], [x1, FLOOR, z1], [x, FLOOR, z1]], tones[Math.floor(rnd() * tones.length)]); if (z > BACK) linePts([x, FLOOR, z], [x1, FLOOR, z], 'rgba(0,0,0,0.55)', 1.2); z = z1; }
+    linePts([x, FLOOR, BACK], [x, FLOOR, ZF], 'rgba(0,0,0,0.6)', 1.3);
   }
-  // brass inlay border around the cabinet spot
-  for (const [a, b] of [[[-0.6, -1.5], [0.66, -1.5]], [[0.66, -1.5], [0.66, 0.6]], [[0.66, 0.6], [-0.6, 0.6]], [[-0.6, 0.6], [-0.6, -1.5]]] as [number[], number[]][]) linePts([a[0], FLOOR, a[1]], [b[0], FLOOR, b[1]], 'rgba(226,189,107,0.45)', 2);
+  // the rug under the cabinet: a jade field, an oxblood band with a gold step pattern, gold rules, fringed ends
+  const RX0 = -0.6, RX1 = 0.66, RZ0 = -1.5, RZ1 = 0.66, RB = 0.085;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 10; fillPoly([[RX0, FLOOR, RZ0], [RX1, FLOOR, RZ0], [RX1, FLOOR, RZ1], [RX0, FLOOR, RZ1]], '#4a1210'); g.restore();
+  fillPoly([[RX0 + RB, FLOOR, RZ0 + RB], [RX1 - RB, FLOOR, RZ0 + RB], [RX1 - RB, FLOOR, RZ1 - RB], [RX0 + RB, FLOOR, RZ1 - RB]], '#123a33');
+  const ruleRect = (i: number, style: string, w: number) => { const q: [number, number][] = [[RX0 + i, RZ0 + i], [RX1 - i, RZ0 + i], [RX1 - i, RZ1 - i], [RX0 + i, RZ1 - i]]; for (let k = 0; k < 4; k++) linePts([q[k][0], FLOOR, q[k][1]], [q[(k + 1) % 4][0], FLOOR, q[(k + 1) % 4][1]], style, w); };
+  ruleRect(0.012, 'rgba(226,189,107,0.85)', 2); ruleRect(RB - 0.008, 'rgba(226,189,107,0.85)', 2); ruleRect(RB + 0.03, 'rgba(226,189,107,0.35)', 1.2);
+  // stepped deco motif along the long sides of the band (the ones the player sees beside the cabinet)
+  for (const [bx0, bx1] of [[RX0 + 0.02, RX0 + RB - 0.02], [RX1 - RB + 0.02, RX1 - 0.02]]) {
+    for (let z = RZ0 + RB; z < RZ1 - RB - 0.1; z += 0.16) {
+      const xm = (bx0 + bx1) / 2, hw = (bx1 - bx0) / 2;
+      fillPoly([[xm - hw, FLOOR, z + 0.08], [xm, FLOOR, z], [xm + hw, FLOOR, z + 0.08], [xm, FLOOR, z + 0.16]], 'rgba(226,189,107,0.55)');
+      fillPoly([[xm - hw * 0.45, FLOOR, z + 0.08], [xm, FLOOR, z + 0.04], [xm + hw * 0.45, FLOOR, z + 0.08], [xm, FLOOR, z + 0.12]], '#123a33');
+    }
+  }
+  for (const zf of [RZ0, RZ1]) for (let x = RX0 + 0.01; x < RX1; x += 0.018) linePts([x, FLOOR, zf], [x, FLOOR, zf + (zf === RZ0 ? -0.04 : 0.04)], 'rgba(220,200,160,0.5)', 1);
   // skirting boards
-  for (const sd of [-1, 1]) fillPoly([[sd * WX, FLOOR, BACK], [sd * WX, FLOOR, 1.8], [sd * WX, FLOOR + 0.1, 1.8], [sd * WX, FLOOR + 0.1, BACK]], '#140b06');
+  for (const sd of [-1, 1]) fillPoly([[sd * WX, FLOOR, BACK], [sd * WX, FLOOR, ZF], [sd * WX, FLOOR + 0.1, ZF], [sd * WX, FLOOR + 0.1, BACK]], '#140b06');
+  // the studio's work on the floor: a mic cable snaking to the cabinet, the sound man's coconut shells and gravel tray
+  cable(g, P, [[0.95, -0.3], [0.78, -0.1], [0.6, -0.35], [0.5, -0.05], [0.42, 0.2], [0.33, 0.12]]);
+  coconuts(g, P, -0.46, 0.34); gravelTray(g, P, 0.47, -0.55);
 
   // ---------- cabinet: shadow on the floor, legs, the head with its lit glass ----------
   g.save(); g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = 40; fillPoly([[-0.34, FLOOR, -1.2], [0.38, FLOOR, -1.2], [0.38, FLOOR, 0.2], [-0.34, FLOOR, 0.2]], 'rgba(0,0,0,0.7)'); g.restore();
@@ -90,8 +108,6 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   // ---------- props in the room ----------
   // sound man's door on a little cart (left, by the curtain)
   effectsDoor(g, P, -0.66, -0.75);
-  // ribbon microphone on a floor stand (right)
-  ribbonMic(g, P, 0.7, -0.62, 0.32);
   // sconces: deco fans with warm pools of light
   const sconces: V3[] = [[-WX + 0.01, FLOOR + 1.75, -1.6], [-WX + 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, -1.6], [WX - 0.01, FLOOR + 1.75, -0.2], [WX - 0.01, FLOOR + 1.75, 1.0], [-WX + 0.01, FLOOR + 1.75, 1.0]];
   for (const s of sconces) sconce(g, P, s);
@@ -99,6 +115,10 @@ export function paintStudio(cv: HTMLCanvasElement, cam: StudioCam, W: number, H:
   const oa = P(-WX + 0.16, FLOOR + 2.05, -1.05); const oaS = oa ? pxPerM(-WX + 0.16, FLOOR + 2.05, -1.05) : 0;
   if (oa) { const b = P(-WX + 0.01, FLOOR + 2.05, -1.05); if (b) linePts([-WX + 0.01, FLOOR + 2.05, -1.05], [-WX + 0.1, FLOOR + 2.05, -1.05], '#6b5a3a', Math.max(2, oaS * 0.02)); }
 
+  // the overhead studio lamp: a warm pool on the floor around the cabinet, in the floor's perspective
+  { const c = P(0.03, FLOOR, -0.35), ex = P(1.0, FLOOR, -0.35), ez = P(0.03, FLOOR, 0.75);
+    if (c && ex && ez) { const rx = Math.abs(ex.x - c.x), ry = Math.max(8, Math.abs(ez.y - c.y)); g.save(); g.globalCompositeOperation = 'lighter'; g.translate(c.x, c.y); g.scale(1, ry / rx);
+      const pg = g.createRadialGradient(0, 0, 0, 0, 0, rx); pg.addColorStop(0, 'rgba(255,190,110,0.24)'); pg.addColorStop(0.5, 'rgba(255,160,80,0.09)'); pg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = pg; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); } }
   // ---------- light: warm pool over the cabinet, haze, vignette ----------
   const [tcx, tcy] = tableCenter; const R = Math.max(W, H);
   g.globalCompositeOperation = 'lighter';
@@ -142,28 +162,6 @@ function sconce(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number
   g.restore();
 }
 
-function ribbonMic(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => { x: number; y: number; d: number } | null, x: number, z: number, hy: number) {
-  const head = P(x, hy, z), foot = P(x, FLOOR, z), up = P(x, hy + 0.1, z); if (!head || !foot || !up) return;
-  const k = Math.hypot(up.x - head.x, up.y - head.y) * 10; // px per metre
-  // base: a heavy round foot
-  g.fillStyle = '#16120e'; g.beginPath(); g.ellipse(foot.x, foot.y, k * 0.16, k * 0.06, 0, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = 'rgba(216,200,170,0.5)'; g.lineWidth = 1.5; g.stroke();
-  // stand: chrome tube
-  const sw = Math.max(2, k * 0.018); const sg = g.createLinearGradient(head.x - sw, 0, head.x + sw, 0); sg.addColorStop(0, '#2a2825'); sg.addColorStop(0.5, '#e9e4d8'); sg.addColorStop(1, '#3a3732');
-  g.strokeStyle = sg; g.lineWidth = sw; g.beginPath(); g.moveTo(foot.x, foot.y); g.lineTo(head.x, head.y + k * 0.1); g.stroke();
-  // yoke and capsule: the 1930s ribbon mic, a rounded lozenge with a ribbed grille and a gold band
-  g.save(); g.translate(head.x, head.y);
-  const w = k * 0.085, h = k * 0.16;
-  g.strokeStyle = '#2a2622'; g.lineWidth = Math.max(2, k * 0.012); g.beginPath(); g.moveTo(-w * 1.15, 0); g.lineTo(-w * 1.15, h * 0.62); g.lineTo(w * 1.15, h * 0.62); g.lineTo(w * 1.15, 0); g.stroke();
-  const cg = g.createLinearGradient(-w, 0, w, 0); cg.addColorStop(0, '#3c3a36'); cg.addColorStop(0.35, '#f2ede2'); cg.addColorStop(0.6, '#a9a399'); cg.addColorStop(1, '#2c2a27');
-  g.fillStyle = cg; g.beginPath(); g.roundRect(-w, -h / 2, w * 2, h, w * 0.9); g.fill();
-  g.fillStyle = 'rgba(20,16,12,0.55)'; for (let yy = -h / 2 + h * 0.12; yy < h / 2 - h * 0.1; yy += h * 0.07) g.fillRect(-w * 0.82, yy, w * 1.64, Math.max(1, h * 0.025));
-  g.fillStyle = '#d9b25a'; g.fillRect(-w, -h * 0.03, w * 2, h * 0.07);
-  g.restore();
-  // a soft highlight from the sconces
-  g.save(); g.globalCompositeOperation = 'lighter'; const hg = g.createRadialGradient(head.x - w * 0.3, head.y - h * 0.2, 0, head.x, head.y, k * 0.3); hg.addColorStop(0, 'rgba(255,220,170,0.25)'); hg.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = hg; g.fillRect(head.x - k * 0.3, head.y - k * 0.3, k * 0.6, k * 0.6); g.restore();
-}
-
 function effectsDoor(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => { x: number; y: number; d: number } | null, x: number, z: number) {
   // a sound-effects door: a half-size door in a frame on a wheeled box, facing the player
   const f0 = P(x - 0.2, FLOOR + 0.12, z), f1 = P(x + 0.2, FLOOR + 1.25, z); if (!f0 || !f1) return;
@@ -184,4 +182,33 @@ function grain(g: CanvasRenderingContext2D, W: number, H: number) {
   const n = document.createElement('canvas'); n.width = n.height = 128; const ng = n.getContext('2d')!; const id = ng.createImageData(128, 128);
   let s = 7; for (let i = 0; i < id.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 10; }
   ng.putImageData(id, 0, 0); g.fillStyle = g.createPattern(n, 'repeat')!; g.fillRect(0, 0, W, H);
+}
+
+type Pj = (x: number, y: number, z: number) => { x: number; y: number; d: number } | null;
+function cable(g: CanvasRenderingContext2D, P: Pj, pts: [number, number][]) {
+  const s = pts.map(([x, z]) => P(x, FLOOR + 0.004, z)); if (s.some(q => !q)) return; const q = s as { x: number; y: number; d: number }[];
+  const w = Math.max(2, 600 / q[0].d * 0.012);
+  for (const [style, lw] of [['rgba(0,0,0,0.5)', w * 1.8], ['#0d0b0a', w], ['rgba(255,230,190,0.22)', w * 0.3]] as [string, number][]) {
+    g.strokeStyle = style; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(q[0].x, q[0].y);
+    for (let i = 1; i < q.length - 1; i++) { const mx = (q[i].x + q[i + 1].x) / 2, my = (q[i].y + q[i + 1].y) / 2; g.quadraticCurveTo(q[i].x, q[i].y, mx, my); }
+    g.lineTo(q[q.length - 1].x, q[q.length - 1].y); g.stroke();
+  }
+}
+function coconuts(g: CanvasRenderingContext2D, P: Pj, x: number, z: number) {
+  // two coconut half-shells on a small board: the sound of hooves
+  const b = [P(x - 0.09, FLOOR + 0.01, z - 0.05), P(x + 0.09, FLOOR + 0.01, z - 0.05), P(x + 0.09, FLOOR + 0.01, z + 0.05), P(x - 0.09, FLOOR + 0.01, z + 0.05)]; if (b.some(q => !q)) return;
+  g.fillStyle = '#5a3a1e'; g.beginPath(); b.forEach((q, i) => i ? g.lineTo(q!.x, q!.y) : g.moveTo(q!.x, q!.y)); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1; g.stroke();
+  for (const dx of [-0.04, 0.04]) { const c = P(x + dx, FLOOR + 0.03, z), e = P(x + dx + 0.035, FLOOR + 0.03, z); if (!c || !e) continue; const r = Math.hypot(e.x - c.x, e.y - c.y);
+    const gr = g.createRadialGradient(c.x - r * 0.35, c.y - r * 0.4, r * 0.1, c.x, c.y, r); gr.addColorStop(0, '#9a6a3a'); gr.addColorStop(0.6, '#5b3416'); gr.addColorStop(1, '#2a160a');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(c.x, c.y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(30,15,5,0.8)'; g.lineWidth = 1; for (let k = -2; k <= 2; k++) { g.beginPath(); g.ellipse(c.x, c.y, r * Math.abs(k) / 2.4, r * 0.8, 0, 0, Math.PI * 2); g.stroke(); } }
+}
+function gravelTray(g: CanvasRenderingContext2D, P: Pj, x: number, z: number) {
+  // the footsteps tray: a shallow box of gravel
+  const c = [P(x - 0.1, FLOOR + 0.03, z - 0.14), P(x + 0.1, FLOOR + 0.03, z - 0.14), P(x + 0.1, FLOOR + 0.03, z + 0.14), P(x - 0.1, FLOOR + 0.03, z + 0.14)]; if (c.some(q => !q)) return; const q = c as { x: number; y: number }[];
+  g.fillStyle = '#3d2614'; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill();
+  const inset = (p: { x: number; y: number }, k: number) => { const cx = (q[0].x + q[2].x) / 2, cy = (q[0].y + q[2].y) / 2; return { x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k }; };
+  const iq = q.map(p => inset(p, 0.82)); g.fillStyle = '#4b4740'; g.beginPath(); iq.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill();
+  let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < 260; i++) { const u = r(), v = r(); const a = iq[0], b = iq[1], cc = iq[2], d = iq[3]; const px = (a.x * (1 - u) + b.x * u) * (1 - v) + (d.x * (1 - u) + cc.x * u) * v, py = (a.y * (1 - u) + b.y * u) * (1 - v) + (d.y * (1 - u) + cc.y * u) * v; const t = r(); g.fillStyle = t < 0.4 ? '#6e675b' : t < 0.75 ? '#2c2925' : '#8d8576'; g.fillRect(px, py, 1.6, 1.3); }
+  g.strokeStyle = 'rgba(226,189,107,0.25)'; g.lineWidth = 1; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke();
 }

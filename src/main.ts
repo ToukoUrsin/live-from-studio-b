@@ -15,9 +15,10 @@ const root = document.getElementById('root')!;
 buildDom(root);
 let canvas = document.getElementById('table') as HTMLCanvasElement;
 const q = new URLSearchParams(location.search);
+let halfRate = q.has('half'); // software GL's last quality rung: the view draws every other frame
 
 function pickTier(): Tier {
-  const t = q.get('tier'); if (t === 'high' || t === 'mid' || t === 'low') return t;
+  const t = q.get('tier'); if (t === 'high' || t === 'mid' || t === 'low') { try { const c = document.createElement('canvas'); const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null; const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (gl) (window as any).__gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { /* the forced tier stands */ } return t; }
   try {
     const c = document.createElement('canvas'); const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
     if (!gl) return 'low';
@@ -156,7 +157,7 @@ function switchShow(d: number) {
   const nc = canvas.cloneNode(false) as HTMLCanvasElement; canvas.replaceWith(nc);
   try { const r = (view as any).renderer; r?.dispose(); r?.forceContextLoss(); } catch { /* old context already gone */ }
   canvas = nc; bindCanvas(nc);
-  view = new TableView(canvas, buildTable(), props, tier); view.setPixelRatio(pr); resize();
+  view = new TableView(canvas, buildTable(), props, tier); view.setPixelRatio(pr); resize(); if (halfRate) view.setRenderEvery(2);
   game?.dispose(); attract(); showTitle();
   audio.prefetch(showAssets(ep, props), true);
 }
@@ -169,7 +170,8 @@ for (const id of ['credits', 'gallery']) document.getElementById(id)!.addEventLi
 // the ladder prefers sharpness: drop effects (tier) before pixels, and never go below a readable floor
 const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_MIN: Record<Tier, number> = { high: 1, mid: 0.75, low: 0.5 };
 const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
-let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.7 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+// software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
+let pr = q.has('pr') ? Number(q.get('pr')) : soft ? 0.5 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 let ftAcc = 0, ftN = 0, slowFor = 0, adaptAfter = 2.5, ups = 0, fastFor = 0;
 function adapt(dt: number) {
@@ -184,8 +186,9 @@ function adapt(dt: number) {
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
     else if (pr > PR_MIN[tier] + 0.01) { pr = Math.max(PR_MIN[tier], pr - 0.1); view.setPixelRatio(pr); }
     else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
+    else if (soft && !halfRate && avg > 0.034) { halfRate = true; view.setRenderEvery(2); } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
-  (window as any).__perf = { avg, pr, tier };
+  (window as any).__perf = { avg, pr, tier, half: halfRate };
 }
 
 // ---------------- loop ----------------
@@ -208,7 +211,7 @@ const bootT: Record<string, number> = {};
 async function boot() {
   bootT.start = performance.now();
   await loadFonts(); bootT.fonts = performance.now();
-  view = new TableView(canvas, buildTable(), props, tier); bootT.view = performance.now();
+  view = new TableView(canvas, buildTable(), props, tier); bootT.view = performance.now(); if (halfRate) view.setRenderEvery(2);
   view.setPixelRatio(pr);
   resize(); addEventListener('resize', resize);
   attract(); showTitle();

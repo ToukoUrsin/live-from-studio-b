@@ -19,7 +19,9 @@ async function run(di, w, h, qs, css, label, js) {
   await page.goto('http://localhost:' + ports[di] + '/' + qs); await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
   if (css) await page.addStyleTag({ content: css });
   await page.keyboard.press('Space'); await page.evaluate(() => { window.__b36.game.bot = true; }); if (js) await page.evaluate(js); await sleep(4000);
+  const d0 = await page.evaluate(() => window.__b36?.view?.draws ?? 0);
   const s = await page.evaluate(secs => new Promise(r => { const ts = []; const f = t => { ts.push(t); if (t - ts[0] < secs * 1000) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); r({ fps: +(1000 * d.length / (ts.at(-1) - ts[0])).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * .95)].toFixed(1), crop: window.__crop || null, perf: window.__perf || null }); } }; requestAnimationFrame(f); }), 6);
+  const d1 = await page.evaluate(() => window.__b36?.view?.draws ?? 0); if (d1 > d0) s.drawFps = +((d1 - d0) / 6).toFixed(1);
   rep.runs.push({ site: path.basename(DIRS[di]), label, w, h, qs, ...s }); console.log(JSON.stringify(rep.runs.at(-1)));
   if (label.startsWith('shot')) await page.screenshot({ path: OUT + '/' + path.basename(DIRS[di]) + '-' + label + '.png' });
   await page.close();

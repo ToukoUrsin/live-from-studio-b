@@ -7,6 +7,8 @@ import { TOY_TEXT, plays, type PropInfo } from './props.ts';
 import GENERIC from '../data/generic.json';
 import ALIGN from '../data/align.json';
 import AIM from '../data/aim.json';
+// the cow's walk: over the microphone between the slingshots, clear of every target plaque (look pass)
+const COW_LANE_Y = 0.305, COW_LANE_X = 0.07;
 // the shot guide's sweet spot per target and flipper: where the ball is at the re-flip in the middle of the widest timing window of the cradle-aim table
 const SWEET: Record<string, ([number, number] | null)[]> = {};
 for (const [id, rows] of Object.entries(AIM as unknown as Record<string, number[][]>)) {
@@ -429,7 +431,7 @@ export class Game {
     this.status();
   }
   private spawnCow() {
-    this.cow.on = true; this.cow.rise = 0; this.cow.x = -0.12; this.cow.y = 0.445; this.cowDir = 1;
+    this.cow.on = true; this.cow.rise = 0; this.cow.x = -0.07; this.cow.y = COW_LANE_Y; this.cowDir = 1;
     this.cowCircle = { x: this.cow.x, y: this.cow.y, r: 0.02, e: 0.7, kind: 'toy', id: 'cow', kick: 0.8, on: false, vx: 0, vy: 0, layer: 1 };
     this.sim.toys.push(this.cowCircle);
   }
@@ -441,8 +443,8 @@ export class Game {
       if (this.cowTurn > 0) { this.cowTurn -= dt; cw.gait = 0.3; }
       else if (cw.rise >= 1) { vx = this.cowDir * sp; cw.gait = 1; }
       cw.x += vx * dt; this.cowCircle.x = cw.x; this.cowCircle.y = cw.y; this.cowCircle.vx = vx; this.cowCircle.vy = 0;
-      if (cw.x > 0.12 && this.cowDir > 0) { this.cowDir = -1; this.cowTurn = 0.8; }
-      if (cw.x < -0.12 && this.cowDir < 0) { this.cowDir = 1; this.cowTurn = 0.8; }
+      if (cw.x > COW_LANE_X && this.cowDir > 0) { this.cowDir = -1; this.cowTurn = 0.8; }
+      if (cw.x < -COW_LANE_X && this.cowDir < 0) { this.cowDir = 1; this.cowTurn = 0.8; }
       // turn in clockwork steps
       const want = this.cowDir > 0 ? 0 : Math.PI; const dh = want - cw.heading; cw.heading += Math.sign(dh) * Math.min(Math.abs(dh), dt * 4.5) * (this.cowTurn > 0 ? 1 : 2);
       cw.phase += dt * 11 * cw.gait;

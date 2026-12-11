@@ -30,7 +30,7 @@ export function buildDom(root: HTMLElement) {
     <div class="cue-bar"><i id="cueBar"></i></div>
     <div class="cue-hint" id="cueHint"></div>
   </section>
-  <section class="line" id="line"><div class="who" id="who">&nbsp;</div><div class="text" id="text">&nbsp;</div></section>
+  <section class="line" id="line"><div class="hist" id="hist"></div><div class="who" id="who">&nbsp;</div><div class="text" id="text">&nbsp;</div></section>
   <section class="event" id="event"><div class="ev-t" id="evT"></div><div class="ev-s" id="evS"></div></section>
   <footer class="stat" id="stat"></footer>
   <div class="keys">${KEYS_HTML}</div>
@@ -67,8 +67,12 @@ export class UI implements UIHooks {
   private words: { el: HTMLElement; t: number }[] = []; private wordFile = '';
   private deltaT = 0; private lastScore = -1;
   enabled = true;
+  // the last lines on the air stay above the current one, like a script page (the strip has the room for them)
+  private hist: { who: string; text: string; kind: string }[] = []; private cur: { who: string; text: string; kind: string } | null = null;
   line(who: string, text: string, file: string, kind: 'line' | 'adlib' | 'director') {
     if (!this.enabled) return;
+    if (this.cur && this.cur.text.trim()) { this.hist.push(this.cur); if (this.hist.length > 3) this.hist.shift(); this.renderHist(); }
+    this.cur = { who: WHO[who] || who, text, kind };
     const L = $('#line'); L.className = 'line on ' + kind;
     $('#who').textContent = (WHO[who] || who) + (kind === 'adlib' ? '  \u00b7 AD-LIB' : '');
     const al = (ALIGN as any)[file]; const parts = text.split(/(\s+)/); const words = parts.filter(p => p.trim());
@@ -138,7 +142,12 @@ export class UI implements UIHooks {
     if (html !== this.lastStat) { this.lastStat = html; $('#stat').innerHTML = html; }
   }
   onAir(on: boolean) { $('#onair').classList.toggle('lit', on); $('#lamp').classList.toggle('lit', on); }
-  scene(title: string) { if (this.enabled) $('#scene').textContent = title; }
+  scene(title: string) { if (this.enabled) { $('#scene').textContent = title; this.renderHist(); } }
+  /** the script page above the current line: the last lines on the air, or before the first one the evening's billing */
+  private renderHist() {
+    $('#hist').innerHTML = this.hist.length ? this.hist.map(h => '<p class="' + h.kind + '"><b>' + esc(h.who) + '</b> ' + esc(h.text) + '</p>').join('')
+      : '<p class="prog"><b>TONIGHT</b> ' + esc($('#scene').textContent || '') + '. Shoot the sound the director calls; the wrong one comes true.</p>';
+  }
   endedCb: (r: Result) => void = () => {};
   ended(r: Result) { this.endedCb(r); }
   tick(dt: number) {
@@ -148,7 +157,7 @@ export class UI implements UIHooks {
   }
   reset() {
     this.lastScore = -1; this.okT = 0; $('#num').textContent = '\u2014'; $('#scene').textContent = "Uncle Sam's Forest Rangers \u00b7 The Lost Mine";
-    $('#text').innerHTML = '&nbsp;'; $('#who').innerHTML = '&nbsp;'; $('#evT').textContent = ''; $('#evS').textContent = ''; $('#event').className = 'event'; this.cue(null); this.onAir(false);
+    $('#text').innerHTML = '&nbsp;'; $('#who').innerHTML = '&nbsp;'; this.hist = []; this.cur = null; this.renderHist(); $('#evT').textContent = ''; $('#evS').textContent = ''; $('#event').className = 'event'; this.cue(null); this.onAir(false);
   }
   paper(r: Result, board: Promise<{ name: string; score: number; me: boolean }[] | null>) {
     const e = ENDINGS[r.ending] || ENDINGS['']; const n = ENDING_ORDER.indexOf(r.ending) + 1;

@@ -48,7 +48,8 @@ export class TableView {
   private targets = new Map<string, { i: number }>(); private labelColors!: THREE.BufferAttribute;
   private slings = new Map<string, THREE.Mesh>();
   private insertKeys: string[] = []; private insertColors!: THREE.BufferAttribute; private insertBase: number[][] = [];
-  private haloColors!: THREE.BufferAttribute;
+  private studioKey = ''; private alphaCtx = true; private glRoom: THREE.Mesh | null = null; private glRoomTex: THREE.CanvasTexture | null = null;
+  private haloColors!: THREE.BufferAttribute; private haloPos!: THREE.BufferAttribute; private haloPos0!: Float32Array; private haloOn: boolean[] = [];
   private plungerRod!: THREE.Mesh; private gate!: THREE.Group;
   private cueArrow!: THREE.Mesh; private cueHalo!: THREE.Sprite;
   // armed wrong-sound targets during a cue ("temptations"): red, on a slower off-beat pulse, so gold = shoot, red = trap
@@ -76,7 +77,11 @@ export class TableView {
   constructor(canvas: HTMLCanvasElement, table: Table, props: PropInfo[], tier: Tier) {
     this.table = table; this.props = props; this.tier = tier;
     // MSAA only on the high tier: on integrated GPUs it costs more than a sharper pixel ratio buys
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', alpha: true, powerPreference: 'high-performance', stencil: false });
+    // the high tier keeps a transparent canvas over the painted studio (bloom glows into it); the other tiers draw the studio
+    // into their own opaque canvas, so the compositor never blends a full-screen layer per frame (on software GL that blend
+    // and the room layer under it cost ~10 ms a frame)
+    this.alphaCtx = tier === 'high';
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', alpha: this.alphaCtx, powerPreference: 'high-performance', stencil: false });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -95,6 +100,8 @@ export class TableView {
     this.scene.add(this.group);
     this.lights();
     this.build(); marks.build = performance.now() - T0;
+    // the shot guide and the up-post exist from the start (hidden), so the tier's materials and the warm-up compile cover them
+    this.updateGuide({ guide: { x: 0, y: 0.2, tx: 0, ty: 0.5, on: 1 } } as ViewState, 0); if (this.guideObj) this.guideObj.root.visible = false; this.updateUpPost({ upPost: 0 } as ViewState);
     this.cow = makeCow(); this.horse = makeHorse(); this.truck = makeTruck();
     for (const t of [this.cow, this.horse, this.truck]) { t.root.visible = false; this.group.add(t.root); t.root.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = tier === 'high'; } }); }
     const bt = new THREE.CanvasTexture(burstCanvas());
@@ -245,7 +252,7 @@ export class TableView {
       uniforms: this.rainU, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform sampler2D tS; uniform sampler2D tD; uniform float t, op, fl; varying vec2 vUv;\n' +
-        'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35)); vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n' +
+        'void main(){ vec4 a = texture2D(tS, vUv * vec2(1.0, 1.6) + vec2(0.0, t * 0.35));\n#ifdef LOW\n vec4 b = vec4(0.0);\n#else\n vec4 b = texture2D(tS, vUv * vec2(1.9, 2.6) + vec2(0.37, t * 0.62));\n#endif\n' +
         ' vec4 d = texture2D(tD, vUv * vec2(1.3, 2.4) + vec2(0.0, t * 0.012));\n' +
         ' float s = a.a * 0.85 + b.a * 0.45; vec3 c = vec3(0.80, 0.88, 1.0) * (s * (0.75 + fl * 1.6));\n' +
         ' c = c * (1.0 - d.a) + d.rgb * d.a * (0.8 + fl * 2.2);\n' +
@@ -307,6 +314,8 @@ export class TableView {
     m.renderOrder = 2; this.group.add(m);
     const hgeo = new THREE.BufferGeometry(); hgeo.setAttribute('position', new THREE.Float32BufferAttribute(hpos, 3)); hgeo.setAttribute('uv', new THREE.Float32BufferAttribute(huv, 2));
     this.haloColors = new THREE.Float32BufferAttribute(hcol, 3); this.haloColors.setUsage(THREE.DynamicDrawUsage); hgeo.setAttribute('color', this.haloColors); hgeo.setIndex(hidx);
+    // dark inserts collapse their halo quad (no fragments): on software GL forty black additive quads cost a quarter of the frame
+    this.haloPos = hgeo.attributes.position as THREE.BufferAttribute; this.haloPos.setUsage(THREE.DynamicDrawUsage); this.haloPos0 = Float32Array.from(this.haloPos.array as Float32Array); this.haloOn = places.map(() => true);
     const hm = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ map: haloTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     hm.renderOrder = 3; this.group.add(hm);
   }
@@ -324,6 +333,7 @@ export class TableView {
     }
     if (tier !== 'high') { this.bakedMaterials(); this.renderer.shadowMap.enabled = false; }
     this.sheen.visible = tier !== 'low';
+    const rm = this.rain.material as THREE.ShaderMaterial; const low = tier === 'low'; if (!!rm.defines?.LOW !== low) { rm.defines = low ? { LOW: 1 } : {}; rm.needsUpdate = true; }
     this.resize(this.w || innerWidth, this.h || innerHeight, this.bgW, this.bgH);
     this.compileAll();
   }
@@ -422,13 +432,45 @@ export class TableView {
     if (this.bloom) this.bloom.resolution.set(cw * this.pr / 2, ch * this.pr / 2);
     this.viewSnap = true; this.applyView(0, 0);
     // paint the studio in this camera's perspective (at the play zoom's resolution: the room layer is scaled with the view)
-    if (this.studioEl) {
+    // the studio depends on the layout, not on the canvas's pixel ratio: a quality step (setPixelRatio) must not repaint it
+    // (a repaint at play zoom is a long frame on software GL, which made the ladder itself look slow)
+    const sKey = [w, h, backglassW, backglassH, zPlay.toFixed(3), window.devicePixelRatio || 1].join(',');
+    if (this.studioEl && sKey !== this.studioKey) {
+      this.studioKey = sKey;
       const toScreen = (qx: number, qy: number, qz: number): [number, number] => [(qx / -qz - left) / s, (top - qy / -qz) / s];
       const toCam = (qx: number, qy: number, qz: number): [number, number, number] => { const v = new THREE.Vector3(qx, qy, qz).applyMatrix4(inv); return [v.x, v.y, v.z]; };
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
       const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z));
+      if (!this.alphaCtx) this.syncGLRoom(w, h);
       if (this.lampEl) { if (lay.onAir && lay.onAir.x < w - backglassW - 10 && lay.onAir.y > ay) { this.lampEl.style.display = ''; this.lampEl.style.transform = 'translate(' + lay.onAir.x.toFixed(1) + 'px,' + lay.onAir.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (lay.onAir.s / 260).toFixed(3) + ')'; } else this.lampEl.style.display = 'none'; }
     }
+  }
+  /** the painted studio as the WebGL background (opaque tiers): one screen quad drawn after the table's opaque parts, so
+   *  depth testing skips every pixel the cabinet covers; it follows the same 2D view transform the DOM room would */
+  private syncGLRoom(w: number, h: number) {
+    if (!this.studioEl) return;
+    if (!this.glRoom) {
+      const tex = this.glRoomTex = new THREE.CanvasTexture(this.studioEl); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+      const m = new THREE.ShaderMaterial({
+        uniforms: { tex: { value: tex }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, vw: { value: new THREE.Vector3(1, 0, 0) }, size: { value: new THREE.Vector2(1, 1) }, fx: { value: new THREE.Vector4(0, 0, 0, 0) } },
+        vertexShader: 'uniform vec4 rect; varying vec2 q; void main(){ q = vec2(rect.x + (position.x * 0.5 + 0.5) * rect.z, rect.y + (0.5 - position.y * 0.5) * rect.w); gl_Position = vec4(position.xy, 0.99999, 1.0); }',
+        fragmentShader: 'uniform sampler2D tex; uniform vec3 vw; uniform vec2 size; uniform vec4 fx; varying vec2 q; void main(){ vec2 p = (q - vw.yz) / vw.x / size; vec3 c = texture2D(tex, vec2(p.x, 1.0 - p.y)).rgb; gl_FragColor = vec4(mix(c, fx.rgb, fx.a), 1.0); }',
+        depthWrite: false, toneMapped: false,
+      });
+      const mesh = this.glRoom = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); mesh.frustumCulled = false; mesh.renderOrder = 1; this.scene.add(mesh);
+    } else {
+      // a resized canvas needs a new texture (three allocates immutable storage at the first upload's size)
+      const old = this.glRoomTex!, img = old.image as HTMLCanvasElement;
+      if ((old as any).__w === img.width && (old as any).__h === img.height) old.needsUpdate = true;
+      else { old.dispose(); const tex = this.glRoomTex = new THREE.CanvasTexture(this.studioEl); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; (this.glRoom.material as THREE.ShaderMaterial).uniforms.tex.value = tex; }
+    }
+    (this.glRoomTex as any).__w = this.studioEl.width; (this.glRoomTex as any).__h = this.studioEl.height;
+    const u = (this.glRoom.material as THREE.ShaderMaterial).uniforms; u.rect.value.set(this.cx0, this.cy0, this.cw, this.ch); u.size.value.set(w, h);
+    // the DOM room only shows where the canvas does not: nowhere once the canvas covers the whole table area
+    // the DOM room only shows where the canvas does not: nowhere once the canvas covers the whole table area. Then only the
+    // ON AIR lamp stays, lifted over the canvas (it hangs on the wall beside the cabinet, never over it)
+    const room = this.studioEl.parentElement, full = !!this.fit && this.fit.zPlay > 1.01;
+    if (room) { room.style.zIndex = full ? '1' : ''; this.studioEl.style.visibility = full ? 'hidden' : ''; if (this.roomFx) this.roomFx.style.visibility = full ? 'hidden' : ''; }
   }
   /** fit-frame css px of a table point (x, y, height z) */
   private fitPx(x: number, y: number, z: number, out: { x: number; y: number }) {
@@ -482,6 +524,7 @@ export class TableView {
     }
     const Z = this.view.z * nz, ox = nz * this.view.ox + (1 - nz) * cx + dx, oy = nz * this.view.oy + (1 - nz) * cy + dy;
     this.vz = Z; this.vox = ox; this.voy = oy;
+    if (this.glRoom) (this.glRoom.material as THREE.ShaderMaterial).uniforms.vw.value.set(Z, ox, oy);
     const cam = this.camera, n = cam.near, s = f.s;
     cam.projectionMatrix.makePerspective((f.left + s * (this.cx0 - ox) / Z) * n, (f.left + s * (this.cx0 + this.cw - ox) / Z) * n, (f.top - s * (this.cy0 - oy) / Z) * n, (f.top - s * (this.cy0 + this.ch - oy) / Z) * n, n, cam.far);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
@@ -553,7 +596,7 @@ export class TableView {
     this.prevCue = v.cueId;
     this.updateBursts(dt);
     // inserts
-    const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array;
+    const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {
       let lv = v.lamps.get(k) ?? 0; const isCue = v.cueId && k === 'arrow:' + v.cueId; const isArm = !isCue && k.startsWith('arrow:') && this.armed.has(k.slice(6));
       if (isCue) lv = 1.4 + 0.9 * Math.sin(now * 9); else if (isArm) lv = 1.0 + 0.7 * Math.sin(now * 5 + Math.PI);
@@ -561,9 +604,11 @@ export class TableView {
       if (v.attract) lv = Math.max(lv, 0.6 + 0.6 * Math.sin(now * 3 - i * 0.7));
       const base = isArm ? ARMED_RGB : this.insertBase[i]; const dim = 0.16;
       const k2 = dim + lv * 1.6;
-      for (let q = 0; q < 4; q++) { c[(i * 4 + q) * 3] = base[0] * k2; c[(i * 4 + q) * 3 + 1] = base[1] * k2; c[(i * 4 + q) * 3 + 2] = base[2] * k2; const hk = Math.max(0, lv) * 0.55; hc[(i * 4 + q) * 3] = base[0] * hk; hc[(i * 4 + q) * 3 + 1] = base[1] * hk; hc[(i * 4 + q) * 3 + 2] = base[2] * hk; }
+      const hk = Math.max(0, lv) * 0.55;
+      for (let q = 0; q < 4; q++) { c[(i * 4 + q) * 3] = base[0] * k2; c[(i * 4 + q) * 3 + 1] = base[1] * k2; c[(i * 4 + q) * 3 + 2] = base[2] * k2; hc[(i * 4 + q) * 3] = base[0] * hk; hc[(i * 4 + q) * 3 + 1] = base[1] * hk; hc[(i * 4 + q) * 3 + 2] = base[2] * hk; }
+      const on = hk > 0.012; if (on !== this.haloOn[i]) { this.haloOn[i] = on; for (let q = 0; q < 12; q++) hp[i * 12 + q] = on ? hp0[i * 12 + q] : hp0[i * 12 + (q % 3)]; hpDirty = true; }
     });
-    this.insertColors.needsUpdate = true; this.haloColors.needsUpdate = true;
+    this.insertColors.needsUpdate = true; this.haloColors.needsUpdate = true; if (hpDirty) this.haloPos.needsUpdate = true;
     // cue arrow floats over the playfield and points at the called object
     const am = this.cueArrow.material as THREE.MeshBasicMaterial; const hm = this.cueHalo.material as THREE.SpriteMaterial;
     if (v.cueId) {
@@ -606,10 +651,16 @@ export class TableView {
     // baked tiers: lightning and the storm scale the unlit colours
     if (this.litMats.length) { const L = Lf, k = (1 - v.storm * 0.28) * (1 - v.lightsOut * 0.25) + L * 0.28; const kr = k * (1 - L * 0.3), kb = k * (1 + L * 0.5); for (const l of this.litMats) l.m.color.setRGB(l.base.r * kr, l.base.g * k, l.base.b * kb); }
     // the room: lightning flashes it blue-white, lights-out dims it
-    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')'; } }
+    if (this.roomFx) { const key = Lf.toFixed(2) + v.lightsOut.toFixed(2) + v.storm.toFixed(1); if (key !== this.roomFxKey) { this.roomFxKey = key; const fl = Lf; this.roomFx.style.background = fl > 0.02 ? 'rgba(120,160,255,' + (fl * 0.34).toFixed(3) + ')' : 'rgba(0,0,0,' + Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25).toFixed(3) + ')';
+      if (this.glRoom) { const fx = (this.glRoom.material as THREE.ShaderMaterial).uniforms.fx.value as THREE.Vector4; if (fl > 0.02) fx.set(120 / 255, 160 / 255, 1, fl * 0.34); else fx.set(0, 0, 0, Math.min(0.75, v.lightsOut * 0.5 + v.storm * 0.25)); } } }
     this.updateGuide(v, now); this.updateUpPost(v);
+    // the last rung of the quality ladder on software GL: draw every other frame (the game still steps and reads input on every one)
+    if (this.renderEvery > 1 && (++this.frameN % this.renderEvery) !== 0) return;
+    this.draws++;
     if (this.composer && this.tier === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
+  private renderEvery = 1; private frameN = 0; draws = 0;
+  setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
 
   // shot guide (hook for the game): a ring where the ball must be when you flip again, and a faint line to the called target
   private guideObj: { root: THREE.Group; ring: THREE.Mesh; arm: THREE.Group; line: THREE.Mesh; mat: THREE.MeshBasicMaterial } | null = null;
