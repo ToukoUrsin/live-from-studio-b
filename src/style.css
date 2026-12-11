@@ -545,3 +545,6 @@ html.band:has(#title:not(.hidden)):has(#castcap.show) #bg .scene { visibility: h
 #callout.mini.ok::after { border-top-color: #8ff0a8; }
 @keyframes coBob { from { transform: translateY(-7px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #callout.mini::after { animation: none; } }
+/* r11: the stand-up targets' print (frame and pictogram) laid crisp over the 3D cards (scene.ts placePlaques) */
+#plq .tc { position: absolute; left: 0; top: 0; width: 128px; height: 64px; transform-origin: 0 0; will-change: transform; transition: opacity .12s linear; }
+#plq .tc.hid { opacity: 0; } #plq.dim .tc { opacity: .45; }
