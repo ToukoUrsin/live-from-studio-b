@@ -10,7 +10,7 @@ function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b7
 /** a plaque name in table units (text anchor, alignment, font size), for the screen-space label layer */
 export interface PlaqueLabel { id: string; label: string; x: number; y: number; align: 'left' | 'right' | 'center'; size: number; toy: boolean; hits?: number }
 /** noText: leave the plaque names off the texture (the view draws them crisp in screen space); the layout is in .plaques */
-export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = false): HTMLCanvasElement & { plaques: PlaqueLabel[] } {
+export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = false, arch = 'THE LOST MINE'): HTMLCanvasElement & { plaques: PlaqueLabel[] } {
   const { X0, X1, Y0, Y1 } = ART; const PX = H / (Y1 - Y0); const W = Math.round((X1 - X0) * PX);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   const tx = (x: number) => (x - X0) * PX, ty = (y: number) => (Y1 - y) * PX, s = (m: number) => m * PX;
@@ -35,7 +35,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
   g.fillStyle = '#05080a'; g.beginPath(); g.moveTo(mx - s(0.11), ty(0.885)); g.lineTo(mx - s(0.11), my); g.quadraticCurveTo(mx, my - s(0.07), mx + s(0.11), my); g.lineTo(mx + s(0.11), ty(0.885)); g.closePath(); g.fill();
   g.strokeStyle = '#6b4424'; g.lineWidth = s(0.012); g.beginPath(); g.moveTo(mx - s(0.118), ty(0.875)); g.lineTo(mx - s(0.118), ty(1.0)); g.moveTo(mx + s(0.118), ty(0.875)); g.lineTo(mx + s(0.118), ty(1.0)); g.moveTo(mx - s(0.135), ty(1.0)); g.lineTo(mx + s(0.135), ty(1.0)); g.stroke();
   g.strokeStyle = '#3a2412'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(mx - s(0.135) + i * s(0.054), ty(1.0) - 4); g.lineTo(mx - s(0.135) + i * s(0.054), ty(1.0) + 4); g.stroke(); }
-  g.fillStyle = GOLD; g.font = `${Math.round(s(0.019))}px Limelight`; g.textAlign = 'center'; g.fillText('THE LOST MINE', mx, ty(1.012));
+  g.fillStyle = GOLD; g.font = `${Math.round(s(0.019))}px Limelight`; g.textAlign = 'center'; g.fillText(arch, mx, ty(1.012));
   g.restore();
   // mesa skyline band across the middle
   const band = (y0: number, col: string, amp: number, seed: number) => { const r = rng(seed); g.fillStyle = col; g.beginPath(); g.moveTo(0, ty(y0 - 0.2)); let x = 0; g.lineTo(0, ty(y0)); while (x < W) { const w = s(0.03 + r() * 0.07); const h = s(amp * (0.3 + r())); const flat = r() < 0.55; if (flat) { g.lineTo(x + w * 0.2, ty(y0) - h); g.lineTo(x + w * 0.8, ty(y0) - h); g.lineTo(x + w, ty(y0)); } else { g.lineTo(x + w * 0.5, ty(y0) - h * 0.5); g.lineTo(x + w, ty(y0)); } x += w; } g.lineTo(W, ty(y0 - 0.2)); g.closePath(); g.fill(); };
@@ -81,6 +81,7 @@ export function paintPlayfield(T: Table, props: PropInfo[], H = 2048, noText = f
   const props3d: (Pl & { id: string })[] = [];
   // (a target's card, its back block and the gold V rubber some wear: half its width plus 12 mm across, 40 mm of projected height)
   for (const q of T.targets) { const hx = Math.abs(q.ny) * (q.w / 2 + 0.012) + Math.abs(q.nx) * 0.006 + 0.003, hy = Math.abs(q.nx) * (q.w / 2 + 0.008) + Math.abs(q.ny) * 0.006 + 0.003; props3d.push({ id: q.id, bx0: tx(q.x - hx), bx1: tx(q.x + hx), by0: ty(q.y + hy + 0.04), by1: ty(q.y - hy), txX: 0, txY: 0, align: 'center', cx: q.x, cy: q.y }); }
+  props3d.push({ id: 'cow', bx0: tx(-0.08), bx1: tx(0.055), by0: ty(0.665), by1: ty(0.585), txX: 0, txY: 0, align: 'center', cx: 0, cy: 0.62 });   // the tin cow's lane (game.ts COW_LANE_*)
   for (const q of T.circles) if (q.kind === 'bumper') props3d.push({ id: q.id, bx0: tx(q.x - q.r * 1.2), bx1: tx(q.x + q.r * 1.2), by0: ty(q.y + q.r * 1.2 + 0.035), by1: ty(q.y - q.r * 1.2), txX: 0, txY: 0, align: 'center', cx: q.x, cy: q.y });
   // wall banks first (fixed, close to their faces), then the free-standing targets slide along their normal until clear
   const order = [...T.targets].sort((a, b) => (Math.abs(b.nx) > 0.9 ? 1 : 0) - (Math.abs(a.nx) > 0.9 ? 1 : 0));
@@ -261,7 +262,7 @@ export function paintRain(w = 512, h = 1024): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; const r = rng(11);
   g.clearRect(0, 0, w, h);
   // short, thin, motion-blurred streaks: faded at both ends and no bead at the foot (a bead read as a pin head on the table)
-  for (let i = 0; i < 150; i++) { const x = r() * w, y = r() * h, l = 14 + r() * 34, a = 0.22 + r() * 0.3; const lg = g.createLinearGradient(x, y, x, y + l); lg.addColorStop(0, 'rgba(220,235,255,0)'); lg.addColorStop(0.6, 'rgba(220,235,255,' + a.toFixed(2) + ')'); lg.addColorStop(1, 'rgba(220,235,255,0)'); g.strokeStyle = lg; g.lineWidth = 0.6 + r() * 0.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y + l); g.stroke(); }
+  for (let i = 0; i < 210; i++) { const x = r() * w, y = r() * h, l = 22 + r() * 46, a = 0.4 + r() * 0.35; const lg = g.createLinearGradient(x, y, x, y + l); lg.addColorStop(0, 'rgba(220,235,255,0)'); lg.addColorStop(0.6, 'rgba(220,235,255,' + a.toFixed(2) + ')'); lg.addColorStop(1, 'rgba(220,235,255,0)'); g.strokeStyle = lg; g.lineWidth = 1.3 + r() * 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y + l); g.stroke(); }
   return c;
 }
 
