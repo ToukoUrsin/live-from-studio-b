@@ -285,11 +285,11 @@ function placeLaunch() {
   const wait = live && !!g.sim.ballOnPlunger() && g.sim.balls.length === 1;
   let k = 'off';
   if (wait) {
-    const a = view.screenOf(-0.1, 0.25, 0.02), b = view.screenOf(0.1, 0.25, 0.02), w = Math.max(170, b.x - a.x), fs = Math.max(22, Math.min(56, w * 0.16));
+    const a = view.screenOf(-0.1, 0.27, 0.02), b = view.screenOf(0.1, 0.27, 0.02), w = Math.max(170, b.x - a.x) * 1.25, fs = Math.max(18, Math.min(56, w / (coarse ? 11 : 7.2)));
     const reh = g.rehearsal && !g.skipReh && !coarse;
     k = [Math.round((a.x + b.x) / 2), Math.round(a.y), Math.round(w), reh ? 1 : 0].join(',');
     if (k !== launchKey) {
-      const s = launchEl.style; s.display = 'block'; s.left = ((a.x + b.x) / 2) + 'px'; s.top = a.y + 'px'; s.width = Math.round(w * 1.15) + 'px'; s.fontSize = fs + 'px';
+      const s = launchEl.style; s.display = 'block'; s.left = ((a.x + b.x) / 2) + 'px'; s.top = a.y + 'px'; s.width = Math.round(w) + 'px'; s.fontSize = fs + 'px';
       launchEl.classList.toggle('reh', reh);
     }
     const bar = launchEl.querySelector('u') as HTMLElement | null; if (bar) bar.style.transform = 'scaleX(' + (g.plungerHeld ? Math.max(0.04, g.plungerPull) : 0).toFixed(3) + ')';

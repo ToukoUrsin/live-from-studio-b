@@ -44,7 +44,7 @@ export function buildDom(root: HTMLElement) {
 <div id="castcap" aria-hidden="true"><div class="who"></div><div class="said"></div></div>
 <div id="callout" class="hidden" aria-hidden="true"><canvas id="coIcon" width="96" height="96"></canvas><span class="co-t"><b id="coText"></b><i id="coSub"></i></span></div>
 <div id="banner" aria-live="polite"></div>
-<div id="launch" aria-hidden="true"><b>${COARSE ? 'HOLD BOTTOM RIGHT' : 'HOLD SPACE'}</b><i>LET GO TO LAUNCH THE BALL</i><span class="lm"><u></u></span><s>REHEARSAL \u00b7 PRESS S TO SKIP IT</s></div>
+<div id="launch" aria-hidden="true"><b>${COARSE ? 'HOLD BOTTOM RIGHT' : 'HOLD SPACE'}</b><i>LET GO TO LAUNCH</i><span class="lm"><u></u></span><s>S SKIPS THE REHEARSAL</s></div>
 <div id="rehskip" aria-hidden="true"><b>REHEARSAL</b><span>Two practice cues, no score.</span><span class="k">Press <kbd>S</kbd> to skip straight to the show</span></div>
 <style>${HUD_CSS}</style>
 <aside id="bg">
