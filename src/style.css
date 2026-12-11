@@ -409,8 +409,8 @@ html.band #line.castover > * { visibility: hidden; }
 html.band #line > .hist, html.band #line > .who, html.band #line > .text { background: none; box-shadow: none; }
 /* while a banner lights the band's left panel, the scene and event lines under its plate step aside (no letters peeking past it) */
 html.band:has(#banner.show) #bg .scene, html.band:has(#banner.show) #bg .event { visibility: hidden; }
-/* round 10 on the band: the skill-shot meter in the idle call row, the named combo over the status line */
-#bskill, #bcombo { display: none; }
+/* round 10 on the band: the skill-shot meter in the idle call row (a named combo shows once, as the banner plate) */
+#bskill { display: none; }
 html.band .cue, html.band .score { position: relative; }
 html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: calc(14px * var(--ts)); position: absolute; inset: 0; z-index: 2; padding: 0 calc(12px * var(--ts)); border-radius: 6px;
   background: linear-gradient(180deg, #24170b, #120b05); font-family: 'Courier Prime', monospace; font-weight: 700; color: #f1dcae; }
@@ -421,8 +421,4 @@ html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; al
 #bskill .m em { position: absolute; top: -2px; bottom: -2px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(241,220,174,.28); border-radius: 4px; font-style: normal; font-family: 'Limelight', serif; font-size: calc(18px * var(--ts)); color: rgba(241,220,174,.4); }
 #bskill .m em.on { border-color: #ffd45e; color: #fff3d0; background: rgba(255,212,94,.22); box-shadow: 0 0 12px rgba(255,212,94,.7); text-shadow: 0 0 8px #ffb030; animation: cuepulse .7s infinite; }
 #bskill .m em.on.in { background: rgba(255,212,94,.65); color: #1a1006; text-shadow: none; }
-html.band #bcombo.show { display: block; position: absolute; right: calc(8px * var(--ts)); top: 100%; margin-top: calc(4px * var(--ts)); z-index: 3; white-space: nowrap; padding: .12em .55em .1em; border: 1px solid #ffd45e; border-radius: 5px;
-  background: rgba(16,10,5,.95); box-shadow: 0 0 16px rgba(255,190,80,.45); font-family: 'Courier Prime', monospace; font-weight: 700; font-size: calc(15px * var(--ts)); color: #ffe68a; }
-#bcombo b { font-family: 'Limelight', serif; font-weight: 400; letter-spacing: .06em; color: #fff3d0; text-shadow: 0 0 10px rgba(255,190,80,.8); margin-right: .2em; }
-#bcombo.pop { animation: bpop .45s cubic-bezier(.2,1.6,.4,1); }
-@media (prefers-reduced-motion: reduce) { #bskill .m em.on, #bcombo.pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #bskill .m em.on { animation: none; } }

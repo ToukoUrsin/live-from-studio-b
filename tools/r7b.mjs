@@ -212,5 +212,37 @@ if (parts.includes('fitall')) {
     console.log('step fitall ' + w + 'x' + h + ' ' + JSON.stringify({ ...R.fitall[w + 'x' + h], seq: undefined })); await page.close();
   }
 }
+if (parts.includes('foley')) {
+  R.foley = {};
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+    const page = await open(w, h, '?show=ep1'); await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(5000);
+    await page.evaluate(() => { const g = window.__b36.game; g.steps = 9; g.flash.set('roll:L', 1.2); g.spinSpeed = 1.4; }); await sleep(300);
+    const rects = await page.evaluate(() => { const v = window.__b36.view, T = v.table; const box = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, hh] of pts) { const q = v.screenOf(x, y, hh); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return [x0, y0, x1, y1].map(Math.round); };
+      const trail = box([[-0.19, 0.37, 0], [0.19, 0.37, 0], [-0.19, 0.44, 0], [0.19, 0.44, 0]]); const sp = T.spinner; const spin = box([[sp.x - 0.035, sp.y - 0.03, 0], [sp.x + 0.035, sp.y + 0.03, 0], [sp.x - 0.035, sp.y - 0.03, 0.04], [sp.x + 0.035, sp.y + 0.03, 0.04]]);
+      const fa = v.screenOf(-0.0057, 0.41, 0), fb = v.screenOf(0.0057, 0.41, 0), sa = v.screenOf(sp.x - sp.w / 2, sp.y, 0.02), sb = v.screenOf(sp.x + sp.w / 2, sp.y, 0.02);
+      return { trail, spin, footPx: +(fb.x - fa.x).toFixed(1), flagPx: +(sb.x - sa.x).toFixed(1), lamps: [...window.__b36.v.lamps.entries()].filter(([k]) => /^(step|roll|spin)/.test(k)).length }; });
+    const clip = (r, pad) => ({ x: Math.max(0, r[0] - pad), y: Math.max(0, r[1] - pad), width: Math.min(w, r[2] + pad) - Math.max(0, r[0] - pad), height: Math.min(h, r[3] + pad) - Math.max(0, r[1] - pad) });
+    const kick = () => page.evaluate(() => { const g = window.__b36.game; g.spinSpeed = 1.4; g.flash.set('roll:L', 1.2); }); await kick(); await page.screenshot({ path: OUT + '/foley-' + w + '.png' }); await kick(); await page.screenshot({ path: OUT + '/foley-' + w + '-trail.png', clip: clip(rects.trail, 20) }); await page.screenshot({ path: OUT + '/foley-' + w + '-spin.png', clip: clip(rects.spin, 30) });
+    await kick(); await sleep(90); await page.screenshot({ path: OUT + '/foley-' + w + '-spin2.png', clip: clip(rects.spin, 30) }); await page.evaluate(() => { window.__b36.game.spinSpeed = 0; }); await sleep(2500); await page.screenshot({ path: OUT + '/foley-' + w + '-spinrest.png', clip: clip(rects.spin, 30) });
+    R.foley[w + 'x' + h] = rects;
+    for (const k of ['cow', 'horse', 'fire']) { await page.evaluate(k => window.__b36.game.comeTrue(k, k.toUpperCase()), k); await sleep(4500); }
+    await sleep(2000);
+    const lab = await page.evaluate(() => { const v = window.__b36.view, T = v.table; const out = {};
+      for (const id of ['t_thunder', 't_siren', 't_horn']) { const t = T.targets.find(q => q.id === id); const rx = -t.ny, ry = t.nx, fx = t.x + t.nx * 0.0012, fy = t.y + t.ny * 0.0012, hw = t.w / 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const s of [-1, 1]) for (const hh of [0.006, 0.026]) { const q = v.screenOf(fx + rx * hw * s, fy + ry * hw * s, hh); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } out[id] = [x0, y0, x1, y1].map(Math.round); }
+      for (const id of ['bumperL', 'bumperR', 'bumperB']) { const c = T.circles.find(q => q.id === id); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const hh of [0.03, 0.04]) { const q = v.screenOf(c.x + dx * c.r * 0.6, c.y + dy * c.r * 0.6, hh); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } out[id] = [x0, y0, x1, y1].map(Math.round); }
+      for (const el of document.querySelectorAll('#plq span')) if (/THUNDER|SIREN|AUTO HORN|COWBELL|COCONUT/.test(el.textContent)) { const r = el.getBoundingClientRect(); out['plq ' + el.textContent] = [r.left, r.top, r.right, r.bottom].map(Math.round); }
+      return out; });
+    const shot = async () => (await page.screenshot()).toString('base64');
+    const on1 = await shot(); await page.evaluate(() => { const v = window.__b36.view; v.__pt = v.placeToy; v.placeToy = function (t) { t.root.visible = false; }; }); await sleep(150); const off = await shot(); await page.evaluate(() => { const v = window.__b36.view; v.placeToy = v.__pt; }); await sleep(150); const on2 = await shot();
+    const cover = await page.evaluate(async ([a, b, c, lab]) => { const dec = async s => { const bm = await createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob()); const cv = new OffscreenCanvas(bm.width, bm.height); const g = cv.getContext('2d'); g.drawImage(bm, 0, 0); return g.getImageData(0, 0, bm.width, bm.height); };
+      const A = await dec(a), B = await dec(b), C = await dec(c); const o = {};
+      for (const [id, r] of Object.entries(lab)) { let n = 0, d = 0; for (let y = Math.max(0, r[1]); y < Math.min(A.height, r[3]); y++) for (let x = Math.max(0, r[0]); x < Math.min(A.width, r[2]); x++) { const i = (y * A.width + x) * 4; const dd = q => Math.abs(q.data[i] - B.data[i]) + Math.abs(q.data[i + 1] - B.data[i + 1]) + Math.abs(q.data[i + 2] - B.data[i + 2]); n++; if (Math.min(dd(A), dd(C)) > 90) d++; } o[id] = { rect: r, hidden: n ? +(d / n).toFixed(3) : null }; }
+      return o; }, [on1, off, on2, lab]);
+    const toys = {}; for (const k of ['cow', 'horse', 'truck']) toys[k] = await bbox(page, k);
+    R.foley[w + 'x' + h].cover = cover; R.foley[w + 'x' + h].toys = toys;
+    await page.screenshot({ path: OUT + '/foley-' + w + '-parked.png' });
+    console.log('step foley ' + w + 'x' + h + ' ' + JSON.stringify(R.foley[w + 'x' + h])); await page.close();
+  }
+}
 fs.writeFileSync(OUT + '/report.json', JSON.stringify(R, null, 1)); console.log('ERRS ' + JSON.stringify(R.errors) + ' CONSOLE ' + JSON.stringify(R.console.slice(0, 8)));
 await browser.close(); process.exit(0);

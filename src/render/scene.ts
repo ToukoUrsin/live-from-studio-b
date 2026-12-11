@@ -217,6 +217,7 @@ export class TableView {
     g.add(new THREE.Mesh(lgeo, new THREE.MeshBasicMaterial({ map: lt, vertexColors: true, toneMapped: false })));
     // ---------- inserts: one merged mesh, brightness by vertex colour ----------
     this.buildInserts();
+    this.buildSpinner(brass);
     // ---------- flippers ----------
     const fs = new THREE.Shape(); const f0 = T.flippers[0];
     fs.absarc(0, 0, f0.r0, Math.PI / 2, Math.PI * 1.5, false); fs.lineTo(f0.len, -f0.r1); fs.absarc(f0.len, 0, f0.r1, -Math.PI / 2, Math.PI / 2, false); fs.lineTo(0, f0.r0);
@@ -304,8 +305,25 @@ export class TableView {
     }
   }
 
+  /** the WIND MACHINE: a painted wooden flag on a brass rod across the left orbit; it turns with foley.spinner.angle */
+  private spinFlag: THREE.Object3D | null = null; private spinA = 0; private spinG = 0;
+  private buildSpinner(brass: THREE.Material) {
+    const sp = this.table.spinner; if (!sp) return;
+    const H = 0.04, fw = sp.w * 0.86, fh = 0.026, g = new THREE.Group(); g.position.set(sp.x, 0, -sp.y);
+    const post = new THREE.CylinderGeometry(0.0026, 0.0032, H + 0.004, 10);
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(post, brass); m.position.set(sd * (sp.w / 2 + 0.002), (H + 0.004) / 2, 0); m.castShadow = true; g.add(m); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 12, 8), brass); cap.position.set(sd * (sp.w / 2 + 0.002), H + 0.004, 0); g.add(cap); }
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, sp.w + 0.004, 8), brass); rod.rotation.z = Math.PI / 2; rod.position.y = H; g.add(rod);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d')!;
+    x.fillStyle = '#e8d3a2'; x.fillRect(0, 0, 256, 128); x.strokeStyle = 'rgba(120,70,30,0.18)'; x.lineWidth = 2; for (let i = 0; i < 14; i++) { x.beginPath(); x.moveTo(0, 6 + i * 9 + Math.sin(i) * 3); x.bezierCurveTo(80, i * 9 + 2, 170, i * 9 + 12, 256, 6 + i * 9); x.stroke(); }
+    x.strokeStyle = '#8a2a18'; x.lineWidth = 10; x.strokeRect(5, 5, 246, 118); x.fillStyle = '#a3241a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '78px Limelight'; x.fillText('WIND', 128, 70);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const wood = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.6, metalness: 0 }); const edge = new THREE.MeshStandardMaterial({ color: 0x6b3a1c, roughness: 0.7, metalness: 0 });
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.0018), [edge, edge, edge, edge, wood, wood]); flag.position.y = -fh / 2 - 0.0012; flag.castShadow = true;
+    const piv = new THREE.Group(); piv.position.y = H; piv.add(flag); g.add(piv); this.spinFlag = piv; this.group.add(g);
+  }
+
   private buildInserts() {
-    const T = this.table; const specs: InsertSpec[] = []; const places: { key: string; x: number; y: number; ang: number; w: number; h: number }[] = [];
+    const T = this.table; const specs: InsertSpec[] = []; const places: { key: string; x: number; y: number; ang: number; w: number; h: number; hs?: number }[] = [];
     const amber = '#ffb347', red = '#ff5a3c', jade = '#5fe0b4', white = '#fff1d0', blue = '#7fb8ff';
     for (const t of T.targets) { const info = this.props.find(p => p.id === t.id); specs.push({ key: 'arrow:' + t.id, shape: 'arrow', text: '', color: info?.toy ? red : amber }); places.push({ key: 'arrow:' + t.id, x: t.x + t.nx * 0.045, y: t.y + t.ny * 0.045, ang: Math.atan2(-t.ny, -t.nx), w: 0.022, h: 0.03 }); }
     for (const l of T.topLanes) { specs.push({ key: 'lane:' + l.id, shape: 'letter', text: l.id.slice(4), color: white }); places.push({ key: 'lane:' + l.id, x: l.x, y: 0.872, ang: Math.PI / 2, w: 0.018, h: 0.018 }); }
@@ -318,6 +336,9 @@ export class TableView {
     specs.push({ key: 'gallop', shape: 'arrow', text: '', color: amber }); places.push({ key: 'gallop', x: 0.168, y: 0.535, ang: Math.atan2(0.06, 0.04), w: 0.022, h: 0.03 });
     for (const sd of [-1, 1]) { const k = 'kick:' + (sd < 0 ? 'L' : 'R'); specs.push({ key: k, shape: 'oval', text: 'SAVE', color: jade }); places.push({ key: k, x: sd * 0.212, y: 0.235, ang: Math.PI / 2, w: 0.026, h: 0.016 }); }
     specs.push({ key: 'onair', shape: 'oval', text: 'ON AIR', color: red }); places.push({ key: 'onair', x: 0, y: 0.455, ang: Math.PI / 2, w: 0.04, h: 0.024 });
+    // FOOTSTEPS: two star rollovers and a walk of 16 footprints from one to the other, lit step by step (lamps roll:L/R, step:1..16)
+    for (const r of T.rollovers ?? []) { const k = 'roll:' + r.id.slice(4); specs.push({ key: k, shape: 'star', text: '', color: white }); places.push({ key: k, x: r.x, y: r.y, ang: Math.PI / 2, w: 0.034, h: 0.034 }); }
+    for (let i = 0; i < 16; i++) { const x = -0.1275 + i * 0.017, side = i % 2 ? -1 : 1, y = 0.39 + 0.018 * (1 - (x / 0.14) ** 2) + side * 0.0095; specs.push({ key: 'step:' + (i + 1), shape: side > 0 ? 'footL' : 'footR', text: '', color: amber }); places.push({ key: 'step:' + (i + 1), x, y, ang: -0.25 * x / 0.14, w: 0.016, h: 0.026, hs: 1.05 }); }
     const atlas = new THREE.CanvasTexture(paintInsertAtlas(specs)); atlas.colorSpace = THREE.SRGBColorSpace;
     const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
     const hpos: number[] = [], huv: number[] = [], hcol: number[] = [], hidx: number[] = [];
@@ -329,7 +350,7 @@ export class TableView {
       uv.push(u0, v0, u0 + 1 / 8, v0, u0 + 1 / 8, v0 + 1 / 8, u0, v0 + 1 / 8);
       for (let k = 0; k < 4; k++) col.push(0.2, 0.2, 0.2);
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-      const hb = hpos.length / 3; const s = 1.9;
+      const hb = hpos.length / 3; const s = p.hs ?? 1.9;
       corner(-p.w * s, -p.w * s, hpos, 0.001); corner(p.w * s, -p.w * s, hpos, 0.001); corner(p.w * s, p.w * s, hpos, 0.001); corner(-p.w * s, p.w * s, hpos, 0.001);
       huv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let k = 0; k < 4; k++) hcol.push(0, 0, 0);
       hidx.push(hb, hb + 1, hb + 2, hb, hb + 2, hb + 3);
@@ -832,6 +853,10 @@ export class TableView {
     this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
+    const fol = (v as unknown as { foley?: { spinner: { angle: number; speed: number } } }).foley; if (this.spinFlag && fol) { const sp = fol.spinner; let d = sp.angle - this.spinG; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; this.spinG = sp.angle;
+      // turns with the game's spinner; once it slows, the flag swings back to hang straight down with its WIND face to the player
+      if (Math.abs(sp.speed) > 0.3) this.spinA += d; else { const hang = Math.round(this.spinA / (Math.PI * 2)) * Math.PI * 2; this.spinA += (hang - this.spinA) * Math.min(1, dt * 3); }
+      this.spinFlag.rotation.x = this.spinA; }
     // inserts
     const c = this.insertColors.array as Float32Array, hc = this.haloColors.array as Float32Array; const hp = this.haloPos.array as Float32Array, hp0 = this.haloPos0; let hpDirty = false;
     this.insertKeys.forEach((k, i) => {

@@ -109,7 +109,7 @@ export function makeCow(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0075], [0.016, -0.0075], [-0.016, 0.0075], [-0.016, -0.0075]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.024, z); const lg = taper(0.0043, 0.0034, 0.018, m, 10); lg.position.y = -0.009; pivot.add(lg); const hf = taper(0.0037, 0.0042, 0.0042, darkTin, 10); hf.position.y = -0.0195; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.3); key.rotation.y = Math.PI / 2; key.position.set(-0.004, 0.033, 0.012); body.add(key);
-  root.scale.setScalar(1.55);
+  root.scale.setScalar(1.4);   // 1.55 stood over the centre bumper and its plaques at 1280 under the 33° lens
   return { root, legs, key, body, size: 0.087 };
 }
 export function makeHorse(): Toy {

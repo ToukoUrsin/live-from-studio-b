@@ -215,7 +215,7 @@ export function paintBumperCap(text: string, prop = ''): HTMLCanvasElement {
 }
 
 /** the insert atlas: 8x8 cells of 128 px; each cell a lamp shape with its legend */
-export interface InsertSpec { key: string; shape: 'arrow' | 'round' | 'oval' | 'star' | 'letter'; text: string; color: string }
+export interface InsertSpec { key: string; shape: 'arrow' | 'round' | 'oval' | 'star' | 'letter' | 'footL' | 'footR'; text: string; color: string }
 export function paintInsertAtlas(specs: InsertSpec[]): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!;
   specs.forEach((sp, i) => {
@@ -227,6 +227,7 @@ export function paintInsertAtlas(specs: InsertSpec[]): HTMLCanvasElement {
     if (sp.shape === 'arrow') { g.moveTo(0, -60); g.lineTo(40, -6); g.lineTo(16, -6); g.lineTo(16, 58); g.lineTo(-16, 58); g.lineTo(-16, -6); g.lineTo(-40, -6); g.closePath(); }
     else if (sp.shape === 'round' || sp.shape === 'letter') g.arc(0, 0, 54, 0, Math.PI * 2);
     else if (sp.shape === 'oval') g.ellipse(0, 0, 60, 36, 0, 0, Math.PI * 2);
+    else if (sp.shape === 'footL' || sp.shape === 'footR') { const m = sp.shape === 'footL' ? -1 : 1; g.ellipse(m * 3, -4, 30, 30, 0, 0, Math.PI * 2); g.moveTo(m * -1 + 24, 30); g.ellipse(m * -1, 30, 24, 28, 0, 0, Math.PI * 2); for (const [tx, ty, tr] of [[-17, -46, 12], [-1, -52, 9], [12, -49, 8], [23, -42, 7], [31, -32, 6]]) { g.moveTo(m * tx + tr, ty); g.arc(m * tx, ty, tr, 0, Math.PI * 2); } }
     else { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5; const r = k % 2 ? 26 : 60; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
     g.fill(); g.stroke();
     if (sp.text) { g.fillStyle = 'rgba(30,14,6,0.92)'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = sp.shape === 'letter' ? 64 : 30; g.font = fs + 'px Limelight'; const maxw = sp.shape === 'arrow' ? 30 : 96; while (g.measureText(sp.text).width > maxw && fs > 12) { fs -= 1; g.font = fs + 'px Limelight'; } if (sp.shape === 'arrow') { g.save(); g.translate(0, 26); g.rotate(-Math.PI / 2); g.fillText(sp.text, 0, 0); g.restore(); } else g.fillText(sp.text, 0, 3); }

@@ -309,9 +309,9 @@ function placeBanner() {
   for (const p of BANNER_PROPS) s.removeProperty(p);
   if (sty) Object.assign(s, sty);
 }
-/** round 10 on the top backglass: the skill-shot strength meter takes the idle call row while a ball waits in the plunger lane,
- *  and a named combo (QUICK DRAW, BACK TO BACK, ...) lights over the status line under the listeners for its 2.5 s */
-let bSkill: HTMLElement | null = null; let bCombo: HTMLElement | null = null; let bSkillKey = '-'; let bComboKey = '-';
+/** round 10 on the top backglass: the skill-shot strength meter takes the idle call row while a ball waits in the plunger lane
+ *  (a named combo shows once, as the banner plate in the left panel) */
+let bSkill: HTMLElement | null = null; let bSkillKey = '-';
 function placeBandExtras() {
   const band = document.documentElement.classList.contains('band'), b = v.board, cue = cueCard ||= document.getElementById('cue'); if (!cue) return;
   if (!bSkill) { bSkill = document.createElement('div'); bSkill.id = 'bskill'; bSkill.setAttribute('aria-hidden', 'true'); bSkill.innerHTML = '<span class="l">SKILL<br>SHOT</span><span class="m"><u></u>' + ['A', 'I', 'R'].map(k => '<em data-k="' + k + '" style="left:' + (SKILL_BANDS[k][0] * 100).toFixed(1) + '%;width:' + ((SKILL_BANDS[k][1] - SKILL_BANDS[k][0]) * 100).toFixed(1) + '%">' + k + '</em>').join('') + '</span><span class="h">LET GO ON<br>THE GOLD LETTER</span>'; cue.appendChild(bSkill); }
@@ -319,9 +319,6 @@ function placeBandExtras() {
   const key = sk ? sk.lane + (sk.held && sk.pull >= sk.bands[sk.lane][0] && sk.pull <= sk.bands[sk.lane][1] ? '+' : '') : '';
   if (key !== bSkillKey) { bSkillKey = key; bSkill.classList.toggle('show', !!sk); bSkill.querySelectorAll('em').forEach(e => { const on = !!sk && (e as HTMLElement).dataset.k === sk.lane; e.classList.toggle('on', on); e.classList.toggle('in', on && key.endsWith('+')); }); }
   if (sk) (bSkill.querySelector('u') as HTMLElement).style.transform = 'scaleX(' + (sk.held ? Math.max(0.02, sk.pull) : 0).toFixed(3) + ')';
-  if (!bCombo) { const sc = document.querySelector('#bg .score'); if (sc) { bCombo = document.createElement('div'); bCombo.id = 'bcombo'; bCombo.setAttribute('aria-hidden', 'true'); sc.appendChild(bCombo); } }
-  const c2 = band && b && b.combo2 ? b.combo2 : null, ck = c2 ? c2.name + c2.pts : '';
-  if (bCombo && ck !== bComboKey) { bComboKey = ck; bCombo.className = c2 ? 'show' : ''; if (c2) { bCombo.innerHTML = '<b></b> +' + c2.pts.toLocaleString('en-US'); (bCombo.firstChild as HTMLElement).textContent = c2.name; void bCombo.offsetWidth; bCombo.classList.add('pop'); } }
 }
 /** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
  *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
