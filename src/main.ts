@@ -235,10 +235,10 @@ const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_
 const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
 // software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
 // software GL's resolution floor: about 640 drawn pixels across the table's canvas, never under 0.5 (the old 0.42 floor read as pixels)
-// past it, only when every effect is already off and frames still take over 34 ms, the ladder steps under it (deep, at most 3 x 0.05):
-// 30 drawn frames a second beat sharper pixels (u5 judges: 20-24 fps at 1366x768 on software GL)
+// the ladder never steps under it (u7 judges saw the table go soft when three 'deep' steps took a 1280 canvas from 844 to 576 px;
+// on Fly's SwiftShader the frame time did not move between pr 0.6 and 0.55: the GL fill is not what costs there)
 let deep = 0;
-const softFloor = () => Math.max(0.5, Math.min(0.6, 640 / Math.max(1, innerWidth - 300))) - deep * 0.05;
+const softFloor = () => Math.max(0.5, Math.min(0.66, 680 / Math.max(1, innerWidth - 300))) - deep * 0.05;
 let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() + 0.06 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 // software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
@@ -258,9 +258,8 @@ function adapt(dt: number) {
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
     if (tier === 'high') { tier = 'mid'; view.setTier(tier); pr = Math.min(pr, PR_MAX[tier]); view.setPixelRatio(pr); }
+    else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }   // effects go before pixels
     else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
-    else if (tier === 'mid') { tier = 'low'; view.setTier(tier); pr = Math.min(Math.max(pr, PR_MIN.low), PR_MAX.low); view.setPixelRatio(pr); }
-    else if (soft && deep < 3 && avg > 0.034) { deep++; pr = prFloor(); view.setPixelRatio(pr); }
     else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2.5; halfD0 = view.draws; halfT0 = performance.now(); } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
   (window as any).__perf = { avg, pr, tier, half: halfRate, deep };
