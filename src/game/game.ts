@@ -81,7 +81,7 @@ export const FLOPS: Record<string, { head: string; sub: string }> = {
 /** three ways a show can read in the morning paper:
  *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues), 65% of those answered on purpose and at most AIR_DRAINS drains on the air (dead air);
  *  wild (the chaos route, played well): two or more stories taken on purpose (a lit temptation shot straight off a flipper; ricochets bring stories on too, but do not count here), 4+ wrong sounds on the air, 6+ answered, at most one stand-by ball;
- *  great (the clean broadcast): 5+ on the mark, three clean in a row (a x4 run), at most three wrong sounds, no stand-by ball;
+ *  great (the clean broadcast): no stand-by ball and either 70% of the reached cues on the mark (5+), or 5+ on the mark, three clean in a row (a x4 run) and at most three aimed wrong shots;
  *  flop: anything else (random flipping lets a ball drain every half minute and sets off wrong sounds, whatever it sets loose) */
 export type Tier = 'great' | 'wild' | 'flop';
 export const AIR_DRAINS = 4;
@@ -129,7 +129,7 @@ export function loadSaved(): SavedShow | null {
 }
 export function clearShow() { try { localStorage.removeItem(RESUME_KEY); } catch { /* private mode */ } }
 /** the two winning routes, in one line (title and the start of the show) */
-export const ROUTES = 'Clean: every gold cue on the mark. Wild: shoot the red temptations straight off a flipper and still answer every cue. Flailing gets the flop.';
+export const ROUTES = 'Clean: most gold cues on the mark. Wild: shoot the red temptations straight off a flipper and still answer the cues. Too much dead air is a flop.';
 const HURRY = new Set(['K07']);
 const CUE_SECS = 15, CUE_SECS_DC = 12;
 /** seconds a cue lights before the end of the line it follows ("stand by") */
@@ -349,6 +349,8 @@ export class Game {
     if (this.saveAt >= 0) this.later(0, () => this.saveShow(this.saveAt));
     this.tilted = false; this.warnings = 0; this.bob = 0; this.sim.flippers.forEach(f => (f.dead = false));
     this.ballLost(); this.newBall = true;
+    // the closing line: a drained ball is simply served again (no extra ball used, no ball count, nothing printed)
+    if (this.closing) { this.drainHold = 1.4; this.status(); return; }
     if (this.extraBalls > 0) { this.extraBalls--; this.ui.banner('SHOOT AGAIN', 'good'); this.drainHold = 1.4; this.saveArm = true; this.status(); return; }
     this.ball++;
     if (this.ball > this.ballsTotal) {

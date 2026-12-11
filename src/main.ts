@@ -181,7 +181,7 @@ function showTitle() {
     } else rb?.remove();
     let rt = document.getElementById('tRoutes');
     if (!rt) { rt = document.createElement('div'); rt.id = 'tRoutes'; row.after(rt); }
-    rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>every gold cue on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
+    rt.innerHTML = '<span class="rl">TWO WAYS TO WIN</span><span class="rc"><b>CLEAN</b>most gold cues on the mark</span><span class="rw"><b>WILD</b>shoot the red temptations straight, still answer every cue</span>';
   }
   const n = document.getElementById('tEndN'); if (n) n.textContent = loadEndings().filter(k => ENDING_ORDER.includes(k)).length + '/' + ENDING_ORDER.length;
   const sc = document.getElementById('scene'); if (sc) sc.textContent = 'Uncle Sam\u2019s Forest Rangers \u00b7 ' + s.ep.title;
