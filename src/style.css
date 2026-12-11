@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #title { background: linear-gradient(90deg, rgba(5,8,7,.15), rgba(5,8,7,.55) 55%, rgba(5,8,7,.9)); justify-content: flex-end; cursor: pointer; }
 .tcard { width: min(560px, 52vw); margin-right: 3vw; text-align: center; padding: 28px 30px; border: 2px solid var(--gold2); border-radius: 14px; background: linear-gradient(180deg, rgba(14,26,22,.94), rgba(8,12,11,.95)); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 4px rgba(0,0,0,.4), inset 0 0 0 5px rgba(226,189,107,.25); }
 .t-pre { letter-spacing: .3em; font-weight: 700; color: #cdbd98; font-size: 14px; }
-.tcard h1 { font-family: 'Limelight', serif; font-weight: 400; font-size: clamp(48px, 7vw, 92px); margin: .05em 0 0; color: var(--gold); text-shadow: 0 0 28px rgba(226,189,107,.4), 0 4px 0 #3a2a10; line-height: 1; }
+.tcard h1 { font-family: 'Limelight', serif; font-weight: 400; white-space: nowrap; font-size: clamp(44px, 4.4vw, 76px); margin: .05em 0 0; color: var(--gold); text-shadow: 0 0 28px rgba(226,189,107,.4), 0 4px 0 #3a2a10; line-height: 1; }
 .tcard h1 span { color: var(--red); }
 .t-sub { font-size: 22px; font-weight: 700; letter-spacing: .05em; margin-top: .2em; }
 .t-pitch { font-family: 'Courier Prime', monospace; font-size: 16px; line-height: 1.45; color: #d9ccae; margin: 1em 0; }
