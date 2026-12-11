@@ -495,15 +495,17 @@ export class Game {
     this.closing = true; this.stopRide();
     if (this.musicSrc) this.audio.fadeOut(this.musicSrc, 1.0);
     this.musicSrc = await this.audio.play('audio/music/' + (st.track || 'theme_close') + '.mp3', 'music');
-    if (!this.endedEarly) {
-      // wizard mode: every sound on the table is live under the closing theme
-      this.wizard = true; this.wizardEnd = this.gt + 25; this.saveUntil = this.gt + 25;
-      this.ui.banner('THE CLOSING LINE', 'good'); this.ui.event('THE CLOSING LINE', 'Every sound is live. Hit everything before the announcer signs off.', 'good');
+    {
+      // wizard mode: every sound on the table is live under the closing theme.
+      // Played to the end it runs 25 s; cut short by the last drain it is a 15 s last-chance ball.
+      const len = this.endedEarly ? 15 : 25;
+      this.wizard = true; this.wizardEnd = this.gt + len; this.saveUntil = this.gt + len;
+      this.ui.banner('THE CLOSING LINE', 'good'); this.ui.event('THE CLOSING LINE', this.endedEarly ? 'One last ball under the theme. Every sound is live for 15 seconds.' : 'Every sound is live. Hit everything before the announcer signs off.', 'good');
       this.ui.cue({ prop: 'all', label: 'EVERYTHING, UNDER THE THEME', objLabel: 'EVERYTHING', pencil: false, rehearsal: false, hurry: false, toyHint: [] });
       if (this.sim.balls.length < 2) { this.serve(); this.autoLaunch(1.2); }
-      while (this.wizard && !this.over) { this.ui.cueTick(Math.max(0, (this.wizardEnd - this.gt) / 25), Math.max(0, this.wizardEnd - this.gt), null); await this.wait(0.1); }
+      while (this.wizard && !this.over) { this.ui.cueTick(Math.max(0, (this.wizardEnd - this.gt) / len), Math.max(0, this.wizardEnd - this.gt), null); await this.wait(0.1); }
       this.ui.cue(null);
-    } else await this.wait(2.5);
+    }
   }
   private endWizard() { this.wizard = false; this.ui.event('AND WE ARE CLEAR', 'The announcer takes it home', 'info'); }
   private async finish() {
