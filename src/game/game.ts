@@ -824,7 +824,7 @@ export class Game {
       if (c.st.demo) this.demoAssist(c); else if (c.t >= c.T + CUE_GRACE) this.endCue('miss');
     }
     // round 16: a cue the director has words for (phone, knock) is called by voice as it lights, once the line leading into it is done (within its first 4 s)
-    if (c && !c.done && !c.st.pre && this.live && !this.closing && this.callFor !== c.st && c.t < 4 && !this.audio.speaking && this.gt >= this.musicT) {
+    if (c && !c.done && !c.st.pre && this.live && !this.closing && this.callFor !== c.st && c.t < Math.min(8, c.T * 0.6) && !this.audio.speaking && this.gt >= this.musicT) {
       this.callFor = c.st; const p = callWords(c.st.prop || '', c.st.label); if (p) { this.cueCalls++; this.quietT = 0; void this.audio.play('audio/lines/' + p.f + '.mp3', 'voice', { gain: 0.85, segs: p.segs }); this.ui.line('DIRECTOR', p.text, '', 'director'); }
       // round 18 (u9 judge 2: the director voices every call): a sound he never recorded by name gets his talkback "Stand by." (his own rehearsal words)
       else if (this.standByCall()) { this.callsVoiced++; this.quietT = 0; this.ui.line('DIRECTOR', 'Stand by.', '', 'director'); }
