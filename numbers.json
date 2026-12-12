@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-12T06:23:35.191Z",
+ "generated": "2026-12-12T07:18:57.580Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 1125,
-  "jsGzipKB": 336,
+  "jsKB": 1129,
+  "jsGzipKB": 337,
   "audioKB": 11814,
-  "siteKB": 13075,
+  "siteKB": 13079,
   "files": 351,
   "testHooksInPublicBuild": [],
   "note": "npm run build (the public build); test tools run on npm run build:test (VITE_TEST=1), which adds the window.__ hooks"
@@ -18,7 +18,7 @@
   "stepHz": 960,
   "tunnels": 0,
   "first": [],
-  "secs": 142.907
+  "secs": 137.784
  },
  "aimTable": {
   "reachable": 20,
@@ -57,50 +57,50 @@
   }
  },
  "bots": {
-  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). flail = random flailing (presses at random moments, more often while a ball is low, never timed to it), dumb = a late beginner (watches the ball, flips 70-150 ms late, sometimes 300 ms), track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), curious = track, but on about a third of the cues with a lit red whose story is not on yet it catches the ball and aims at the red, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue. funAudit (round 10): the first 180 game-seconds of each show, deadSecs = seconds with no hit, no live cue and no line playing; quiet = the same without counting lines (no hit, lane or live cue); byState = where the quiet seconds were (between balls, plunger lane, ball low or high on the table, multiball); combosPerShow = named combos per show (QUICK DRAW, BACK TO BACK, ROUND TRIP; the bots launch blind, so no SKILL SHOT). outlaneSavesPerShow = outlane SAVE kickers fired; footstepsAwardsPerShow = FOOTSTEPS awards (every stepGoal rollover passes); footstepSaveRelightsPerShow = those that relit an unlit SAVE; windMachineTurnsPerShow = spinner turns; spinnerSounds = whirs and slow-turn ticks the spinner starts (round 11; before it, one tick per turn), PeakPerSec = the most starting in any one second; daresMadeShare = shows whose director's dare was made, daresMadeOfSet = [made, set] per dare; twistShare = shows that reached the twist call, twists = per twist: shows, listeners it paid in total, targets found in total. Round 13: storyShows = shows where a lit red came true (the cow, the storm, the horse, the coconuts...: a lit red comes true on one aimed shot: a ball held on a raised flipper for 0.3 s or more, flipped within 1.5 s of letting it go, a flip slower than 1.5 m/s at the ball, the hit inside 2 s of the flip with nothing but rubber touched on the way; any other hit only rattles it); longestSilenceSecs = per show, the longest stretch on the air with no voice and no music (the director whispers \"stand by\" after 5.5 s of quiet); longestVoiceGapSecs = the same counting only voices; comesTruePerShow = reds that came true plus multiball; comesTrueGapSecs = seconds between those, from the start of the broadcast; aimedShotsAtRed = the bot's cradle-and-flip shots at a lit red on the air: attempts, rate = share that came true, rateWhenHit = share that came true when the ball reached the red; redRattlesPerShow = stray hits that rattled a lit red; multiballShows = shows with fire-truck multiball; celebrated = great + wild endings; laterShows = the same bots in a later show of the session (no rehearsal, no first-show help; round 14: 3 s more on the cue clock and 6 drains per 10 cues). Round 14: human = a jittery human in a first show (flip timing ±0.1 s, a 250 ms look before it tries a catch, 0.75 s on the flipper before an aimed shot, a double flip about one time in seven, a lit red tempts it on about a third of the cues); humanFeel.moments counts, over those shows, the moments that would feel unfair or confusing: strayRattle = a stray hit rattles a lit red, aimedAtCueSetOffRed = a red sets off within 3 s of an aimed shot at the called cue, hitJustAfterClockRanOut = the cue's target hit within 1.5 s after the cue missed, bannerFlood = 5 or more banners within 10 s, drainSoonAfterLaunch = a ball lost within 6 s of its launch, drainJustAfterSaveEnded = a ball lost within 2.5 s after its ball save ran out, drainDuringCue = a ball lost while a cue is lit, drainRightAfterAimedFlip = a ball lost within 2.5 s of an aimed flip (a lost ball is a counted drain, not a saved one), aimedAtRedOnlyRattled = an aimed shot at a lit red that only rattled it. Round 15: in a first show a lit red comes true on any flipper shot that reaches it inside 2 s with nothing but rubber touched (later shows keep the aimed-shot rule), and a first show counts answered cues (on cue + reds that came true) towards the 70% of a great ending; a red set off by a shot at the called target leaves the gold lit 3 s more and a hit on it then still counts on cue (bothPerShow, humanFeel stillOnCue = those hits); a ball save holds 2 s past its insert going dark and in a first show lights both outlane kickers as it ends; rattleBanner = RATTLES banners shown (one per first show, none in later shows; the rattle sound still plays on every stray hit); finaleRunShows = shows whose finale gold run played, finaleAllStepsLit = shows where every step of it lit, finaleBallInPlayShare / Min = share of the run with a ball in play, paperShown = shows that reached the front page. Round 16: a rough night (the Rough Night ending) only when half the cues went unanswered, most never came up or dead air ran past 1.5 times the cap; a show that missed its ending otherwise is good (tiers.good: its own headline, the ending stays locked, the paper says how close: lockedHow); a first show saves each new ball 30 s (was 20), relights a fired kicker after 10 s (was 20) and lights both kickers on every new ball; the cue clock waits 2 s after a ball reaches the playfield; banners queue (1.5 s apart, low-value ones dropped); the director calls phone and knock cues by voice as they light (cueCalls); weak = a weaker stranger in a first show (human, but flips 50 ms later, flip timing ±0.15 s, one flip in seven never comes); twoStoryShows = shows with two or more of cow, horse and storm on the air, firstStoryUnder60s = shows whose first story came true inside 60 s on the air. Round 17: judge = the judges' stranger (headless at 22 fps through scripted keys: sees the ball only on frame boundaries, acts on what it saw 150-250 ms earlier, no anticipation, misses 12% of catches, holds too long or taps at random); a first show on the air saves each new ball 45 s, relights a fired kicker after 4 s, raises the centre post 30 s per ball, plays at 85% gravity, lights two reds and takes a red on any ball reaching it within 5 s of a flip; The Lost Mine's first show keeps two early director's-cut cues (K03, KP3); the director calls door, car door, horn and horses cues by voice too (both episodes); a rough night needs under 40% of the reached cues answered (was half); twoStoriesIn60 = shows with two distinct stories that came true on the air inside 60 s, twoOnTableAt60 = the same counting one set loose in the rehearsal. Round 18: the first show's slower table has its own cradle-aim tables (src/data/aim-slow.json, aim-slow-wet.json from tools/sim-test.mjs 0 slow|slowwet), so the clean bot and the shot guide stay on time there; a first show saves each new ball 60 s, adds 25 s at every new scene and raises the post 45 s per ball; a red the player's shot puts on the air is announced as YOUR SHOT; the rehearsal cowbell is never missed (any hit rings it; a flip aims the ball at it after 8 s of play, the flippers kick a falling ball at it after 16 s, the sound man rings it at 24 s: demoAssists, demoRung); an episode's first show is never A Rough Night (a show that rough prints the good-show or story headline); BALL SAVE OVER is announced in a first show; the cast cheers the fire truck in with its recorded All right!; on the air at most one banner every 4 s and, in a first show, only story/ball/teaching ones; after three stand-by balls a drain signs the show off (endedEarly); every call on the air is voiced (his named call or his recorded Stand by.: cueCalls + sbCalls)",
+  "note": "show-sim: the real game rules and script, stubbed audio with real clip lengths, five balls then stand-by balls (every show reaches the sign-off). flail = random flailing (presses at random moments, more often while a ball is low, never timed to it), dumb = a late beginner (watches the ball, flips 70-150 ms late, sometimes 300 ms), track = flips as the ball reaches a flipper (30-80 ms) but never cradles or aims (a decent first-timer), curious = track, but on about a third of the cues with a lit red whose story is not on yet it catches the ball and aims at the red, aim = catches and aims at the called target, chaos = aims at lit temptations whose story is not on yet, else the cue. funAudit (round 10): the first 180 game-seconds of each show, deadSecs = seconds with no hit, no live cue and no line playing; quiet = the same without counting lines (no hit, lane or live cue); byState = where the quiet seconds were (between balls, plunger lane, ball low or high on the table, multiball); combosPerShow = named combos per show (QUICK DRAW, BACK TO BACK, ROUND TRIP; the bots launch blind, so no SKILL SHOT). outlaneSavesPerShow = outlane SAVE kickers fired; footstepsAwardsPerShow = FOOTSTEPS awards (every stepGoal rollover passes); footstepSaveRelightsPerShow = those that relit an unlit SAVE; windMachineTurnsPerShow = spinner turns; spinnerSounds = whirs and slow-turn ticks the spinner starts (round 11; before it, one tick per turn), PeakPerSec = the most starting in any one second; daresMadeShare = shows whose director's dare was made, daresMadeOfSet = [made, set] per dare; twistShare = shows that reached the twist call, twists = per twist: shows, listeners it paid in total, targets found in total. Round 13: storyShows = shows where a lit red came true (the cow, the storm, the horse, the coconuts...: a lit red comes true on one aimed shot: a ball held on a raised flipper for 0.3 s or more, flipped within 1.5 s of letting it go, a flip slower than 1.5 m/s at the ball, the hit inside 2 s of the flip with nothing but rubber touched on the way; any other hit only rattles it); longestSilenceSecs = per show, the longest stretch on the air with no voice and no music (the director whispers \"stand by\" after 5.5 s of quiet); longestVoiceGapSecs = the same counting only voices; comesTruePerShow = reds that came true plus multiball; comesTrueGapSecs = seconds between those, from the start of the broadcast; aimedShotsAtRed = the bot's cradle-and-flip shots at a lit red on the air: attempts, rate = share that came true, rateWhenHit = share that came true when the ball reached the red; redRattlesPerShow = stray hits that rattled a lit red; multiballShows = shows with fire-truck multiball; celebrated = great + wild endings; laterShows = the same bots in a later show of the session (no rehearsal, no first-show help; round 14: 3 s more on the cue clock and 6 drains per 10 cues). Round 14: human = a jittery human in a first show (flip timing ±0.1 s, a 250 ms look before it tries a catch, 0.75 s on the flipper before an aimed shot, a double flip about one time in seven, a lit red tempts it on about a third of the cues); humanFeel.moments counts, over those shows, the moments that would feel unfair or confusing: strayRattle = a stray hit rattles a lit red, aimedAtCueSetOffRed = a red sets off within 3 s of an aimed shot at the called cue, hitJustAfterClockRanOut = the cue's target hit within 1.5 s after the cue missed, bannerFlood = 5 or more banners within 10 s, drainSoonAfterLaunch = a ball lost within 6 s of its launch, drainJustAfterSaveEnded = a ball lost within 2.5 s after its ball save ran out, drainDuringCue = a ball lost while a cue is lit, drainRightAfterAimedFlip = a ball lost within 2.5 s of an aimed flip (a lost ball is a counted drain, not a saved one), aimedAtRedOnlyRattled = an aimed shot at a lit red that only rattled it. Round 15: in a first show a lit red comes true on any flipper shot that reaches it inside 2 s with nothing but rubber touched (later shows keep the aimed-shot rule), and a first show counts answered cues (on cue + reds that came true) towards the 70% of a great ending; a red set off by a shot at the called target leaves the gold lit 3 s more and a hit on it then still counts on cue (bothPerShow, humanFeel stillOnCue = those hits); a ball save holds 2 s past its insert going dark and in a first show lights both outlane kickers as it ends; rattleBanner = RATTLES banners shown (one per first show, none in later shows; the rattle sound still plays on every stray hit); finaleRunShows = shows whose finale gold run played, finaleAllStepsLit = shows where every step of it lit, finaleBallInPlayShare / Min = share of the run with a ball in play, paperShown = shows that reached the front page. Round 16: a rough night (the Rough Night ending) only when half the cues went unanswered, most never came up or dead air ran past 1.5 times the cap; a show that missed its ending otherwise is good (tiers.good: its own headline, the ending stays locked, the paper says how close: lockedHow); a first show saves each new ball 30 s (was 20), relights a fired kicker after 10 s (was 20) and lights both kickers on every new ball; the cue clock waits 2 s after a ball reaches the playfield; banners queue (1.5 s apart, low-value ones dropped); the director calls phone and knock cues by voice as they light (cueCalls); weak = a weaker stranger in a first show (human, but flips 50 ms later, flip timing ±0.15 s, one flip in seven never comes); twoStoryShows = shows with two or more of cow, horse and storm on the air, firstStoryUnder60s = shows whose first story came true inside 60 s on the air. Round 17: judge = the judges' stranger (headless at 22 fps through scripted keys: sees the ball only on frame boundaries, acts on what it saw 150-250 ms earlier, no anticipation, misses 12% of catches, holds too long or taps at random); a first show on the air saves each new ball 45 s, relights a fired kicker after 4 s, raises the centre post 30 s per ball, plays at 85% gravity, lights two reds and takes a red on any ball reaching it within 5 s of a flip; The Lost Mine's first show keeps two early director's-cut cues (K03, KP3); the director calls door, car door, horn and horses cues by voice too (both episodes); a rough night needs under 40% of the reached cues answered (was half); twoStoriesIn60 = shows with two distinct stories that came true on the air inside 60 s, twoOnTableAt60 = the same counting one set loose in the rehearsal. Round 18: the first show's slower table has its own cradle-aim tables (src/data/aim-slow.json, aim-slow-wet.json from tools/sim-test.mjs 0 slow|slowwet), so the clean bot and the shot guide stay on time there; a first show saves each new ball 60 s, adds 25 s at every new scene and raises the post 45 s per ball; a red the player's shot puts on the air is announced as YOUR SHOT; the rehearsal cowbell is never missed (any hit rings it; a flip aims the ball at it after 8 s of play, the flippers kick a falling ball at it after 16 s, the sound man rings it at 24 s: demoAssists, demoRung); an episode's first show is never A Rough Night (a show that rough prints the good-show or story headline); BALL SAVE OVER is announced in a first show; the cast cheers the fire truck in with its recorded All right!; on the air at most one banner every 4 s and, in a first show, only story/ball/teaching ones; after three stand-by balls a drain signs the show off (endedEarly); every call on the air is voiced (his named call or his recorded Stand by.: cueCalls + sbCalls). Round 19: in a first show, if no story came true in the first 40 s on the air, the director dares a red (THUNDER or HOOVES first, the cowbell last): it stays lit beside every cue, any hit on it counts, after 8 s a flip that meets the ball is aimed at it and after 16 s a falling ball is kicked at it while the player is not flipping (the aim is tried on a copy of the table first); he dares again until two stories are on the air (dareN, dareAssists, storyDareLog = [prop, onAir secs at the dare, secs to come true])",
   "directorsCut": {
    "flail-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 134,
+     "n": 136,
      "p10": 15.8,
-     "p25": 25.9,
-     "med": 35.6,
-     "p75": 58.6,
-     "p90": 78.1,
-     "mean": 43.4
+     "p25": 22.5,
+     "med": 35,
+     "p75": 58.5,
+     "p90": 79.1,
+     "mean": 42.7
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 285,
-     "p25": 293.9,
-     "med": 307.9,
-     "p75": 316.6,
-     "p90": 342.4,
-     "mean": 309
+     "p10": 272.9,
+     "p25": 288.4,
+     "med": 306.2,
+     "p75": 317.7,
+     "p90": 342.3,
+     "mean": 304.1
     },
     "naturalSignOff": 0.833,
     "tiers": {
-     "good": 13,
-     "great": 11
+     "good": 14,
+     "great": 10
     },
     "endings": {
-     "cow-horse-storm (flop)": 12,
-     "cow-horse-storm": 11,
-     "cow (flop)": 1
+     "cow-horse-storm (flop)": 14,
+     "cow-horse-storm": 9,
+     "horse-storm": 1
     },
     "headlines": {
      "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 23,
-     "MYSTERY COW JOINS RADIO WESTERN": 1
+     "RUNAWAY HORSE-CAR IN STORM ON NETWORK WESTERN": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 58770,
-     "p25": 80513,
-     "med": 101757,
+     "p10": 56780,
+     "p25": 75925,
+     "med": 106013,
      "p75": 131213,
-     "p90": 158377,
-     "mean": 102002.5
+     "p90": 159385,
+     "mean": 101787.2
     },
     "perShow": {
      "clean": 7,
@@ -108,26 +108,26 @@
      "missed": 2,
      "thingsCameTrue": 5,
      "storiesOnPurpose": 0,
-     "standByBalls": 1,
-     "drainsOnAir": 5
+     "standByBalls": 0,
+     "drainsOnAir": 6
     },
     "showSecs": {
      "n": 24,
-     "p10": 311.5,
-     "p25": 322.6,
+     "p10": 297.8,
+     "p25": 318,
      "med": 336.1,
-     "p75": 352,
+     "p75": 348.9,
      "p90": 369.5,
-     "mean": 337.2
+     "mean": 332.4
     },
     "coverMs": {
-     "n": 114,
+     "n": 110,
      "p10": 605.7,
-     "p25": 620,
+     "p25": 622.3,
      "med": 630.3,
-     "p75": 645,
+     "p75": 645.3,
      "p90": 685,
-     "mean": 634.8
+     "mean": 635.8
     },
     "finaleSecs": {
      "n": 24,
@@ -136,7 +136,7 @@
      "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 28.1
+     "mean": 28.2
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
@@ -145,8 +145,8 @@
      "p25": 1,
      "med": 1,
      "p75": 2,
-     "p90": 2,
-     "mean": 1.3
+     "p90": 3,
+     "mean": 1.5
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -164,7 +164,7 @@
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.9
+     "mean": 4
     },
     "rehearsalCowAtSecs": {
      "n": 24,
@@ -186,7 +186,7 @@
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
+     "p10": 24.7,
      "p25": 25,
      "med": 25,
      "p75": 25,
@@ -194,31 +194,33 @@
      "mean": 24.9
     },
     "listenersBySource": {
-     "playfield": 14843,
-     "AD-LIB": 9760,
+     "playfield": 14551,
+     "AD-LIB": 9740,
      "OUTLANE SAVE": 1635,
-     "ON CUE": 26808,
-     "FOOTSTEPS": 3625,
-     "DEAD AIR: BALL DRAINED": -7062,
-     "JACKPOT": 11333,
-     "A-I-R: ON AIR BONUS": 4708,
-     "STILL ON CUE: DOOR OPEN": 250,
-     "GALLOP LANE": 2021,
-     "MISSED CUE": -2562,
-     "CLOSING": 25414,
-     "SPONSOR ORBIT": 667,
-     "STILL ON CUE: HOOVES": 250,
+     "ON CUE": 26883,
+     "FOOTSTEPS": 3500,
+     "DEAD AIR: BALL DRAINED": -7250,
+     "JACKPOT": 11229,
+     "A-I-R: ON AIR BONUS": 4958,
+     "STILL ON CUE: DOOR OPEN": 188,
+     "GALLOP LANE": 1854,
+     "MISSED CUE": -2375,
+     "CLOSING": 25333,
+     "SPONSOR ORBIT": 792,
+     "STILL ON CUE: COWBELL": 63,
+     "STILL ON CUE: HOOVES": 188,
      "STILL ON CUE: BIRDS": 63,
-     "STILL ON CUE: DOOR SLAM": 250
+     "STILL ON CUE: BRAKES": 250,
+     "STILL ON CUE: DOOR SLAM": 188
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 143,
-     "p10": 0.7,
+     "n": 147,
+     "p10": 0.6,
      "p25": 1.9,
-     "med": 4.3,
-     "p75": 9,
+     "med": 4.5,
+     "p75": 8.8,
      "p90": 12.8,
      "mean": 5.6
     },
@@ -231,7 +233,7 @@
       "med": 6,
       "p75": 7,
       "p90": 8,
-      "mean": 5.7
+      "mean": 5.8
      },
      "longest": {
       "n": 24,
@@ -252,9 +254,10 @@
       "mean": 0.1
      },
      "byState": {
-      "high": 2.2,
+      "high": 2.3,
       "low": 2.7,
       "plunger": 0.5,
+      "multi": 0,
       "between": 0
      },
      "longOnes": [
@@ -277,44 +280,39 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 43,
+       "p10": 41,
        "p25": 44,
-       "med": 46,
+       "med": 45,
        "p75": 53,
-       "p90": 58,
-       "mean": 48
+       "p90": 55,
+       "mean": 47.3
       },
       "longest": {
        "n": 24,
        "p10": 4,
        "p25": 4,
        "med": 5,
-       "p75": 6,
+       "p75": 5,
        "p90": 6,
-       "mean": 4.8
+       "mean": 4.7
       },
       "stretches6plus": {
        "n": 24,
        "p10": 0,
        "p25": 0,
        "med": 0,
-       "p75": 1,
+       "p75": 0,
        "p90": 1,
-       "mean": 0.3
+       "mean": 0.2
       },
       "byState": {
-       "plunger": 5.1,
-       "high": 20,
-       "low": 19.2,
-       "multi": 2.5,
-       "between": 1.2
+       "plunger": 4.9,
+       "high": 19.5,
+       "low": 19.1,
+       "multi": 2.9,
+       "between": 0.9
       },
       "longOnes": [
-       [
-        159,
-        6,
-        "high"
-       ],
        [
         100,
         6,
@@ -344,18 +342,18 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.81,
-     "ROUND TRIP": 0.29,
-     "BACK TO BACK": 1.1
+     "QUICK DRAW": 1.58,
+     "ROUND TRIP": 0.16,
+     "BACK TO BACK": 1.18
     },
     "outlaneSavesPerShow": {
      "n": 24,
      "p10": 5,
      "p25": 6,
-     "med": 7,
-     "p75": 9,
-     "p90": 12,
-     "mean": 7.8
+     "med": 8,
+     "p75": 10,
+     "p90": 11,
+     "mean": 8
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -364,38 +362,38 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.8
+     "mean": 2.7
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
      "p10": 0,
      "p25": 0,
      "med": 0,
-     "p75": 1,
-     "p90": 1,
-     "mean": 0.3
+     "p75": 0,
+     "p90": 0,
+     "mean": 0.1
     },
     "windMachineTurnsPerShow": {
      "n": 24,
      "p10": 139,
-     "p25": 169,
-     "med": 188,
+     "p25": 167,
+     "med": 187,
      "p75": 218,
-     "p90": 233,
-     "mean": 189.7
+     "p90": 243,
+     "mean": 190.2
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 61,
-     "p25": 68,
+     "p25": 66,
      "med": 73,
-     "p75": 84,
-     "p90": 86,
-     "mean": 74.2
+     "p75": 86,
+     "p90": 90,
+     "mean": 74.6
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
-     "p10": 3,
+     "p10": 2,
      "p25": 3,
      "med": 3,
      "p75": 3,
@@ -404,12 +402,12 @@
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
-     "p10": 9,
+     "p10": 8,
      "p25": 10,
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.4
+     "mean": 12
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -427,10 +425,10 @@
      "n": 24,
      "p10": 0.9,
      "p25": 0.9,
-     "med": 1,
+     "med": 0.9,
      "p75": 1,
      "p90": 1,
-     "mean": 1
+     "mean": 0.9
     },
     "paperShown": 24,
     "storyShowsShare": 1,
@@ -458,19 +456,19 @@
      "n": 24,
      "p10": 4,
      "p25": 5,
-     "med": 6,
+     "med": 5,
      "p75": 6,
      "p90": 6,
-     "mean": 5.4
+     "mean": 5.3
     },
     "comesTrueGapSecs": {
-     "n": 129,
+     "n": 126,
      "p10": 3.6,
      "p25": 10.3,
-     "med": 21.4,
+     "med": 24,
      "p75": 53.6,
-     "p90": 104.8,
-     "mean": 37.5
+     "p90": 102.6,
+     "mean": 38
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -479,27 +477,27 @@
      "rate": null,
      "rateWhenHit": null
     },
-    "celebrated": 11
+    "celebrated": 10
    },
    "dumb-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 65,
+     "n": 62,
      "p10": 30.4,
      "p25": 43.8,
-     "med": 70.8,
-     "p75": 103.5,
+     "med": 72.4,
+     "p75": 106.4,
      "p90": 138.6,
-     "mean": 80.1
+     "mean": 80.9
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 247.4,
-     "p25": 268.1,
-     "med": 285.4,
-     "p75": 300,
+     "p10": 254.4,
+     "p25": 268.8,
+     "med": 290.1,
+     "p75": 303.9,
      "p90": 331.8,
-     "mean": 284.6
+     "mean": 289
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -507,27 +505,25 @@
      "good": 1
     },
     "endings": {
-     "cow-horse-storm": 20,
+     "cow-horse-storm": 21,
      "cow-horse-storm (flop)": 1,
-     "cow-storm": 1,
      "cow-horse": 2
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 21,
-     "COW CAUGHT IN STUDIO CLOUDBURST": 1,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 22,
      "COW AND HORSE STEAL RANGER BROADCAST": 2
     },
     "listeners": {
      "n": 24,
-     "p10": 87022,
-     "p25": 119140,
-     "med": 132577,
-     "p75": 155317,
-     "p90": 181027,
-     "mean": 133829.1
+     "p10": 89392,
+     "p25": 109560,
+     "med": 128195,
+     "p75": 147747,
+     "p90": 157033,
+     "mean": 129382.5
     },
     "perShow": {
-     "clean": 8,
+     "clean": 7,
      "wrong": 4,
      "missed": 1,
      "thingsCameTrue": 5,
@@ -537,44 +533,44 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 273,
+     "p10": 284.2,
      "p25": 291.3,
-     "med": 308.9,
-     "p75": 327.9,
+     "med": 314.8,
+     "p75": 333.9,
      "p90": 353.1,
-     "mean": 310.7
+     "mean": 315.1
     },
     "coverMs": {
-     "n": 117,
-     "p10": 605.7,
-     "p25": 620,
-     "med": 630.3,
-     "p75": 649,
-     "p90": 668.3,
-     "mean": 635.7
+     "n": 111,
+     "p10": 615.7,
+     "p25": 622.3,
+     "med": 632.3,
+     "p75": 656,
+     "p90": 685,
+     "mean": 639.2
     },
     "finaleSecs": {
      "n": 24,
-     "p10": 24.5,
+     "p10": 28.3,
      "p25": 28.3,
      "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 27.8
+     "mean": 28
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
-     "p10": 0,
+     "p10": 1,
      "p25": 1,
-     "med": 2,
+     "med": 3,
      "p75": 3,
-     "p90": 4,
-     "mean": 2.3
+     "p90": 5,
+     "mean": 2.6
     },
     "finaleGoldRunSteps": {
      "n": 24,
-     "p10": 8,
+     "p10": 10,
      "p25": 10,
      "med": 10,
      "p75": 10,
@@ -583,7 +579,7 @@
     },
     "finaleToys": {
      "n": 24,
-     "p10": 3,
+     "p10": 4,
      "p25": 4,
      "med": 4,
      "p75": 4,
@@ -618,34 +614,34 @@
      "mean": 25
     },
     "listenersBySource": {
-     "playfield": 17754,
-     "AD-LIB": 13281,
+     "playfield": 18055,
+     "AD-LIB": 12010,
      "STILL ON CUE: BIRDS": 250,
-     "STILL ON CUE: DOOR OPEN": 188,
-     "ON CUE": 32710,
-     "JACKPOT": 16167,
-     "FOOTSTEPS": 4750,
-     "A-I-R: ON AIR BONUS": 5083,
-     "DEAD AIR: BALL DRAINED": -4062,
-     "OUTLANE SAVE": 1896,
-     "GALLOP LANE": 1979,
-     "CLOSING": 33438,
-     "MISSED CUE": -1312,
-     "SPONSOR ORBIT": 1333,
+     "STILL ON CUE: DOOR OPEN": 250,
+     "ON CUE": 33035,
+     "JACKPOT": 14667,
+     "FOOTSTEPS": 4813,
+     "A-I-R: ON AIR BONUS": 4917,
+     "DEAD AIR: BALL DRAINED": -3875,
+     "OUTLANE SAVE": 1854,
+     "GALLOP LANE": 1479,
+     "CLOSING": 32324,
+     "MISSED CUE": -1937,
+     "SPONSOR ORBIT": 1229,
      "STILL ON CUE: DOOR SLAM": 63,
-     "STILL ON CUE: BRAKES": 63,
-     "STILL ON CUE: HOOVES": 250
+     "STILL ON CUE: HOOVES": 188,
+     "STILL ON CUE: BRAKES": 63
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 167,
+     "n": 166,
      "p10": 0.5,
-     "p25": 1.5,
-     "med": 3.9,
-     "p75": 7,
-     "p90": 12,
-     "mean": 5
+     "p25": 1.3,
+     "med": 3.2,
+     "p75": 7.3,
+     "p90": 11.9,
+     "mean": 4.9
     },
     "missingAudio": 0,
     "funAudit": {
@@ -656,7 +652,7 @@
       "med": 4,
       "p75": 5,
       "p90": 7,
-      "mean": 3.9
+      "mean": 3.8
      },
      "longest": {
       "n": 24,
@@ -677,7 +673,7 @@
       "mean": 0.1
      },
      "byState": {
-      "high": 2.4,
+      "high": 2.3,
       "low": 0.6,
       "plunger": 0.1,
       "between": 0
@@ -697,12 +693,12 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 26,
+       "p10": 23,
        "p25": 31,
-       "med": 38,
-       "p75": 43,
-       "p90": 46,
-       "mean": 36.3
+       "med": 35,
+       "p75": 40,
+       "p90": 44,
+       "mean": 35
       },
       "longest": {
        "n": 24,
@@ -720,13 +716,13 @@
        "med": 0,
        "p75": 0,
        "p90": 0,
-       "mean": 0.1
+       "mean": 0
       },
       "byState": {
-       "plunger": 3.1,
-       "high": 19.9,
-       "low": 8.8,
-       "multi": 3.6,
+       "plunger": 3,
+       "high": 19.7,
+       "low": 8.1,
+       "multi": 3.4,
        "between": 0.3
       },
       "longOnes": [
@@ -734,37 +730,32 @@
         156,
         8,
         "high"
-       ],
-       [
-        70,
-        6,
-        "multi"
        ]
       ]
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.97,
-     "BACK TO BACK": 1.83,
-     "ROUND TRIP": 0.44
+     "QUICK DRAW": 2.16,
+     "BACK TO BACK": 1.79,
+     "ROUND TRIP": 0.56
     },
     "outlaneSavesPerShow": {
      "n": 24,
      "p10": 5,
      "p25": 7,
-     "med": 9,
-     "p75": 10,
-     "p90": 13,
-     "mean": 9
+     "med": 8,
+     "p75": 11,
+     "p90": 15,
+     "mean": 8.9
     },
     "footstepsAwardsPerShow": {
      "n": 24,
      "p10": 3,
      "p25": 3,
-     "med": 3,
+     "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.5
+     "mean": 3.6
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -777,25 +768,25 @@
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 100,
-     "p25": 113,
+     "p10": 98,
+     "p25": 117,
      "med": 134,
-     "p75": 164,
+     "p75": 162,
      "p90": 185,
-     "mean": 141.7
+     "mean": 139.2
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 39,
-     "p25": 47,
+     "p25": 46,
      "med": 54,
      "p75": 62,
      "p90": 68,
-     "mean": 54.9
+     "mean": 53.8
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
-     "p10": 3,
+     "p10": 2,
      "p25": 3,
      "med": 3,
      "p75": 3,
@@ -804,12 +795,12 @@
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
-     "p10": 8,
-     "p25": 12,
+     "p10": 11,
+     "p25": 14,
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.6
+     "mean": 13.2
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -858,19 +849,19 @@
      "n": 24,
      "p10": 4,
      "p25": 5,
-     "med": 6,
+     "med": 5,
      "p75": 6,
-     "p90": 7,
-     "mean": 5.7
+     "p90": 6,
+     "mean": 5.4
     },
     "comesTrueGapSecs": {
-     "n": 136,
+     "n": 129,
      "p10": 3.6,
-     "p25": 12,
-     "med": 21.8,
-     "p75": 48.6,
-     "p90": 70.7,
-     "mean": 31.6
+     "p25": 11.6,
+     "med": 21.3,
+     "p75": 45.3,
+     "p90": 71.2,
+     "mean": 32.4
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -884,43 +875,43 @@
    "track-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 58,
+     "n": 55,
      "p10": 28,
-     "p25": 45.2,
+     "p25": 44.2,
      "med": 66.5,
-     "p75": 117.5,
-     "p90": 173,
-     "mean": 82.5
+     "p75": 117.7,
+     "p90": 165.1,
+     "mean": 81.9
     },
     "onAirSecs": {
      "n": 24,
      "p10": 262.5,
-     "p25": 280.3,
-     "med": 290.1,
+     "p25": 272.8,
+     "med": 284.2,
      "p75": 301.8,
-     "p90": 313.6,
-     "mean": 288.2
+     "p90": 325.2,
+     "mean": 287.7
     },
     "naturalSignOff": 1,
     "tiers": {
      "great": 24
     },
     "endings": {
-     "cow-horse-storm": 22,
-     "cow-horse": 2
+     "cow-horse-storm": 23,
+     "cow-horse": 1
     },
     "headlines": {
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 22,
-     "COW AND HORSE STEAL RANGER BROADCAST": 2
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 23,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1
     },
     "listeners": {
      "n": 24,
-     "p10": 98730,
-     "p25": 115698,
-     "med": 120733,
-     "p75": 151610,
+     "p10": 97347,
+     "p25": 115925,
+     "med": 130540,
+     "p75": 155000,
      "p90": 186253,
-     "mean": 132335.6
+     "mean": 135595.8
     },
     "perShow": {
      "clean": 7,
@@ -934,20 +925,20 @@
     "showSecs": {
      "n": 24,
      "p10": 286.7,
-     "p25": 305.7,
+     "p25": 300,
      "med": 310.8,
-     "p75": 326.8,
-     "p90": 333.2,
-     "mean": 312.6
+     "p75": 323.5,
+     "p90": 344.8,
+     "mean": 312.1
     },
     "coverMs": {
      "n": 118,
-     "p10": 615.3,
-     "p25": 620,
-     "med": 630.3,
+     "p10": 615.7,
+     "p25": 622.3,
+     "med": 632.3,
      "p75": 647,
      "p90": 685,
-     "mean": 636.5
+     "mean": 638.8
     },
     "finaleSecs": {
      "n": 24,
@@ -956,7 +947,7 @@
      "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 28
+     "mean": 28.1
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
@@ -964,7 +955,7 @@
      "p10": 1,
      "p25": 2,
      "med": 2,
-     "p75": 3,
+     "p75": 4,
      "p90": 4,
      "mean": 2.5
     },
@@ -975,7 +966,7 @@
      "med": 10,
      "p75": 10,
      "p90": 10,
-     "mean": 9.8
+     "mean": 9.9
     },
     "finaleToys": {
      "n": 24,
@@ -984,7 +975,7 @@
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.9
+     "mean": 4
     },
     "rehearsalCowAtSecs": {
      "n": 24,
@@ -1007,43 +998,42 @@
     "closingSharePct": {
      "n": 24,
      "p10": 24.7,
-     "p25": 25,
+     "p25": 24.9,
      "med": 25,
      "p75": 25,
      "p90": 25,
      "mean": 24.6
     },
     "listenersBySource": {
-     "playfield": 17532,
-     "SPONSOR ORBIT": 1188,
-     "OUTLANE SAVE": 2083,
-     "DEAD AIR: BALL DRAINED": -3625,
-     "AD-LIB": 13583,
-     "STILL ON CUE: DOOR OPEN": 563,
-     "JACKPOT": 19188,
-     "ON CUE": 26380,
-     "GALLOP LANE": 2375,
-     "FOOTSTEPS": 5000,
-     "A-I-R: ON AIR BONUS": 6583,
+     "playfield": 18034,
+     "SPONSOR ORBIT": 1146,
+     "OUTLANE SAVE": 2042,
+     "DEAD AIR: BALL DRAINED": -3437,
+     "AD-LIB": 13969,
+     "STILL ON CUE: DOOR OPEN": 438,
+     "JACKPOT": 19146,
+     "ON CUE": 28129,
+     "GALLOP LANE": 2667,
+     "FOOTSTEPS": 4906,
+     "A-I-R: ON AIR BONUS": 6250,
      "MISSED CUE": -1937,
-     "CLOSING": 32611,
+     "CLOSING": 33433,
      "STILL ON CUE: BIRDS": 188,
      "STILL ON CUE: DOOR SLAM": 63,
-     "STILL ON CUE: BRAKES": 188,
-     "STILL ON CUE: COWBELL": 188,
-     "STILL ON CUE: THUNDER": 63,
-     "STILL ON CUE: HOOVES": 125
+     "STILL ON CUE: BRAKES": 250,
+     "STILL ON CUE: HOOVES": 250,
+     "STILL ON CUE: THUNDER": 63
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 155,
-     "p10": 0.5,
-     "p25": 1.4,
-     "med": 4.2,
-     "p75": 7.1,
-     "p90": 10.1,
-     "mean": 4.8
+     "n": 156,
+     "p10": 0.4,
+     "p25": 1.2,
+     "med": 3.3,
+     "p75": 7,
+     "p90": 11,
+     "mean": 4.7
     },
     "missingAudio": 0,
     "funAudit": {
@@ -1052,8 +1042,8 @@
       "p10": 2,
       "p25": 2,
       "med": 3,
-      "p75": 5,
-      "p90": 7,
+      "p75": 6,
+      "p90": 6,
       "mean": 3.7
      },
      "longest": {
@@ -1076,7 +1066,7 @@
      },
      "byState": {
       "low": 0.9,
-      "high": 1.8,
+      "high": 1.9,
       "plunger": 0.1
      },
      "longOnes": [
@@ -1099,12 +1089,12 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 23,
+       "p10": 24,
        "p25": 28,
        "med": 32,
-       "p75": 36,
-       "p90": 38,
-       "mean": 31.2
+       "p75": 38,
+       "p90": 40,
+       "mean": 32.3
       },
       "longest": {
        "n": 24,
@@ -1125,11 +1115,11 @@
        "mean": 0.1
       },
       "byState": {
-       "plunger": 2.5,
-       "low": 7.8,
-       "high": 18.2,
-       "multi": 2.4,
-       "between": 0.1
+       "plunger": 2.6,
+       "low": 8.5,
+       "high": 18.5,
+       "multi": 2.3,
+       "between": 0.2
       },
       "longOnes": [
        [
@@ -1151,18 +1141,18 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.88,
-     "BACK TO BACK": 1.4,
-     "ROUND TRIP": 0.32
+     "QUICK DRAW": 1.97,
+     "BACK TO BACK": 1.65,
+     "ROUND TRIP": 0.28
     },
     "outlaneSavesPerShow": {
      "n": 24,
      "p10": 7,
-     "p25": 9,
+     "p25": 8,
      "med": 10,
      "p75": 12,
      "p90": 15,
-     "mean": 10.5
+     "mean": 10.4
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -1170,7 +1160,7 @@
      "p25": 3,
      "med": 4,
      "p75": 4,
-     "p90": 4,
+     "p90": 5,
      "mean": 3.8
     },
     "footstepSaveRelightsPerShow": {
@@ -1180,25 +1170,25 @@
      "med": 0,
      "p75": 1,
      "p90": 1,
-     "mean": 0.4
+     "mean": 0.5
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 104,
-     "p25": 120,
-     "med": 127,
-     "p75": 157,
-     "p90": 171,
-     "mean": 135.5
+     "p10": 102,
+     "p25": 122,
+     "med": 142,
+     "p75": 162,
+     "p90": 164,
+     "mean": 137.3
     },
     "spinnerSoundsPerShow": {
      "n": 24,
-     "p10": 42,
+     "p10": 41,
      "p25": 47,
      "med": 53,
      "p75": 61,
-     "p90": 64,
-     "mean": 53.9
+     "p90": 67,
+     "mean": 54.1
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -1212,11 +1202,11 @@
     "spinnerTurnsPeakPerSec": {
      "n": 24,
      "p10": 9,
-     "p25": 11,
-     "med": 13,
+     "p25": 12,
+     "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.3
+     "mean": 12.7
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -1266,18 +1256,18 @@
      "p10": 5,
      "p25": 6,
      "med": 6,
-     "p75": 7,
+     "p75": 6,
      "p90": 7,
      "mean": 5.9
     },
     "comesTrueGapSecs": {
-     "n": 142,
+     "n": 141,
      "p10": 3.6,
-     "p25": 11.3,
-     "med": 24.2,
-     "p75": 47,
-     "p90": 77.3,
-     "mean": 34.2
+     "p25": 9.6,
+     "med": 21.9,
+     "p75": 48.8,
+     "p90": 75.1,
+     "mean": 34.6
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -1291,22 +1281,22 @@
    "curious-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 56,
+     "n": 52,
      "p10": 25,
-     "p25": 41.2,
-     "med": 68.6,
-     "p75": 122.6,
+     "p25": 39,
+     "med": 71.1,
+     "p75": 132.9,
      "p90": 161.4,
-     "mean": 81.7
+     "mean": 83.8
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 257.6,
-     "p25": 281.3,
-     "med": 288.1,
-     "p75": 301.6,
+     "p10": 252.9,
+     "p25": 280.4,
+     "med": 287.7,
+     "p75": 308.7,
      "p90": 312,
-     "mean": 287.7
+     "mean": 288.1
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -1325,12 +1315,12 @@
     },
     "listeners": {
      "n": 24,
-     "p10": 92747,
-     "p25": 111940,
-     "med": 122970,
-     "p75": 154753,
-     "p90": 182445,
-     "mean": 133095.8
+     "p10": 87925,
+     "p25": 105577,
+     "med": 130552,
+     "p75": 169482,
+     "p90": 189937,
+     "mean": 136934
     },
     "perShow": {
      "clean": 8,
@@ -1343,21 +1333,21 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 284.5,
-     "p25": 304.3,
-     "med": 312.2,
-     "p75": 328.1,
-     "p90": 333.5,
-     "mean": 312
+     "p10": 278.3,
+     "p25": 300.3,
+     "med": 314.7,
+     "p75": 333.4,
+     "p90": 337,
+     "mean": 312.4
     },
     "coverMs": {
-     "n": 126,
-     "p10": 615.3,
-     "p25": 620,
-     "med": 632.3,
-     "p75": 649,
+     "n": 120,
+     "p10": 615.7,
+     "p25": 622.3,
+     "med": 639,
+     "p75": 656,
      "p90": 668.3,
-     "mean": 636.2
+     "mean": 639.4
     },
     "finaleSecs": {
      "n": 24,
@@ -1376,7 +1366,7 @@
      "med": 3,
      "p75": 4,
      "p90": 5,
-     "mean": 2.8
+     "mean": 2.9
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -1416,7 +1406,7 @@
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
+     "p10": 25,
      "p25": 25,
      "med": 25,
      "p75": 25,
@@ -1424,35 +1414,34 @@
      "mean": 25
     },
     "listenersBySource": {
-     "playfield": 17136,
-     "SPONSOR ORBIT": 1125,
-     "ON CUE": 32034,
-     "AD-LIB": 14292,
+     "playfield": 17565,
+     "SPONSOR ORBIT": 1000,
+     "ON CUE": 32605,
+     "AD-LIB": 13208,
      "STILL ON CUE: DOOR SLAM": 375,
-     "JACKPOT": 13417,
-     "A-I-R: ON AIR BONUS": 5458,
-     "FOOTSTEPS": 4750,
-     "OUTLANE SAVE": 2208,
-     "GALLOP LANE": 2250,
-     "DEAD AIR: BALL DRAINED": -3500,
+     "JACKPOT": 16667,
+     "A-I-R: ON AIR BONUS": 5917,
+     "FOOTSTEPS": 4813,
+     "OUTLANE SAVE": 2042,
+     "GALLOP LANE": 2229,
+     "DEAD AIR: BALL DRAINED": -3250,
      "STILL ON CUE: MOTOR UP": 375,
-     "CLOSING": 33238,
-     "MISSED CUE": -1312,
+     "CLOSING": 34202,
+     "MISSED CUE": -1562,
      "STILL ON CUE: HOOVES": 250,
-     "STILL ON CUE: BRAKES": 500,
      "STILL ON CUE: BIRDS": 188,
      "STILL ON CUE: DOOR OPEN": 313
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 161,
+     "n": 163,
      "p10": 0.5,
-     "p25": 1.6,
-     "med": 4.1,
-     "p75": 8.2,
-     "p90": 12.8,
-     "mean": 5.4
+     "p25": 1.7,
+     "med": 3.8,
+     "p75": 7.7,
+     "p90": 11.4,
+     "mean": 5.1
     },
     "missingAudio": 0,
     "funAudit": {
@@ -1461,8 +1450,8 @@
       "p10": 2,
       "p25": 2,
       "med": 3,
-      "p75": 5,
-      "p90": 6,
+      "p75": 6,
+      "p90": 7,
       "mean": 3.8
      },
      "longest": {
@@ -1509,12 +1498,12 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 24,
-       "p25": 28,
-       "med": 30,
+       "p10": 25,
+       "p25": 29,
+       "med": 31,
        "p75": 36,
-       "p90": 40,
-       "mean": 31.7
+       "p90": 38,
+       "mean": 32.1
       },
       "longest": {
        "n": 24,
@@ -1535,10 +1524,10 @@
        "mean": 0.2
       },
       "byState": {
-       "plunger": 2.6,
-       "low": 8.7,
-       "high": 17.4,
-       "multi": 2.5,
+       "plunger": 2.5,
+       "low": 8.4,
+       "high": 17.9,
+       "multi": 2.4,
        "between": 0.1
       },
       "longOnes": [
@@ -1566,27 +1555,27 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.76,
-     "BACK TO BACK": 1.48,
-     "ROUND TRIP": 0.37
+     "QUICK DRAW": 1.83,
+     "BACK TO BACK": 1.54,
+     "ROUND TRIP": 0.45
     },
     "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 8,
+     "p10": 6,
      "p25": 9,
-     "med": 11,
-     "p75": 13,
-     "p90": 14,
-     "mean": 10.8
+     "med": 10,
+     "p75": 12,
+     "p90": 13,
+     "mean": 10.1
     },
     "footstepsAwardsPerShow": {
      "n": 24,
      "p10": 3,
-     "p25": 3,
+     "p25": 4,
      "med": 4,
      "p75": 4,
      "p90": 5,
-     "mean": 3.8
+     "mean": 4
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -1599,21 +1588,21 @@
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 100,
-     "p25": 114,
-     "med": 131,
-     "p75": 141,
-     "p90": 162,
-     "mean": 129.1
+     "p10": 86,
+     "p25": 112,
+     "med": 124,
+     "p75": 147,
+     "p90": 158,
+     "mean": 125.3
     },
     "spinnerSoundsPerShow": {
      "n": 24,
-     "p10": 42,
+     "p10": 40,
      "p25": 45,
-     "med": 51,
+     "med": 50,
      "p75": 55,
-     "p90": 62,
-     "mean": 51.8
+     "p90": 59,
+     "mean": 50
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -1631,7 +1620,7 @@
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 11.9
+     "mean": 12
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -1642,7 +1631,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.96,
+    "bothPerShow": 0.71,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -1679,20 +1668,20 @@
     "comesTruePerShow": {
      "n": 24,
      "p10": 5,
-     "p25": 6,
+     "p25": 5,
      "med": 6,
      "p75": 7,
      "p90": 7,
-     "mean": 6.1
+     "mean": 5.8
     },
     "comesTrueGapSecs": {
-     "n": 146,
+     "n": 140,
      "p10": 3.6,
-     "p25": 11.9,
-     "med": 21.5,
-     "p75": 45.7,
-     "p90": 72.3,
-     "mean": 32.3
+     "p25": 8.9,
+     "med": 20.3,
+     "p75": 52.7,
+     "p90": 79,
+     "mean": 32.4
     },
     "aimedShotsAtRed": {
      "attempts": 31,
@@ -1706,119 +1695,111 @@
    "aim-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 35,
-     "p10": 36.8,
-     "p25": 48.2,
-     "med": 71,
-     "p75": 124.5,
-     "p90": 181.1,
-     "mean": 90
+     "n": 38,
+     "p10": 40.3,
+     "p25": 52.7,
+     "med": 84.9,
+     "p75": 123.5,
+     "p90": 185.9,
+     "mean": 95.7
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 248.3,
+     "p10": 237,
      "p25": 255.4,
-     "med": 270.2,
-     "p75": 284.7,
-     "p90": 300.2,
-     "mean": 270.8
+     "med": 280.5,
+     "p75": 299.6,
+     "p90": 308.6,
+     "mean": 276.8
     },
     "naturalSignOff": 1,
     "tiers": {
      "great": 24
     },
     "endings": {
-     "clean": 1,
-     "horse": 2,
-     "cow-horse-storm": 9,
-     "cow-horse": 5,
-     "cow": 1,
-     "cow-storm": 3,
-     "storm": 2,
-     "horse-storm": 1
+     "cow-horse-storm": 18,
+     "cow-horse": 1,
+     "cow-storm": 1,
+     "horse-storm": 4
     },
     "headlines": {
-     "RANGER SHOW GOES OUT CLEAN": 1,
-     "STRANGER'S MOTOR CAR TURNS INTO A HORSE ON THE AIR": 2,
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 9,
-     "COW AND HORSE STEAL RANGER BROADCAST": 5,
-     "MYSTERY COW JOINS RADIO WESTERN": 1,
-     "COW CAUGHT IN STUDIO CLOUDBURST": 3,
-     "STUDIO STORM SOAKS FOREST RANGERS": 2,
-     "RUNAWAY HORSE-CAR IN STORM ON NETWORK WESTERN": 1
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 18,
+     "COW AND HORSE STEAL RANGER BROADCAST": 1,
+     "COW CAUGHT IN STUDIO CLOUDBURST": 1,
+     "RUNAWAY HORSE-CAR IN STORM ON NETWORK WESTERN": 4
     },
     "listeners": {
      "n": 24,
-     "p10": 80707,
-     "p25": 92435,
-     "med": 120933,
-     "p75": 170053,
-     "p90": 202205,
-     "mean": 131380
+     "p10": 67850,
+     "p25": 92870,
+     "med": 121938,
+     "p75": 157648,
+     "p90": 177033,
+     "mean": 127737.9
     },
     "perShow": {
      "clean": 7,
-     "wrong": 2,
+     "wrong": 3,
      "missed": 1,
-     "thingsCameTrue": 3,
+     "thingsCameTrue": 5,
      "storiesOnPurpose": 0,
      "standByBalls": 0,
-     "drainsOnAir": 1
+     "drainsOnAir": 2
     },
     "showSecs": {
      "n": 24,
-     "p10": 267.8,
-     "p25": 282.6,
-     "med": 299,
-     "p75": 312.4,
-     "p90": 321.9,
-     "mean": 295.9
+     "p10": 265.6,
+     "p25": 282.3,
+     "med": 305.9,
+     "p75": 325.5,
+     "p90": 334.3,
+     "mean": 301.9
     },
     "coverMs": {
-     "n": 78,
+     "n": 92,
      "p10": 605.7,
-     "p25": 615.3,
-     "med": 628.3,
-     "p75": 639,
+     "p25": 620,
+     "med": 632.3,
+     "p75": 645.3,
      "p90": 668.3,
-     "mean": 629.1
+     "mean": 632.1
     },
     "finaleSecs": {
      "n": 24,
-     "p10": 24.5,
-     "p25": 24.5,
-     "med": 24.5,
+     "p10": 24.7,
+     "p25": 28.3,
+     "med": 28.3,
      "p75": 28.3,
      "p90": 28.3,
-     "mean": 25.9
+     "mean": 27.4
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
      "p10": 0,
      "p25": 1,
-     "med": 1,
+     "med": 2,
      "p75": 3,
      "p90": 4,
-     "mean": 1.8
+     "mean": 2
     },
     "finaleGoldRunSteps": {
      "n": 24,
      "p10": 8,
-     "p25": 8,
-     "med": 8,
+     "p25": 10,
+     "med": 10,
      "p75": 10,
      "p90": 10,
-     "mean": 8.8
+     "mean": 9.5
     },
     "finaleToys": {
      "n": 24,
-     "p10": 2,
-     "p25": 3,
-     "med": 3,
+     "p10": 3,
+     "p25": 4,
+     "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.1
+     "mean": 3.8
     },
     "rehearsalCowAtSecs": {
      "n": 24,
@@ -1840,40 +1821,41 @@
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.7,
+     "p10": 24.9,
      "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 25
+     "mean": 24.9
     },
     "listenersBySource": {
-     "playfield": 12583,
-     "OUTLANE SAVE": 1563,
-     "MISSED CUE": -2062,
-     "ON CUE": 37086,
-     "FOOTSTEPS": 3219,
-     "SPONSOR ORBIT": 1000,
-     "JACKPOT": 25583,
-     "DEAD AIR: BALL DRAINED": -2187,
-     "A-I-R: ON AIR BONUS": 4500,
-     "CLOSING": 32774,
-     "AD-LIB": 5906,
-     "GALLOP LANE": 1167,
-     "STILL ON CUE: BRAKES": 63,
-     "STILL ON CUE: DOOR OPEN": 125,
-     "STILL ON CUE: HOOVES": 63
+     "playfield": 12917,
+     "OUTLANE SAVE": 1771,
+     "MISSED CUE": -1812,
+     "ON CUE": 35714,
+     "FOOTSTEPS": 3188,
+     "AD-LIB": 6198,
+     "SPONSOR ORBIT": 521,
+     "JACKPOT": 22875,
+     "A-I-R: ON AIR BONUS": 4292,
+     "GALLOP LANE": 1458,
+     "DEAD AIR: BALL DRAINED": -2375,
+     "CLOSING": 31868,
+     "STILL ON CUE: MOTOR UP": 63,
+     "STILL ON CUE: DOOR OPEN": 563,
+     "STILL ON CUE: HOOVES": 438,
+     "STILL ON CUE: DOOR SLAM": 63
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
      "n": 171,
-     "p10": 0.9,
-     "p25": 2,
-     "med": 3.8,
-     "p75": 8.2,
-     "p90": 11.7,
-     "mean": 5.2
+     "p10": 1.1,
+     "p25": 2.2,
+     "med": 4.2,
+     "p75": 8.1,
+     "p90": 11.8,
+     "mean": 5.3
     },
     "missingAudio": 0,
     "funAudit": {
@@ -1882,9 +1864,9 @@
       "p10": 4,
       "p25": 6,
       "med": 7,
-      "p75": 9,
+      "p75": 8,
       "p90": 9,
-      "mean": 7
+      "mean": 6.7
      },
      "longest": {
       "n": 24,
@@ -1905,10 +1887,10 @@
       "mean": 0.1
      },
      "byState": {
-      "low": 4.3,
-      "high": 2.6,
+      "low": 4.4,
+      "high": 2.2,
+      "plunger": 0,
       "multi": 0,
-      "plunger": 0.1,
       "between": 0
      },
      "longOnes": [
@@ -1926,12 +1908,12 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 45,
-       "p25": 52,
-       "med": 59,
+       "p10": 42,
+       "p25": 54,
+       "med": 64,
        "p75": 66,
-       "p90": 78,
-       "mean": 58.3
+       "p90": 82,
+       "mean": 61.4
       },
       "longest": {
        "n": 24,
@@ -1940,7 +1922,7 @@
        "med": 5,
        "p75": 6,
        "p90": 7,
-       "mean": 5.4
+       "mean": 5.5
       },
       "stretches6plus": {
        "n": 24,
@@ -1949,14 +1931,14 @@
        "med": 0,
        "p75": 1,
        "p90": 1,
-       "mean": 0.3
+       "mean": 0.4
       },
       "byState": {
        "plunger": 2.2,
-       "low": 33.4,
-       "high": 18.9,
-       "multi": 2.8,
-       "between": 0.3
+       "low": 35.7,
+       "high": 19.6,
+       "multi": 2.9,
+       "between": 0.2
       },
       "longOnes": [
        [
@@ -1975,7 +1957,17 @@
         "high"
        ],
        [
+        86,
+        6,
+        "high"
+       ],
+       [
         166,
+        6,
+        "high"
+       ],
+       [
+        153,
         6,
         "high"
        ],
@@ -1990,7 +1982,7 @@
         "high"
        ],
        [
-        105,
+        175,
         6,
         "high"
        ],
@@ -2003,18 +1995,18 @@
      }
     },
     "combosPerShow": {
-     "BACK TO BACK": 1.72,
-     "QUICK DRAW": 1.85,
-     "ROUND TRIP": 0.33
+     "QUICK DRAW": 1.56,
+     "ROUND TRIP": 0.16,
+     "BACK TO BACK": 1.98
     },
     "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 6,
+     "p10": 5,
      "p25": 7,
-     "med": 8,
-     "p75": 9,
-     "p90": 10,
-     "mean": 7.8
+     "med": 9,
+     "p75": 11,
+     "p90": 12,
+     "mean": 8.7
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -2023,7 +2015,7 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.6
+     "mean": 2.7
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -2032,25 +2024,25 @@
      "med": 0,
      "p75": 0,
      "p90": 1,
-     "mean": 0.3
+     "mean": 0.2
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 45,
-     "p25": 75,
+     "p10": 62,
+     "p25": 82,
      "med": 102,
-     "p75": 117,
-     "p90": 134,
-     "mean": 96.4
+     "p75": 138,
+     "p90": 167,
+     "mean": 106.5
     },
     "spinnerSoundsPerShow": {
      "n": 24,
-     "p10": 23,
-     "p25": 29,
-     "med": 37,
-     "p75": 43,
-     "p90": 45,
-     "mean": 36.1
+     "p10": 24,
+     "p25": 35,
+     "med": 38,
+     "p75": 45,
+     "p90": 54,
+     "mean": 38.8
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -2059,16 +2051,16 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.8
+     "mean": 2.7
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
-     "p10": 8,
-     "p25": 9,
+     "p10": 9,
+     "p25": 11,
      "med": 13,
      "p75": 14,
      "p90": 14,
-     "mean": 11.8
+     "mean": 12.2
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -2078,8 +2070,8 @@
      "checked": 24,
      "untrue": 0
     },
-    "storyShows": 23,
-    "bothPerShow": 0.13,
+    "storyShows": 24,
+    "bothPerShow": 0.38,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -2092,7 +2084,7 @@
      "mean": 1
     },
     "paperShown": 24,
-    "storyShowsShare": 0.958,
+    "storyShowsShare": 1,
     "redRattlesPerShow": 0,
     "multiballShows": 24,
     "longestSilenceSecs": {
@@ -2115,21 +2107,21 @@
     },
     "comesTruePerShow": {
      "n": 24,
-     "p10": 2,
-     "p25": 3,
-     "med": 3,
+     "p10": 3,
+     "p25": 4,
+     "med": 5,
      "p75": 5,
      "p90": 6,
-     "mean": 3.8
+     "mean": 4.6
     },
     "comesTrueGapSecs": {
-     "n": 91,
-     "p10": 3.8,
-     "p25": 14.6,
-     "med": 41.1,
-     "p75": 75.6,
-     "p90": 118.7,
-     "mean": 49.4
+     "n": 111,
+     "p10": 3.6,
+     "p25": 14.2,
+     "med": 37.5,
+     "p75": 56.8,
+     "p90": 81.3,
+     "mean": 41.2
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -2143,44 +2135,44 @@
    "chaos-ep2": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 31,
+     "n": 32,
      "p10": 29,
      "p25": 46.3,
      "med": 77.4,
-     "p75": 154.8,
-     "p90": 195.9,
-     "mean": 96.3
+     "p75": 140.5,
+     "p90": 165.5,
+     "mean": 90.2
     },
     "onAirSecs": {
      "n": 24,
      "p10": 261.4,
      "p25": 271.1,
-     "med": 278.6,
-     "p75": 292.3,
-     "p90": 302.3,
-     "mean": 280.9
+     "med": 281.8,
+     "p75": 297.1,
+     "p90": 302.6,
+     "mean": 282.2
     },
     "naturalSignOff": 1,
     "tiers": {
-     "wild": 22,
-     "great": 2
+     "wild": 21,
+     "great": 3
     },
     "endings": {
-     "cow-horse-storm (wild)": 22,
-     "cow-horse-storm": 2
+     "cow-horse-storm (wild)": 21,
+     "cow-horse-storm": 3
     },
     "headlines": {
-     "THE WILDEST HALF HOUR ON RADIO": 22,
-     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 2
+     "THE WILDEST HALF HOUR ON RADIO": 21,
+     "TOTAL CHAOS ON THE AIR, AND THE NATION LOVED IT": 3
     },
     "listeners": {
      "n": 24,
      "p10": 123677,
-     "p25": 130760,
-     "med": 139565,
-     "p75": 164158,
-     "p90": 239717,
-     "mean": 156525.6
+     "p25": 130917,
+     "med": 155797,
+     "p75": 182020,
+     "p90": 235570,
+     "mean": 166567.3
     },
     "perShow": {
      "clean": 8,
@@ -2194,20 +2186,20 @@
     "showSecs": {
      "n": 24,
      "p10": 290.2,
-     "p25": 297.3,
+     "p25": 298.5,
      "med": 306.7,
-     "p75": 311.7,
+     "p75": 321.2,
      "p90": 329.4,
-     "mean": 306
+     "mean": 307.3
     },
     "coverMs": {
-     "n": 107,
+     "n": 102,
      "p10": 605.7,
-     "p25": 620,
+     "p25": 622.3,
      "med": 639,
-     "p75": 647,
+     "p75": 656,
      "p90": 685,
-     "mean": 638.9
+     "mean": 640.1
     },
     "finaleSecs": {
      "n": 24,
@@ -2225,8 +2217,8 @@
      "p25": 1,
      "med": 2,
      "p75": 3,
-     "p90": 4,
-     "mean": 2.3
+     "p90": 3,
+     "mean": 2.2
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -2271,37 +2263,37 @@
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 23.9
+     "mean": 24
     },
     "listenersBySource": {
-     "playfield": 15345,
-     "OUTLANE SAVE": 1552,
-     "DEAD AIR: BALL DRAINED": -1937,
-     "AD-LIB": 9042,
-     "ON CUE": 41640,
-     "SPONSOR ORBIT": 708,
-     "FOOTSTEPS": 3094,
-     "JACKPOT": 32125,
-     "GALLOP LANE": 2979,
-     "A-I-R: ON AIR BONUS": 5625,
-     "MISSED CUE": -1375,
-     "CLOSING": 37165,
+     "playfield": 15739,
+     "OUTLANE SAVE": 1510,
+     "DEAD AIR: BALL DRAINED": -2000,
+     "AD-LIB": 8510,
+     "ON CUE": 44722,
+     "SPONSOR ORBIT": 750,
+     "FOOTSTEPS": 3219,
+     "JACKPOT": 36438,
+     "GALLOP LANE": 3458,
+     "A-I-R: ON AIR BONUS": 5333,
+     "MISSED CUE": -1312,
+     "CLOSING": 39700,
      "STILL ON CUE: BIRDS": 125,
-     "STILL ON CUE: HOOVES": 188,
      "STILL ON CUE: DOOR SLAM": 125,
-     "STILL ON CUE: BRAKES": 63,
+     "STILL ON CUE: BRAKES": 125,
+     "STILL ON CUE: HOOVES": 63,
      "STILL ON CUE: DOOR OPEN": 63
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 182,
+     "n": 188,
      "p10": 0.8,
      "p25": 2.1,
-     "med": 3.8,
-     "p75": 7.1,
+     "med": 4,
+     "p75": 7.3,
      "p90": 10.1,
-     "mean": 4.9
+     "mean": 5
     },
     "missingAudio": 0,
     "funAudit": {
@@ -2310,9 +2302,9 @@
       "p10": 5,
       "p25": 6,
       "med": 7,
-      "p75": 9,
+      "p75": 8,
       "p90": 9,
-      "mean": 6.9
+      "mean": 6.8
      },
      "longest": {
       "n": 24,
@@ -2334,7 +2326,7 @@
      },
      "byState": {
       "low": 4,
-      "high": 2.5,
+      "high": 2.4,
       "plunger": 0,
       "multi": 0
      },
@@ -2355,15 +2347,15 @@
        "n": 24,
        "p10": 40,
        "p25": 52,
-       "med": 61,
+       "med": 60,
        "p75": 66,
        "p90": 70,
-       "mean": 58.3
+       "mean": 58.1
       },
       "longest": {
        "n": 24,
        "p10": 4,
-       "p25": 4,
+       "p25": 5,
        "med": 5,
        "p75": 6,
        "p90": 7,
@@ -2380,8 +2372,8 @@
       },
       "byState": {
        "plunger": 2.1,
-       "low": 34.5,
-       "high": 18.5,
+       "low": 34.1,
+       "high": 18.8,
        "between": 0.2,
        "multi": 2.4
       },
@@ -2430,18 +2422,18 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.63,
-     "BACK TO BACK": 2.08,
-     "ROUND TRIP": 0.52
+     "QUICK DRAW": 1.6,
+     "BACK TO BACK": 2.17,
+     "ROUND TRIP": 0.48
     },
     "outlaneSavesPerShow": {
      "n": 24,
      "p10": 5,
-     "p25": 7,
+     "p25": 6,
      "med": 7,
      "p75": 9,
      "p90": 10,
-     "mean": 7.6
+     "mean": 7.7
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -2450,7 +2442,7 @@
      "med": 3,
      "p75": 3,
      "p90": 4,
-     "mean": 2.7
+     "mean": 2.8
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -2463,21 +2455,21 @@
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 80,
+     "p10": 82,
      "p25": 96,
-     "med": 108,
-     "p75": 120,
-     "p90": 144,
-     "mean": 109.6
+     "med": 110,
+     "p75": 140,
+     "p90": 153,
+     "mean": 117.8
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 30,
      "p25": 33,
-     "med": 41,
-     "p75": 45,
-     "p90": 51,
-     "mean": 39.7
+     "med": 42,
+     "p75": 48,
+     "p90": 52,
+     "mean": 41.3
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -2495,7 +2487,7 @@
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 13
+     "mean": 13.2
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -2506,7 +2498,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.38,
+    "bothPerShow": 0.33,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -2546,22 +2538,22 @@
      "p25": 5,
      "med": 5,
      "p75": 6,
-     "p90": 7,
-     "mean": 5.5
+     "p90": 6,
+     "mean": 5.3
     },
     "comesTrueGapSecs": {
-     "n": 133,
+     "n": 126,
      "p10": 3.6,
-     "p25": 9.4,
-     "med": 16.3,
+     "p25": 7.8,
+     "med": 16.6,
      "p75": 46.6,
-     "p90": 99.6,
-     "mean": 34.4
+     "p90": 108.8,
+     "mean": 34.9
     },
     "aimedShotsAtRed": {
-     "attempts": 67,
-     "onAir": 51,
-     "hitRed": 51,
+     "attempts": 66,
+     "onAir": 50,
+     "hitRed": 50,
      "rate": 0.76,
      "rateWhenHit": 1
     },
@@ -2570,24 +2562,24 @@
    "flail-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 150,
-     "p10": 12.7,
-     "p25": 22.9,
-     "med": 33.1,
-     "p75": 51,
-     "p90": 67.6,
-     "mean": 37.1
+     "n": 149,
+     "p10": 11.7,
+     "p25": 20.4,
+     "med": 31.1,
+     "p75": 46.1,
+     "p90": 68.6,
+     "mean": 36.2
     },
     "onAirSecs": {
      "n": 24,
      "p10": 237,
-     "p25": 275.3,
-     "med": 287.1,
+     "p25": 265.5,
+     "med": 282.5,
      "p75": 318.4,
-     "p90": 338.1,
-     "mean": 290.7
+     "p90": 336.9,
+     "mean": 287.3
     },
-    "naturalSignOff": 0.708,
+    "naturalSignOff": 0.667,
     "tiers": {
      "good": 17,
      "great": 7
@@ -2603,12 +2595,12 @@
     },
     "listeners": {
      "n": 24,
-     "p10": 36573,
+     "p10": 40130,
      "p25": 60847,
      "med": 75395,
      "p75": 91032,
-     "p90": 105807,
-     "mean": 73481.7
+     "p90": 112347,
+     "mean": 75868.1
     },
     "perShow": {
      "clean": 6,
@@ -2622,20 +2614,20 @@
     "showSecs": {
      "n": 24,
      "p10": 262.1,
-     "p25": 298.4,
-     "med": 322.3,
-     "p75": 351.9,
-     "p90": 364.3,
-     "mean": 317.9
+     "p25": 294.4,
+     "med": 312.3,
+     "p75": 344.8,
+     "p90": 361.9,
+     "mean": 314.6
     },
     "coverMs": {
-     "n": 134,
+     "n": 133,
      "p10": 596.7,
-     "p25": 613.7,
+     "p25": 613.3,
      "med": 638.3,
      "p75": 648,
      "p90": 668.3,
-     "mean": 633
+     "mean": 633.3
     },
     "finaleSecs": {
      "n": 24,
@@ -2695,53 +2687,53 @@
     "closingSharePct": {
      "n": 24,
      "p10": 24.9,
-     "p25": 25,
+     "p25": 24.9,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 25
+     "mean": 24.7
     },
     "listenersBySource": {
-     "playfield": 13359,
-     "DEAD AIR: BALL DRAINED": -7625,
-     "MISSED CUE": -3312,
-     "FOOTSTEPS": 3219,
-     "A-I-R: ON AIR BONUS": 3708,
-     "AD-LIB": 12323,
-     "ON CUE": 13275,
-     "OUTLANE SAVE": 1687,
-     "STILL ON CUE: COWBELL": 63,
-     "JACKPOT": 5542,
-     "CLOSING": 18347,
-     "STILL ON CUE: PHONE": 375,
-     "GALLOP LANE": 1354,
-     "SPONSOR ORBIT": 792,
+     "playfield": 13505,
+     "DEAD AIR: BALL DRAINED": -7437,
+     "MISSED CUE": -3375,
+     "FOOTSTEPS": 3250,
+     "A-I-R: ON AIR BONUS": 4083,
+     "AD-LIB": 12458,
+     "OUTLANE SAVE": 1677,
+     "ON CUE": 13713,
+     "JACKPOT": 6125,
+     "CLOSING": 18723,
+     "STILL ON CUE: PHONE": 438,
+     "GALLOP LANE": 1437,
+     "SPONSOR ORBIT": 771,
      "STILL ON CUE: MOTOR": 125,
-     "STILL ON CUE: SIREN": 125,
+     "STILL ON CUE: SIREN": 188,
      "STILL ON CUE: BIRDS": 63,
-     "STILL ON CUE: DOOR SLAM": 63
+     "STILL ON CUE: DOOR SLAM": 63,
+     "STILL ON CUE: KNOCK": 63
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 123,
-     "p10": 0.6,
+     "n": 124,
+     "p10": 0.5,
      "p25": 2.3,
-     "med": 4.8,
-     "p75": 8.3,
+     "med": 4.6,
+     "p75": 8.5,
      "p90": 13.9,
-     "mean": 6.1
+     "mean": 6
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
       "p10": 3,
-      "p25": 5,
+      "p25": 4,
       "med": 7,
       "p75": 8,
       "p90": 9,
-      "mean": 6.1
+      "mean": 6
      },
      "longest": {
       "n": 24,
@@ -2807,18 +2799,18 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 30,
-       "p25": 35,
-       "med": 42,
-       "p75": 44,
+       "p10": 31,
+       "p25": 39,
+       "med": 43,
+       "p75": 45,
        "p90": 46,
-       "mean": 39.6
+       "mean": 40.8
       },
       "longest": {
        "n": 24,
        "p10": 3,
        "p25": 4,
-       "med": 5,
+       "med": 4,
        "p75": 5,
        "p90": 6,
        "mean": 4.5
@@ -2830,14 +2822,14 @@
        "med": 0,
        "p75": 0,
        "p90": 1,
-       "mean": 0.1
+       "mean": 0.2
       },
       "byState": {
-       "plunger": 4.8,
-       "high": 16.2,
-       "low": 15.7,
-       "between": 1.4,
-       "multi": 1.4
+       "plunger": 4.9,
+       "high": 17,
+       "low": 16.2,
+       "between": 1.6,
+       "multi": 1.3
       },
       "longOnes": [
        [
@@ -2854,14 +2846,19 @@
         13,
         6,
         "high"
+       ],
+       [
+        92,
+        6,
+        "high"
        ]
       ]
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.3,
-     "BACK TO BACK": 0.72,
-     "ROUND TRIP": 0.28
+     "QUICK DRAW": 1.34,
+     "BACK TO BACK": 0.77,
+     "ROUND TRIP": 0.32
     },
     "outlaneSavesPerShow": {
      "n": 24,
@@ -2879,7 +2876,7 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.6
+     "mean": 2.5
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -2888,25 +2885,25 @@
      "med": 0,
      "p75": 0,
      "p90": 1,
-     "mean": 0.2
+     "mean": 0.1
     },
     "windMachineTurnsPerShow": {
      "n": 24,
      "p10": 160,
-     "p25": 174,
-     "med": 195,
+     "p25": 171,
+     "med": 194,
      "p75": 220,
      "p90": 232,
-     "mean": 192.8
+     "mean": 191.5
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 56,
      "p25": 67,
      "med": 75,
-     "p75": 83,
+     "p75": 82,
      "p90": 86,
-     "mean": 73.3
+     "mean": 72.8
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -2915,7 +2912,7 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.9
+     "mean": 2.8
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
@@ -2924,7 +2921,7 @@
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.9
+     "mean": 12.8
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -2935,7 +2932,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.5,
+    "bothPerShow": 0.58,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -2973,7 +2970,7 @@
      "n": 24,
      "p10": 5,
      "p25": 6,
-     "med": 7,
+     "med": 6,
      "p75": 7,
      "p90": 8,
      "mean": 6.3
@@ -2983,9 +2980,9 @@
      "p10": 3.6,
      "p25": 9.4,
      "med": 23.6,
-     "p75": 47,
-     "p90": 90.8,
-     "mean": 35.2
+     "p75": 47.3,
+     "p90": 86.5,
+     "mean": 35.1
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -2999,30 +2996,32 @@
    "dumb-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 50,
-     "p10": 28.1,
+     "n": 49,
+     "p10": 27.9,
      "p25": 40.8,
-     "med": 61.4,
-     "p75": 96.8,
-     "p90": 143.7,
-     "mean": 73.8
+     "med": 63.6,
+     "p75": 101.2,
+     "p90": 135.2,
+     "mean": 75.9
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 243.2,
+     "p10": 258,
      "p25": 263.5,
      "med": 272.4,
      "p75": 289.8,
      "p90": 296.7,
-     "mean": 270.7
+     "mean": 272
     },
     "naturalSignOff": 1,
     "tiers": {
-     "great": 24
+     "great": 23,
+     "good": 1
     },
     "endings": {
-     "cow-horse-storm": 23,
-     "cow-horse": 1
+     "cow-horse-storm": 22,
+     "cow-horse": 1,
+     "cow-horse-storm (flop)": 1
     },
     "headlines": {
      "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 23,
@@ -3030,15 +3029,15 @@
     },
     "listeners": {
      "n": 24,
-     "p10": 87253,
-     "p25": 101728,
-     "med": 121798,
+     "p10": 86668,
+     "p25": 99752,
+     "med": 123780,
      "p75": 143563,
-     "p90": 171007,
-     "mean": 122789.9
+     "p90": 187230,
+     "mean": 125556.6
     },
     "perShow": {
-     "clean": 7,
+     "clean": 8,
      "wrong": 5,
      "missed": 1,
      "thingsCameTrue": 5,
@@ -3048,40 +3047,40 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 270.2,
-     "p25": 286.5,
+     "p10": 280,
+     "p25": 289.7,
      "med": 296.4,
      "p75": 313.7,
      "p90": 320.3,
-     "mean": 295.9
+     "mean": 297.3
     },
     "coverMs": {
-     "n": 147,
+     "n": 145,
      "p10": 593.3,
      "p25": 613.3,
-     "med": 631.3,
-     "p75": 647,
+     "med": 630.3,
+     "p75": 648,
      "p90": 668.3,
-     "mean": 629.4
+     "mean": 629.5
     },
     "finaleSecs": {
      "n": 24,
      "p10": 24.5,
      "p25": 24.5,
-     "med": 24.6,
+     "med": 24.5,
      "p75": 24.6,
      "p90": 24.6,
-     "mean": 24.6
+     "mean": 24.5
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
      "p10": 0,
      "p25": 1,
-     "med": 1,
+     "med": 2,
      "p75": 3,
      "p90": 3,
-     "mean": 1.7
+     "mean": 1.8
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -3129,23 +3128,23 @@
      "mean": 24.7
     },
     "listenersBySource": {
-     "playfield": 15482,
-     "AD-LIB": 18427,
-     "FOOTSTEPS": 4563,
-     "ON CUE": 19900,
-     "OUTLANE SAVE": 1969,
-     "DEAD AIR: BALL DRAINED": -3125,
-     "JACKPOT": 17250,
-     "MISSED CUE": -2000,
-     "A-I-R: ON AIR BONUS": 4458,
-     "SPONSOR ORBIT": 1354,
-     "CLOSING": 30346,
-     "STILL ON CUE: DOOR OPEN": 125,
-     "GALLOP LANE": 2542,
-     "STILL ON CUE: KNOCK": 438,
+     "playfield": 15827,
+     "AD-LIB": 18865,
+     "FOOTSTEPS": 4594,
+     "ON CUE": 20588,
+     "OUTLANE SAVE": 1896,
+     "DEAD AIR: BALL DRAINED": -3062,
+     "JACKPOT": 18396,
+     "MISSED CUE": -2187,
+     "A-I-R: ON AIR BONUS": 4125,
+     "SPONSOR ORBIT": 1521,
+     "CLOSING": 31038,
+     "GALLOP LANE": 2333,
+     "STILL ON CUE: KNOCK": 250,
+     "STILL ON CUE: MOTOR": 375,
+     "STILL ON CUE: DOOR OPEN": 63,
      "STILL ON CUE: BIRDS": 438,
      "STILL ON CUE: PHONE": 375,
-     "STILL ON CUE: MOTOR": 125,
      "STILL ON CUE: COWBELL": 63,
      "STILL ON CUE: DOOR SLAM": 63
     },
@@ -3154,11 +3153,11 @@
     "cueHitSecs": {
      "n": 155,
      "p10": 0.5,
-     "p25": 1.8,
-     "med": 4.1,
+     "p25": 1.9,
+     "med": 4.2,
      "p75": 7.4,
      "p90": 11.4,
-     "mean": 5.1
+     "mean": 5.2
     },
     "missingAudio": 0,
     "funAudit": {
@@ -3168,8 +3167,8 @@
       "p25": 3,
       "med": 4,
       "p75": 5,
-      "p90": 6,
-      "mean": 4
+      "p90": 7,
+      "mean": 4.1
      },
      "longest": {
       "n": 24,
@@ -3178,7 +3177,7 @@
       "med": 2,
       "p75": 3,
       "p90": 3,
-      "mean": 2
+      "mean": 2.1
      },
      "stretches4plus": {
       "n": 24,
@@ -3192,7 +3191,8 @@
      "byState": {
       "high": 2.3,
       "low": 0.9,
-      "plunger": 0.1
+      "plunger": 0.1,
+      "multi": 0
      },
      "longOnes": [
       [
@@ -3211,10 +3211,10 @@
        "n": 24,
        "p10": 23,
        "p25": 25,
-       "med": 28,
+       "med": 30,
        "p75": 32,
        "p90": 36,
-       "mean": 28.5
+       "mean": 28.7
       },
       "longest": {
        "n": 24,
@@ -3223,7 +3223,7 @@
        "med": 4,
        "p75": 5,
        "p90": 5,
-       "mean": 4.2
+       "mean": 4.1
       },
       "stretches6plus": {
        "n": 24,
@@ -3236,9 +3236,9 @@
       },
       "byState": {
        "plunger": 2.4,
-       "high": 15.9,
-       "low": 6.8,
-       "between": 0.2,
+       "high": 16.3,
+       "low": 6.9,
+       "between": 0.1,
        "multi": 2.4
       },
       "longOnes": [
@@ -3256,18 +3256,18 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.6,
-     "BACK TO BACK": 1.01,
+     "QUICK DRAW": 1.56,
+     "BACK TO BACK": 1.1,
      "ROUND TRIP": 0.36
     },
     "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 7,
+     "p10": 6,
      "p25": 8,
      "med": 9,
      "p75": 11,
      "p90": 12,
-     "mean": 9.5
+     "mean": 9
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -3291,19 +3291,19 @@
      "n": 24,
      "p10": 104,
      "p25": 129,
-     "med": 155,
-     "p75": 166,
-     "p90": 180,
-     "mean": 148.1
+     "med": 150,
+     "p75": 163,
+     "p90": 175,
+     "mean": 146.3
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 42,
-     "p25": 46,
+     "p25": 47,
      "med": 52,
      "p75": 62,
-     "p90": 73,
-     "mean": 55
+     "p90": 69,
+     "mean": 54
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -3312,7 +3312,7 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.9
+     "mean": 3
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
@@ -3321,7 +3321,7 @@
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 13.2
+     "mean": 13.3
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -3369,20 +3369,20 @@
     "comesTruePerShow": {
      "n": 24,
      "p10": 6,
-     "p25": 7,
+     "p25": 6,
      "med": 7,
      "p75": 8,
      "p90": 8,
-     "mean": 7.2
+     "mean": 7
     },
     "comesTrueGapSecs": {
-     "n": 172,
+     "n": 168,
      "p10": 3.6,
-     "p25": 9.6,
+     "p25": 9,
      "med": 23.4,
-     "p75": 41.7,
-     "p90": 60.7,
-     "mean": 28.8
+     "p75": 43.8,
+     "p90": 63.3,
+     "mean": 29
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -3391,7 +3391,7 @@
      "rate": null,
      "rateWhenHit": null
     },
-    "celebrated": 24
+    "celebrated": 23
    },
    "track-ep1": {
     "shows": 24,
@@ -3400,18 +3400,18 @@
      "p10": 25.8,
      "p25": 45,
      "med": 73.9,
-     "p75": 100.8,
+     "p75": 96,
      "p90": 126.2,
-     "mean": 76.5
+     "mean": 75.9
     },
     "onAirSecs": {
      "n": 24,
      "p10": 250.3,
      "p25": 261.6,
      "med": 269.6,
-     "p75": 286.4,
+     "p75": 287.3,
      "p90": 293.8,
-     "mean": 272.9
+     "mean": 273.2
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -3434,7 +3434,7 @@
      "med": 123593,
      "p75": 168178,
      "p90": 224885,
-     "mean": 137769.7
+     "mean": 137166.4
     },
     "perShow": {
      "clean": 7,
@@ -3450,18 +3450,18 @@
      "p10": 272.9,
      "p25": 284.1,
      "med": 293.6,
-     "p75": 311.7,
+     "p75": 312.4,
      "p90": 317.4,
-     "mean": 296.7
+     "mean": 297
     },
     "coverMs": {
-     "n": 146,
+     "n": 147,
      "p10": 593.3,
-     "p25": 610,
+     "p25": 603.3,
      "med": 638.3,
      "p75": 655,
      "p90": 668.3,
-     "mean": 623.6
+     "mean": 622.8
     },
     "finaleSecs": {
      "n": 24,
@@ -3480,7 +3480,7 @@
      "med": 1,
      "p75": 2,
      "p90": 3,
-     "mean": 1.3
+     "mean": 1.5
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -3528,33 +3528,33 @@
      "mean": 24.9
     },
     "listenersBySource": {
-     "playfield": 16239,
-     "AD-LIB": 18875,
-     "OUTLANE SAVE": 2042,
-     "SPONSOR ORBIT": 1208,
-     "ON CUE": 17538,
-     "FOOTSTEPS": 4625,
+     "playfield": 16254,
+     "AD-LIB": 18781,
+     "OUTLANE SAVE": 1990,
+     "SPONSOR ORBIT": 1146,
+     "ON CUE": 17350,
+     "FOOTSTEPS": 4719,
      "DEAD AIR: BALL DRAINED": -2875,
-     "JACKPOT": 28042,
-     "GALLOP LANE": 1979,
-     "STILL ON CUE: MOTOR": 250,
+     "JACKPOT": 28188,
+     "GALLOP LANE": 1833,
+     "STILL ON CUE: MOTOR": 313,
      "MISSED CUE": -2687,
-     "A-I-R: ON AIR BONUS": 7042,
-     "CLOSING": 34305,
+     "A-I-R: ON AIR BONUS": 6875,
+     "CLOSING": 34156,
      "STILL ON CUE: DOOR SLAM": 375,
-     "STILL ON CUE: COWBELL": 313,
      "STILL ON CUE: BIRDS": 125,
-     "STILL ON CUE: PHONE": 375
+     "STILL ON CUE: PHONE": 375,
+     "STILL ON CUE: COWBELL": 250
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 143,
+     "n": 142,
      "p10": 0.4,
      "p25": 1.3,
      "med": 3.6,
      "p75": 7.8,
-     "p90": 11.5,
+     "p90": 11.6,
      "mean": 5
     },
     "missingAudio": 0,
@@ -3600,8 +3600,8 @@
        "p25": 24,
        "med": 28,
        "p75": 32,
-       "p90": 36,
-       "mean": 28
+       "p90": 33,
+       "mean": 27.5
       },
       "longest": {
        "n": 24,
@@ -3610,7 +3610,7 @@
        "med": 4,
        "p75": 5,
        "p90": 6,
-       "mean": 4
+       "mean": 3.9
       },
       "stretches6plus": {
        "n": 24,
@@ -3619,13 +3619,13 @@
        "med": 0,
        "p75": 0,
        "p90": 1,
-       "mean": 0.2
+       "mean": 0.1
       },
       "byState": {
-       "plunger": 2.2,
-       "low": 6.2,
-       "high": 17,
-       "multi": 1.7,
+       "plunger": 2.1,
+       "low": 5.9,
+       "high": 16.8,
+       "multi": 1.8,
        "between": 0.1
       },
       "longOnes": [
@@ -3640,11 +3640,6 @@
         "high"
        ],
        [
-        135,
-        6,
-        "high"
-       ],
-       [
         56,
         6,
         "high"
@@ -3653,7 +3648,7 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 2.11,
+     "QUICK DRAW": 2.17,
      "BACK TO BACK": 0.97,
      "ROUND TRIP": 0.24
     },
@@ -3664,7 +3659,7 @@
      "med": 9,
      "p75": 10,
      "p90": 13,
-     "mean": 9.5
+     "mean": 9.3
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -3673,34 +3668,34 @@
      "med": 4,
      "p75": 4,
      "p90": 5,
-     "mean": 3.7
+     "mean": 3.8
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
      "p10": 0,
      "p25": 0,
      "med": 0,
-     "p75": 1,
+     "p75": 0,
      "p90": 1,
-     "mean": 0.4
+     "mean": 0.2
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 87,
+     "p10": 95,
      "p25": 107,
-     "med": 131,
-     "p75": 173,
-     "p90": 181,
-     "mean": 132.3
+     "med": 125,
+     "p75": 159,
+     "p90": 178,
+     "mean": 129.2
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 40,
      "p25": 46,
-     "med": 53,
-     "p75": 65,
-     "p90": 71,
-     "mean": 53.9
+     "med": 52,
+     "p75": 59,
+     "p90": 69,
+     "mean": 52.5
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -3714,11 +3709,11 @@
     "spinnerTurnsPeakPerSec": {
      "n": 24,
      "p10": 8,
-     "p25": 11,
+     "p25": 13,
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.4
+     "mean": 12.7
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -3729,7 +3724,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.79,
+    "bothPerShow": 0.83,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -3766,20 +3761,20 @@
     "comesTruePerShow": {
      "n": 24,
      "p10": 5,
-     "p25": 7,
+     "p25": 6,
      "med": 7,
      "p75": 8,
      "p90": 8,
      "mean": 7
     },
     "comesTrueGapSecs": {
-     "n": 168,
+     "n": 167,
      "p10": 3.6,
      "p25": 8.7,
      "med": 23.9,
      "p75": 40,
-     "p90": 62.7,
-     "mean": 29
+     "p90": 62.4,
+     "mean": 29.1
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -3793,22 +3788,22 @@
    "curious-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 56,
-     "p10": 27.1,
-     "p25": 45.4,
-     "med": 67.6,
+     "n": 53,
+     "p10": 33.8,
+     "p25": 50.3,
+     "med": 65.4,
      "p75": 95,
-     "p90": 136.7,
-     "mean": 74.3
+     "p90": 138.6,
+     "mean": 77.1
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 255.3,
+     "p10": 252,
      "p25": 267.6,
-     "med": 278.4,
-     "p75": 297.6,
+     "med": 281.2,
+     "p75": 297.8,
      "p90": 317.5,
-     "mean": 281.5
+     "mean": 283.3
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -3828,11 +3823,11 @@
     "listeners": {
      "n": 24,
      "p10": 82092,
-     "p25": 101680,
-     "med": 118097,
+     "p25": 101477,
+     "med": 121190,
      "p75": 139973,
      "p90": 198922,
-     "mean": 126692.8
+     "mean": 126447.2
     },
     "perShow": {
      "clean": 7,
@@ -3845,21 +3840,21 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 283.2,
-     "p25": 287.4,
-     "med": 304.2,
-     "p75": 321.1,
+     "p10": 271.1,
+     "p25": 291.6,
+     "med": 306.7,
+     "p75": 321.8,
      "p90": 336.6,
-     "mean": 305.2
+     "mean": 307
     },
     "coverMs": {
-     "n": 144,
+     "n": 142,
      "p10": 593.3,
-     "p25": 603.3,
+     "p25": 610,
      "med": 638.3,
      "p75": 648,
      "p90": 668.3,
-     "mean": 628.8
+     "mean": 629.2
     },
     "finaleSecs": {
      "n": 24,
@@ -3874,11 +3869,11 @@
     "finaleGoldRunHits": {
      "n": 24,
      "p10": 0,
-     "p25": 1,
+     "p25": 0,
      "med": 1,
      "p75": 2,
-     "p90": 3,
-     "mean": 1.3
+     "p90": 2,
+     "mean": 1.1
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -3918,7 +3913,7 @@
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
+     "p10": 24.7,
      "p25": 25,
      "med": 25,
      "p75": 25,
@@ -3926,22 +3921,22 @@
      "mean": 24.9
     },
     "listenersBySource": {
-     "playfield": 16075,
-     "MISSED CUE": -2750,
-     "AD-LIB": 18042,
-     "OUTLANE SAVE": 2021,
-     "DEAD AIR: BALL DRAINED": -3437,
-     "JACKPOT": 20208,
-     "FOOTSTEPS": 4719,
-     "SPONSOR ORBIT": 1417,
-     "A-I-R: ON AIR BONUS": 6000,
-     "ON CUE": 19100,
-     "CLOSING": 31528,
-     "GALLOP LANE": 2146,
-     "STILL ON CUE: KNOCK": 188,
+     "playfield": 16137,
+     "MISSED CUE": -2875,
+     "AD-LIB": 17510,
+     "OUTLANE SAVE": 1969,
+     "DEAD AIR: BALL DRAINED": -3312,
+     "FOOTSTEPS": 4844,
+     "ON CUE": 18725,
+     "JACKPOT": 21417,
+     "A-I-R: ON AIR BONUS": 5542,
+     "CLOSING": 31450,
+     "GALLOP LANE": 2313,
+     "SPONSOR ORBIT": 1354,
+     "STILL ON CUE: KNOCK": 250,
      "STILL ON CUE: PHONE": 438,
-     "STILL ON CUE: MOTOR": 563,
-     "STILL ON CUE: DOOR SLAM": 250,
+     "STILL ON CUE: MOTOR": 313,
+     "STILL ON CUE: DOOR SLAM": 188,
      "STILL ON CUE: DOOR OPEN": 63,
      "STILL ON CUE: SIREN": 63,
      "STILL ON CUE: BIRDS": 63
@@ -3951,22 +3946,22 @@
     "cueHitSecs": {
      "n": 148,
      "p10": 0.6,
-     "p25": 1.7,
-     "med": 4.5,
-     "p75": 9.3,
+     "p25": 1.9,
+     "med": 4.7,
+     "p75": 9.1,
      "p90": 13.4,
-     "mean": 5.7
+     "mean": 5.8
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
-      "p10": 2,
+      "p10": 1,
       "p25": 3,
       "med": 4,
       "p75": 5,
       "p90": 6,
-      "mean": 3.8
+      "mean": 3.7
      },
      "longest": {
       "n": 24,
@@ -3988,7 +3983,7 @@
      },
      "byState": {
       "low": 0.9,
-      "high": 2,
+      "high": 1.9,
       "plunger": 0,
       "multi": 0
      },
@@ -3997,18 +3992,18 @@
       "secs": {
        "n": 24,
        "p10": 18,
-       "p25": 22,
-       "med": 30,
+       "p25": 21,
+       "med": 28,
        "p75": 34,
-       "p90": 36,
-       "mean": 27.8
+       "p90": 37,
+       "mean": 27.6
       },
       "longest": {
        "n": 24,
        "p10": 3,
-       "p25": 4,
+       "p25": 3,
        "med": 4,
-       "p75": 5,
+       "p75": 6,
        "p90": 6,
        "mean": 4.5
       },
@@ -4017,21 +4012,26 @@
        "p10": 0,
        "p25": 0,
        "med": 0,
-       "p75": 0,
+       "p75": 1,
        "p90": 1,
-       "mean": 0.2
+       "mean": 0.3
       },
       "byState": {
        "plunger": 2.1,
-       "low": 7.2,
-       "high": 15.5,
-       "between": 0.2,
-       "multi": 2.2
+       "low": 6.5,
+       "high": 16.3,
+       "between": 0.4,
+       "multi": 1.9
       },
       "longOnes": [
        [
         46,
         11,
+        "high"
+       ],
+       [
+        73,
+        6,
         "high"
        ],
        [
@@ -4058,54 +4058,54 @@
      }
     },
     "combosPerShow": {
-     "ROUND TRIP": 0.4,
-     "QUICK DRAW": 1.61,
-     "BACK TO BACK": 1
+     "QUICK DRAW": 1.59,
+     "BACK TO BACK": 1.06,
+     "ROUND TRIP": 0.32
     },
     "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 7,
+     "p10": 6,
      "p25": 8,
      "med": 10,
-     "p75": 11,
-     "p90": 14,
-     "mean": 9.8
+     "p75": 12,
+     "p90": 12,
+     "mean": 9.7
     },
     "footstepsAwardsPerShow": {
      "n": 24,
      "p10": 3,
-     "p25": 3,
+     "p25": 4,
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.7
+     "mean": 3.8
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
      "p10": 0,
      "p25": 0,
      "med": 0,
-     "p75": 1,
+     "p75": 0,
      "p90": 1,
-     "mean": 0.3
+     "mean": 0.2
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 101,
-     "p25": 121,
-     "med": 135,
-     "p75": 160,
-     "p90": 168,
-     "mean": 137
+     "p10": 102,
+     "p25": 114,
+     "med": 133,
+     "p75": 158,
+     "p90": 165,
+     "mean": 133.4
     },
     "spinnerSoundsPerShow": {
      "n": 24,
-     "p10": 40,
+     "p10": 41,
      "p25": 47,
-     "med": 53,
-     "p75": 61,
+     "med": 52,
+     "p75": 60,
      "p90": 67,
-     "mean": 53.9
+     "mean": 53
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -4118,12 +4118,12 @@
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
-     "p10": 11,
+     "p10": 10,
      "p25": 12,
      "med": 13,
      "p75": 14,
      "p90": 14,
-     "mean": 12.8
+     "mean": 12.6
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -4134,7 +4134,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.88,
+    "bothPerShow": 0.83,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -4170,27 +4170,27 @@
     },
     "comesTruePerShow": {
      "n": 24,
-     "p10": 6,
+     "p10": 5,
      "p25": 6,
      "med": 7,
-     "p75": 8,
+     "p75": 7,
      "p90": 8,
-     "mean": 6.9
+     "mean": 6.8
     },
     "comesTrueGapSecs": {
-     "n": 165,
+     "n": 163,
      "p10": 3.6,
-     "p25": 9.6,
-     "med": 24.3,
-     "p75": 43.6,
-     "p90": 63.8,
-     "mean": 29.5
+     "p25": 9,
+     "med": 24.5,
+     "p75": 43.7,
+     "p90": 64.8,
+     "mean": 30.3
     },
     "aimedShotsAtRed": {
-     "attempts": 34,
-     "onAir": 18,
-     "hitRed": 18,
-     "rate": 0.53,
+     "attempts": 31,
+     "onAir": 17,
+     "hitRed": 17,
+     "rate": 0.55,
      "rateWhenHit": 1
     },
     "celebrated": 21
@@ -4198,55 +4198,48 @@
    "aim-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 29,
-     "p10": 45,
-     "p25": 73.2,
-     "med": 92.3,
-     "p75": 114.3,
-     "p90": 158,
-     "mean": 97.8
+     "n": 27,
+     "p10": 39.5,
+     "p25": 61.4,
+     "med": 81,
+     "p75": 113.5,
+     "p90": 145.8,
+     "mean": 85.4
     },
     "onAirSecs": {
      "n": 24,
-     "p10": 230.9,
-     "p25": 251,
-     "med": 267.5,
-     "p75": 290.2,
-     "p90": 293.8,
-     "mean": 268
+     "p10": 232.7,
+     "p25": 262.2,
+     "med": 280.2,
+     "p75": 289.4,
+     "p90": 300.2,
+     "mean": 273.9
     },
     "naturalSignOff": 1,
     "tiers": {
-     "good": 3,
-     "great": 21
+     "great": 22,
+     "good": 2
     },
     "endings": {
-     "cow-horse-storm (flop)": 2,
-     "cow-horse": 3,
-     "cow-horse-storm": 16,
-     "storm": 1,
-     "cow": 1,
-     "cow (flop)": 1
+     "cow-horse-storm": 22,
+     "cow-horse-storm (flop)": 2
     },
     "headlines": {
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 18,
-     "COW AND HORSE JOIN THE FIRE CAMPAIGN": 3,
-     "FIRE CAMPAIGN WASHED OUT BY STUDIO STORM": 1,
-     "COW ANSWERS RANGER TELEPHONE": 2
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 24
     },
     "listeners": {
      "n": 24,
-     "p10": 57247,
-     "p25": 69038,
-     "med": 114687,
-     "p75": 139007,
-     "p90": 236040,
-     "mean": 129500.1
+     "p10": 71958,
+     "p25": 113093,
+     "med": 146673,
+     "p75": 193527,
+     "p90": 235998,
+     "mean": 157709.5
     },
     "perShow": {
-     "clean": 7,
-     "wrong": 3,
-     "missed": 2,
+     "clean": 9,
+     "wrong": 4,
+     "missed": 1,
      "thingsCameTrue": 5,
      "storiesOnPurpose": 0,
      "standByBalls": 0,
@@ -4254,35 +4247,35 @@
     },
     "showSecs": {
      "n": 24,
-     "p10": 257.3,
-     "p25": 277.4,
-     "med": 293.2,
-     "p75": 310.9,
-     "p90": 324.7,
-     "mean": 292.3
+     "p10": 259.9,
+     "p25": 283.9,
+     "med": 303.5,
+     "p75": 313.3,
+     "p90": 332.8,
+     "mean": 298.2
     },
     "coverMs": {
-     "n": 105,
-     "p10": 593.3,
-     "p25": 607.3,
-     "med": 622.7,
+     "n": 112,
+     "p10": 596.7,
+     "p25": 613.3,
+     "med": 630,
      "p75": 651.7,
      "p90": 668.3,
-     "mean": 625.1
+     "mean": 627.6
     },
     "finaleSecs": {
      "n": 24,
      "p10": 24.5,
      "p25": 24.5,
-     "med": 24.5,
+     "med": 24.6,
      "p75": 24.6,
      "p90": 24.6,
-     "mean": 24.5
+     "mean": 24.6
     },
     "finaleReached": 24,
     "finaleGoldRunHits": {
      "n": 24,
-     "p10": 1,
+     "p10": 0,
      "p25": 1,
      "med": 1,
      "p75": 2,
@@ -4300,12 +4293,12 @@
     },
     "finaleToys": {
      "n": 24,
-     "p10": 2,
+     "p10": 4,
      "p25": 4,
      "med": 4,
      "p75": 4,
      "p90": 4,
-     "mean": 3.6
+     "mean": 4
     },
     "rehearsalCowAtSecs": {
      "n": 24,
@@ -4327,55 +4320,56 @@
     },
     "closingSharePct": {
      "n": 24,
-     "p10": 24.9,
-     "p25": 24.9,
+     "p10": 24.7,
+     "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 24.9
+     "mean": 24.8
     },
     "listenersBySource": {
-     "playfield": 12067,
-     "OUTLANE SAVE": 1417,
-     "MISSED CUE": -2750,
-     "SPONSOR ORBIT": 854,
-     "ON CUE": 24213,
-     "AD-LIB": 10177,
-     "DEAD AIR: BALL DRAINED": -1812,
-     "FOOTSTEPS": 3500,
-     "CLOSING": 32293,
-     "STILL ON CUE: KNOCK": 438,
-     "JACKPOT": 31625,
-     "A-I-R: ON AIR BONUS": 4667,
-     "GALLOP LANE": 1688,
-     "STILL ON CUE: DOOR OPEN": 313,
+     "playfield": 13182,
+     "OUTLANE SAVE": 1490,
+     "MISSED CUE": -2250,
+     "SPONSOR ORBIT": 1104,
+     "ON CUE": 28900,
+     "AD-LIB": 11052,
+     "DEAD AIR: BALL DRAINED": -1687,
+     "FOOTSTEPS": 3250,
+     "JACKPOT": 43312,
+     "A-I-R: ON AIR BONUS": 5375,
+     "GALLOP LANE": 2708,
+     "CLOSING": 39086,
+     "STILL ON CUE: COWBELL": 63,
      "STILL ON CUE: DOOR SLAM": 250,
-     "STILL ON CUE: FIGHT": 188,
-     "STILL ON CUE: GEARS": 63,
-     "STILL ON CUE: COWBELL": 125,
-     "STILL ON CUE: MOTOR": 188
+     "STILL ON CUE: DOOR OPEN": 563,
+     "STILL ON CUE: KNOCK": 813,
+     "STILL ON CUE: PHONE": 63,
+     "STILL ON CUE: MOTOR": 63,
+     "STILL ON CUE: THUNDER": 63,
+     "STILL ON CUE: SIREN": 313
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 166,
+     "n": 182,
      "p10": 1.4,
-     "p25": 2.5,
-     "med": 4.6,
-     "p75": 7.8,
-     "p90": 11.9,
-     "mean": 5.5
+     "p25": 2.8,
+     "med": 5,
+     "p75": 9,
+     "p90": 12.7,
+     "mean": 6.1
     },
     "missingAudio": 0,
     "funAudit": {
      "deadSecs": {
       "n": 24,
       "p10": 4,
-      "p25": 5,
-      "med": 7,
-      "p75": 7,
+      "p25": 6,
+      "med": 6,
+      "p75": 8,
       "p90": 9,
-      "mean": 6.3
+      "mean": 6.5
      },
      "longest": {
       "n": 24,
@@ -4396,10 +4390,10 @@
       "mean": 0.1
      },
      "byState": {
-      "low": 4,
-      "high": 2,
-      "multi": 0,
-      "plunger": 0
+      "low": 3.7,
+      "high": 2.5,
+      "plunger": 0,
+      "multi": 0
      },
      "longOnes": [
       [
@@ -4421,12 +4415,12 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 41,
-       "p25": 49,
+       "p10": 48,
+       "p25": 50,
        "med": 53,
        "p75": 57,
-       "p90": 60,
-       "mean": 51.4
+       "p90": 61,
+       "mean": 53.8
       },
       "longest": {
        "n": 24,
@@ -4435,7 +4429,7 @@
        "med": 5,
        "p75": 6,
        "p90": 7,
-       "mean": 5.5
+       "mean": 5.4
       },
       "stretches6plus": {
        "n": 24,
@@ -4444,14 +4438,14 @@
        "med": 0,
        "p75": 1,
        "p90": 1,
-       "mean": 0.4
+       "mean": 0.3
       },
       "byState": {
-       "plunger": 1.7,
-       "low": 30.7,
-       "high": 16.9,
-       "between": 0,
-       "multi": 1.7
+       "plunger": 1.9,
+       "low": 30.5,
+       "high": 18.2,
+       "multi": 2.4,
+       "between": 0.2
       },
       "longOnes": [
        [
@@ -4465,22 +4459,17 @@
         "high"
        ],
        [
-        74,
-        7,
-        "high"
-       ],
-       [
-        163,
-        7,
-        "high"
-       ],
-       [
-        72,
+        73,
         7,
         "low"
        ],
        [
-        170,
+        91,
+        6,
+        "high"
+       ],
+       [
+        75,
         6,
         "high"
        ],
@@ -4490,14 +4479,9 @@
         "high"
        ],
        [
-        91,
+        113,
         6,
         "low"
-       ],
-       [
-        132,
-        6,
-        "high"
        ],
        [
         39,
@@ -4508,18 +4492,18 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.58,
-     "BACK TO BACK": 1.17,
-     "ROUND TRIP": 0.28
+     "BACK TO BACK": 1.22,
+     "QUICK DRAW": 1.64,
+     "ROUND TRIP": 0.4
     },
     "outlaneSavesPerShow": {
      "n": 24,
-     "p10": 4,
+     "p10": 5,
      "p25": 6,
      "med": 7,
      "p75": 9,
-     "p90": 9,
-     "mean": 7
+     "p90": 10,
+     "mean": 7.2
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -4527,35 +4511,35 @@
      "p25": 2,
      "med": 3,
      "p75": 3,
-     "p90": 3,
-     "mean": 2.7
+     "p90": 4,
+     "mean": 2.8
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
      "p10": 0,
      "p25": 0,
      "med": 0,
-     "p75": 0,
+     "p75": 1,
      "p90": 1,
-     "mean": 0.2
+     "mean": 0.3
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 61,
-     "p25": 80,
-     "med": 92,
-     "p75": 112,
-     "p90": 135,
-     "mean": 97.1
+     "p10": 66,
+     "p25": 78,
+     "med": 111,
+     "p75": 136,
+     "p90": 154,
+     "mean": 109.8
     },
     "spinnerSoundsPerShow": {
      "n": 24,
      "p10": 27,
      "p25": 30,
-     "med": 36,
-     "p75": 40,
-     "p90": 49,
-     "mean": 35.6
+     "med": 35,
+     "p75": 45,
+     "p90": 51,
+     "mean": 38.5
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
@@ -4564,16 +4548,16 @@
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 2.8
+     "mean": 3
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
-     "p10": 10,
-     "p25": 11,
-     "med": 12,
+     "p10": 8,
+     "p25": 12,
+     "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 12.3
+     "mean": 12.6
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -4584,7 +4568,7 @@
      "untrue": 0
     },
     "storyShows": 24,
-    "bothPerShow": 0.38,
+    "bothPerShow": 0.71,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayShare": {
@@ -4620,21 +4604,21 @@
     },
     "comesTruePerShow": {
      "n": 24,
-     "p10": 3,
-     "p25": 4,
-     "med": 5,
+     "p10": 5,
+     "p25": 5,
+     "med": 6,
      "p75": 6,
-     "p90": 6,
-     "mean": 5
+     "p90": 7,
+     "mean": 5.8
     },
     "comesTrueGapSecs": {
-     "n": 121,
+     "n": 138,
      "p10": 3.6,
-     "p25": 10.1,
-     "med": 28.4,
-     "p75": 51.4,
-     "p90": 100.8,
-     "mean": 39.4
+     "p25": 8.5,
+     "med": 27.1,
+     "p75": 56.5,
+     "p90": 87.3,
+     "mean": 35.4
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -4643,49 +4627,49 @@
      "rate": null,
      "rateWhenHit": null
     },
-    "celebrated": 21
+    "celebrated": 22
    },
    "chaos-ep1": {
     "shows": 24,
     "ballLifeSecs": {
-     "n": 28,
+     "n": 26,
      "p10": 29.7,
      "p25": 61.7,
      "med": 95.2,
-     "p75": 139.1,
+     "p75": 130.7,
      "p90": 166.2,
-     "mean": 95.1
+     "mean": 93.4
     },
     "onAirSecs": {
      "n": 24,
      "p10": 240,
      "p25": 248.6,
-     "med": 263.1,
-     "p75": 277.8,
-     "p90": 284.6,
-     "mean": 263.4
+     "med": 263,
+     "p75": 277.5,
+     "p90": 284.4,
+     "mean": 261.7
     },
     "naturalSignOff": 1,
     "tiers": {
-     "wild": 21,
-     "great": 3
+     "wild": 19,
+     "great": 5
     },
     "endings": {
-     "cow-horse-storm (wild)": 21,
-     "cow-horse-storm": 3
+     "cow-horse-storm (wild)": 19,
+     "cow-horse-storm": 5
     },
     "headlines": {
-     "THE WILDEST HALF HOUR ON RADIO": 21,
-     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 3
+     "THE WILDEST HALF HOUR ON RADIO": 19,
+     "THE WHOLE ARK ON THE AIR, AND THE NATION LOVED IT": 5
     },
     "listeners": {
      "n": 24,
-     "p10": 94980,
-     "p25": 117965,
-     "med": 149043,
+     "p10": 91508,
+     "p25": 116460,
+     "med": 146850,
      "p75": 191632,
-     "p90": 236818,
-     "mean": 166975.5
+     "p90": 240395,
+     "mean": 165929.5
     },
     "perShow": {
      "clean": 9,
@@ -4700,19 +4684,19 @@
      "n": 24,
      "p10": 263,
      "p25": 269,
-     "med": 287.9,
-     "p75": 302.3,
-     "p90": 311.4,
-     "mean": 287.7
+     "med": 286.5,
+     "p75": 301.6,
+     "p90": 308.9,
+     "mean": 286
     },
     "coverMs": {
-     "n": 123,
+     "n": 122,
      "p10": 593.3,
-     "p25": 620,
+     "p25": 622.3,
      "med": 639,
      "p75": 651.7,
      "p90": 668.3,
-     "mean": 628.9
+     "mean": 630.2
     },
     "finaleSecs": {
      "n": 24,
@@ -4731,7 +4715,7 @@
      "med": 2,
      "p75": 3,
      "p90": 3,
-     "mean": 2.1
+     "mean": 2
     },
     "finaleGoldRunSteps": {
      "n": 24,
@@ -4779,19 +4763,19 @@
      "mean": 24.9
     },
     "listenersBySource": {
-     "playfield": 15513,
-     "ON CUE": 33150,
-     "AD-LIB": 11208,
-     "STILL ON CUE: PHONE": 688,
-     "JACKPOT": 44979,
-     "A-I-R: ON AIR BONUS": 5250,
-     "OUTLANE SAVE": 1813,
-     "FOOTSTEPS": 2688,
-     "SPONSOR ORBIT": 979,
-     "GALLOP LANE": 2313,
-     "MISSED CUE": -1375,
-     "DEAD AIR: BALL DRAINED": -1750,
-     "CLOSING": 41271,
+     "playfield": 15751,
+     "ON CUE": 33088,
+     "AD-LIB": 11281,
+     "STILL ON CUE: PHONE": 813,
+     "JACKPOT": 43771,
+     "A-I-R: ON AIR BONUS": 5167,
+     "OUTLANE SAVE": 1781,
+     "FOOTSTEPS": 2750,
+     "SPONSOR ORBIT": 1042,
+     "GALLOP LANE": 2167,
+     "MISSED CUE": -1312,
+     "DEAD AIR: BALL DRAINED": -1625,
+     "CLOSING": 41008,
      "STILL ON CUE: KNOCK": 63,
      "STILL ON CUE: BIRDS": 125,
      "STILL ON CUE: DOOR SLAM": 63
@@ -4799,13 +4783,13 @@
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 191,
+     "n": 193,
      "p10": 1.1,
-     "p25": 2.1,
+     "p25": 2.3,
      "med": 4.4,
-     "p75": 8.3,
-     "p90": 11.8,
-     "mean": 5.5
+     "p75": 8.7,
+     "p90": 12.2,
+     "mean": 5.7
     },
     "missingAudio": 0,
     "funAudit": {
@@ -4837,7 +4821,7 @@
       "mean": 0.1
      },
      "byState": {
-      "low": 3.5,
+      "low": 3.7,
       "high": 2.4,
       "multi": 0,
       "plunger": 0,
@@ -4863,37 +4847,37 @@
      "quiet": {
       "secs": {
        "n": 24,
-       "p10": 28,
+       "p10": 37,
        "p25": 43,
        "med": 52,
-       "p75": 57,
+       "p75": 58,
        "p90": 59,
-       "mean": 47.9
+       "mean": 49.1
       },
       "longest": {
        "n": 24,
        "p10": 4,
        "p25": 4,
        "med": 4,
-       "p75": 5,
+       "p75": 6,
        "p90": 6,
-       "mean": 4.6
+       "mean": 4.7
       },
       "stretches6plus": {
        "n": 24,
        "p10": 0,
        "p25": 0,
        "med": 0,
-       "p75": 0,
+       "p75": 1,
        "p90": 1,
-       "mean": 0.2
+       "mean": 0.3
       },
       "byState": {
        "plunger": 1.8,
-       "low": 26.8,
-       "high": 14.5,
-       "multi": 3.7,
-       "between": 0.2
+       "low": 27.4,
+       "high": 15,
+       "multi": 3.6,
+       "between": 0.3
       },
       "longOnes": [
        [
@@ -4920,13 +4904,18 @@
         74,
         6,
         "high"
+       ],
+       [
+        96,
+        6,
+        "high"
        ]
       ]
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 1.56,
-     "BACK TO BACK": 2.41,
+     "QUICK DRAW": 1.54,
+     "BACK TO BACK": 2.5,
      "ROUND TRIP": 0.29
     },
     "outlaneSavesPerShow": {
@@ -4936,7 +4925,7 @@
      "med": 8,
      "p75": 10,
      "p90": 11,
-     "mean": 8.5
+     "mean": 8.3
     },
     "footstepsAwardsPerShow": {
      "n": 24,
@@ -4945,7 +4934,7 @@
      "med": 2,
      "p75": 2,
      "p90": 3,
-     "mean": 2.2
+     "mean": 2.3
     },
     "footstepSaveRelightsPerShow": {
      "n": 24,
@@ -4958,30 +4947,30 @@
     },
     "windMachineTurnsPerShow": {
      "n": 24,
-     "p10": 85,
+     "p10": 81,
      "p25": 99,
-     "med": 114,
+     "med": 123,
      "p75": 136,
      "p90": 148,
-     "mean": 121.2
+     "mean": 120.5
     },
     "spinnerSoundsPerShow": {
      "n": 24,
-     "p10": 30,
+     "p10": 29,
      "p25": 35,
      "med": 38,
-     "p75": 45,
+     "p75": 48,
      "p90": 52,
-     "mean": 40.7
+     "mean": 40.8
     },
     "spinnerSoundsPeakPerSec": {
      "n": 24,
-     "p10": 3,
+     "p10": 2,
      "p25": 3,
      "med": 3,
      "p75": 3,
      "p90": 3,
-     "mean": 3
+     "mean": 2.9
     },
     "spinnerTurnsPeakPerSec": {
      "n": 24,
@@ -4990,7 +4979,7 @@
      "med": 14,
      "p75": 14,
      "p90": 14,
-     "mean": 13.2
+     "mean": 13.1
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -5045,19 +5034,19 @@
      "mean": 6.4
     },
     "comesTrueGapSecs": {
-     "n": 153,
+     "n": 154,
      "p10": 3.6,
      "p25": 7.4,
      "med": 19.1,
      "p75": 41.8,
      "p90": 77.5,
-     "mean": 30.4
+     "mean": 30
     },
     "aimedShotsAtRed": {
-     "attempts": 68,
-     "onAir": 45,
-     "hitRed": 45,
-     "rate": 0.66,
+     "attempts": 61,
+     "onAir": 41,
+     "hitRed": 41,
+     "rate": 0.67,
      "rateWhenHit": 1
     },
     "celebrated": 24
@@ -5067,22 +5056,22 @@
    "aim-ep2 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 16,
-     "p10": 31.8,
+     "n": 20,
+     "p10": 33.9,
      "p25": 40.3,
-     "med": 117.5,
-     "p75": 200.3,
-     "p90": 319.4,
-     "mean": 137
+     "med": 109.8,
+     "p75": 177.1,
+     "p90": 257.6,
+     "mean": 117.4
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 401,
-     "p25": 414,
-     "med": 418.6,
-     "p75": 438.2,
-     "p90": 452.1,
-     "mean": 422.4
+     "p10": 376.6,
+     "p25": 403.5,
+     "med": 414.6,
+     "p75": 427.2,
+     "p90": 448.5,
+     "mean": 411.1
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -5096,39 +5085,39 @@
     },
     "listeners": {
      "n": 8,
-     "p10": 129357,
-     "p25": 199853,
-     "med": 280443,
-     "p75": 311327,
-     "p90": 321525,
-     "mean": 249889.3
+     "p10": 155527,
+     "p25": 200108,
+     "med": 255460,
+     "p75": 340763,
+     "p90": 415383,
+     "mean": 259644
     },
     "perShow": {
-     "clean": 15,
+     "clean": 16,
      "wrong": 4,
-     "missed": 2,
-     "thingsCameTrue": 5,
+     "missed": 1,
+     "thingsCameTrue": 6,
      "storiesOnPurpose": 0,
      "standByBalls": 0,
      "drainsOnAir": 2
     },
     "showSecs": {
      "n": 8,
-     "p10": 422.1,
-     "p25": 433.4,
-     "med": 446.2,
-     "p75": 466,
-     "p90": 473.8,
-     "mean": 446.7
+     "p10": 397.8,
+     "p25": 431.8,
+     "med": 438,
+     "p75": 449.8,
+     "p90": 470.2,
+     "mean": 435.4
     },
     "coverMs": {
      "n": 40,
-     "p10": 613.7,
-     "p25": 622.3,
-     "med": 632.3,
-     "p75": 651.7,
-     "p90": 668.3,
-     "mean": 636.7
+     "p10": 605.7,
+     "p25": 620,
+     "med": 639,
+     "p75": 656,
+     "p90": 674,
+     "mean": 638.2
     },
     "finaleSecs": {
      "n": 8,
@@ -5142,12 +5131,12 @@
     "finaleReached": 8,
     "finaleGoldRunHits": {
      "n": 8,
-     "p10": 0,
+     "p10": 1,
      "p25": 1,
      "med": 2,
      "p75": 2,
-     "p90": 3,
-     "mean": 1.5
+     "p90": 5,
+     "mean": 2
     },
     "finaleGoldRunSteps": {
      "n": 8,
@@ -5187,39 +5176,41 @@
     },
     "closingSharePct": {
      "n": 8,
-     "p10": 24.9,
+     "p10": 19.4,
      "p25": 25,
      "med": 25,
      "p75": 25,
      "p90": 25,
-     "mean": 25
+     "mean": 24.3
     },
     "listenersBySource": {
-     "playfield": 26081,
-     "OUTLANE SAVE": 2125,
-     "MISSED CUE": -2250,
-     "ON CUE": 71243,
-     "FOOTSTEPS": 4781,
-     "AD-LIB": 10438,
-     "GALLOP LANE": 3813,
-     "STILL ON CUE: BIRDS": 188,
-     "A-I-R: ON AIR BONUS": 4375,
-     "JACKPOT": 58000,
-     "SPONSOR ORBIT": 1125,
-     "CLOSING": 62409,
-     "DEAD AIR: BALL DRAINED": -3000,
-     "STILL ON CUE: DOOR SLAM": 563
+     "playfield": 26503,
+     "OUTLANE SAVE": 2188,
+     "MISSED CUE": -1500,
+     "ON CUE": 81893,
+     "FOOTSTEPS": 4219,
+     "AD-LIB": 11844,
+     "JACKPOT": 51125,
+     "DEAD AIR: BALL DRAINED": -3750,
+     "A-I-R: ON AIR BONUS": 7000,
+     "CLOSING": 63373,
+     "GALLOP LANE": 3250,
+     "SPONSOR ORBIT": 1063,
+     "STILL ON CUE: KNOCK": 375,
+     "STILL ON CUE: BIRDS": 1313,
+     "STILL ON CUE: DOOR OPEN": 563,
+     "STILL ON CUE: DOOR SLAM": 188
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 114,
-     "p10": 1.5,
-     "p25": 2.6,
-     "med": 5.4,
-     "p75": 9.3,
-     "p90": 14.5,
-     "mean": 6.4
+     "n": 118,
+     "p10": 1.4,
+     "p25": 2.5,
+     "med": 4.5,
+     "p75": 8.6,
+     "p90": 12.4,
+     "mean": 5.9
     },
     "missingAudio": 0,
     "funAudit": {
@@ -5230,16 +5221,16 @@
       "med": 7,
       "p75": 9,
       "p90": 9,
-      "mean": 6.9
+      "mean": 6.8
      },
      "longest": {
       "n": 8,
       "p10": 2,
-      "p25": 2,
+      "p25": 3,
       "med": 3,
       "p75": 3,
       "p90": 4,
-      "mean": 2.8
+      "mean": 2.9
      },
      "stretches4plus": {
       "n": 8,
@@ -5251,8 +5242,8 @@
       "mean": 0.1
      },
      "byState": {
-      "low": 4.7,
-      "high": 2,
+      "low": 4.5,
+      "high": 2.1,
       "plunger": 0.2
      },
      "longOnes": [
@@ -5266,20 +5257,20 @@
       "secs": {
        "n": 8,
        "p10": 39,
-       "p25": 48,
+       "p25": 58,
        "med": 62,
-       "p75": 67,
-       "p90": 67,
-       "mean": 55.6
+       "p75": 64,
+       "p90": 68,
+       "mean": 58.5
       },
       "longest": {
        "n": 8,
        "p10": 4,
        "p25": 5,
-       "med": 6,
+       "med": 7,
        "p75": 9,
        "p90": 10,
-       "mean": 6.4
+       "mean": 6.5
       },
       "stretches6plus": {
        "n": 8,
@@ -5291,11 +5282,11 @@
        "mean": 0.6
       },
       "byState": {
-       "plunger": 2.1,
-       "low": 31.8,
-       "high": 17.9,
-       "multi": 3.8,
-       "between": 0.2
+       "plunger": 2.4,
+       "low": 32.6,
+       "high": 20.9,
+       "multi": 2.5,
+       "between": 0.3
       },
       "longOnes": [
        [
@@ -5314,8 +5305,8 @@
         "high"
        ],
        [
-        88,
-        6,
+        148,
+        7,
         "high"
        ],
        [
@@ -5327,27 +5318,27 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 2.88,
-     "BACK TO BACK": 5.25,
-     "ROUND TRIP": 0.64
+     "QUICK DRAW": 2.75,
+     "BACK TO BACK": 5.63,
+     "ROUND TRIP": 0.51
     },
     "outlaneSavesPerShow": {
      "n": 8,
-     "p10": 7,
+     "p10": 6,
      "p25": 10,
      "med": 11,
-     "p75": 11,
-     "p90": 13,
-     "mean": 10.1
+     "p75": 14,
+     "p90": 15,
+     "mean": 10.6
     },
     "footstepsAwardsPerShow": {
      "n": 8,
-     "p10": 3,
+     "p10": 2,
      "p25": 3,
      "med": 4,
      "p75": 4,
-     "p90": 4,
-     "mean": 3.6
+     "p90": 5,
+     "mean": 3.5
     },
     "footstepSaveRelightsPerShow": {
      "n": 8,
@@ -5355,26 +5346,26 @@
      "p25": 0,
      "med": 0,
      "p75": 1,
-     "p90": 2,
-     "mean": 0.4
+     "p90": 1,
+     "mean": 0.3
     },
     "windMachineTurnsPerShow": {
      "n": 8,
-     "p10": 103,
-     "p25": 114,
-     "med": 145,
-     "p75": 194,
-     "p90": 200,
-     "mean": 147.1
+     "p10": 81,
+     "p25": 127,
+     "med": 158,
+     "p75": 200,
+     "p90": 222,
+     "mean": 151
     },
     "spinnerSoundsPerShow": {
      "n": 8,
-     "p10": 34,
-     "p25": 43,
-     "med": 52,
-     "p75": 66,
-     "p90": 74,
-     "mean": 52
+     "p10": 32,
+     "p25": 52,
+     "med": 55,
+     "p75": 68,
+     "p90": 78,
+     "mean": 55.9
     },
     "spinnerSoundsPeakPerSec": {
      "n": 8,
@@ -5387,12 +5378,12 @@
     },
     "spinnerTurnsPeakPerSec": {
      "n": 8,
-     "p10": 12,
-     "p25": 14,
+     "p10": 9,
+     "p25": 13,
      "med": 14,
-     "p75": 14,
-     "p90": 14,
-     "mean": 13.6
+     "p75": 15,
+     "p90": 15,
+     "mean": 13.1
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -5403,7 +5394,7 @@
      "untrue": 0
     },
     "storyShows": 8,
-    "bothPerShow": 0.25,
+    "bothPerShow": 0.63,
     "finaleRunShows": 8,
     "finaleAllStepsLit": 8,
     "finaleBallInPlayShare": {
@@ -5441,19 +5432,19 @@
      "n": 8,
      "p10": 6,
      "p25": 6,
-     "med": 6,
+     "med": 7,
      "p75": 7,
-     "p90": 7,
-     "mean": 6.4
+     "p90": 8,
+     "mean": 6.8
     },
     "comesTrueGapSecs": {
-     "n": 51,
-     "p10": 4.7,
-     "p25": 11.7,
-     "med": 31.3,
-     "p75": 72.8,
-     "p90": 115.4,
-     "mean": 50.4
+     "n": 54,
+     "p10": 8.7,
+     "p25": 15.3,
+     "med": 36.6,
+     "p75": 68.4,
+     "p90": 131.8,
+     "mean": 51.4
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -5467,22 +5458,22 @@
    "aim-ep1 every": {
     "shows": 8,
     "ballLifeSecs": {
-     "n": 17,
-     "p10": 41.2,
-     "p25": 70.1,
-     "med": 112.1,
-     "p75": 223.4,
-     "p90": 287.5,
-     "mean": 144.7
+     "n": 15,
+     "p10": 47.3,
+     "p25": 70,
+     "med": 93.1,
+     "p75": 177.7,
+     "p90": 229.7,
+     "mean": 123.2
     },
     "onAirSecs": {
      "n": 8,
-     "p10": 449.4,
-     "p25": 477.4,
-     "med": 530.8,
-     "p75": 546.6,
-     "p90": 584.9,
-     "mean": 514.8
+     "p10": 451.3,
+     "p25": 473.2,
+     "med": 477.4,
+     "p75": 506.7,
+     "p90": 526.4,
+     "mean": 484.5
     },
     "naturalSignOff": 1,
     "tiers": {
@@ -5496,45 +5487,45 @@
     },
     "listeners": {
      "n": 8,
-     "p10": 264713,
-     "p25": 285507,
-     "med": 408940,
-     "p75": 418652,
-     "p90": 486608,
-     "mean": 368451.3
+     "p10": 335160,
+     "p25": 408940,
+     "med": 418720,
+     "p75": 506555,
+     "p90": 690780,
+     "mean": 446494.1
     },
     "perShow": {
-     "clean": 21,
-     "wrong": 6,
-     "missed": 5,
-     "thingsCameTrue": 7,
+     "clean": 23,
+     "wrong": 5,
+     "missed": 4,
+     "thingsCameTrue": 8,
      "storiesOnPurpose": 0,
      "standByBalls": 0,
-     "drainsOnAir": 3
+     "drainsOnAir": 2
     },
     "showSecs": {
      "n": 8,
-     "p10": 467.3,
-     "p25": 502.3,
-     "med": 558,
-     "p75": 568.2,
-     "p90": 605.7,
-     "mean": 538.3
+     "p10": 478.8,
+     "p25": 498.6,
+     "med": 502.4,
+     "p75": 528.3,
+     "p90": 547.2,
+     "mean": 508
     },
     "coverMs": {
-     "n": 56,
-     "p10": 583.3,
-     "p25": 603.3,
-     "med": 628.3,
+     "n": 50,
+     "p10": 600,
+     "p25": 613.3,
+     "med": 631.3,
      "p75": 651.7,
      "p90": 668.3,
-     "mean": 607.7
+     "mean": 624.6
     },
     "finaleSecs": {
      "n": 8,
      "p10": 24.5,
      "p25": 24.5,
-     "med": 24.5,
+     "med": 24.6,
      "p75": 24.6,
      "p90": 24.6,
      "mean": 24.5
@@ -5542,12 +5533,12 @@
     "finaleReached": 8,
     "finaleGoldRunHits": {
      "n": 8,
-     "p10": 0,
-     "p25": 1,
-     "med": 2,
+     "p10": 1,
+     "p25": 2,
+     "med": 3,
      "p75": 3,
-     "p90": 3,
-     "mean": 1.6
+     "p90": 4,
+     "mean": 2.6
     },
     "finaleGoldRunSteps": {
      "n": 8,
@@ -5588,40 +5579,40 @@
     "closingSharePct": {
      "n": 8,
      "p10": 3.1,
-     "p25": 23.6,
-     "med": 25,
+     "p25": 8.3,
+     "med": 11.6,
      "p75": 25,
      "p90": 25,
-     "mean": 19.9
+     "mean": 14.7
     },
     "listenersBySource": {
-     "playfield": 39364,
-     "OUTLANE SAVE": 3219,
-     "MISSED CUE": -6562,
-     "SPONSOR ORBIT": 2375,
-     "FOOTSTEPS": 7875,
-     "ON CUE": 96488,
-     "AD-LIB": 22531,
-     "DEAD AIR: BALL DRAINED": -3187,
-     "JACKPOT": 102438,
-     "GALLOP LANE": 8625,
-     "A-I-R: ON AIR BONUS": 11250,
-     "STILL ON CUE: BRAKES": 375,
-     "CLOSING": 72163,
-     "STILL ON CUE: AUTO HORN": 188,
-     "STILL ON CUE: MOTOR": 1125,
-     "STILL ON CUE: COWBELL": 188
+     "playfield": 47333,
+     "OUTLANE SAVE": 2969,
+     "MISSED CUE": -5437,
+     "SPONSOR ORBIT": 2250,
+     "AD-LIB": 19938,
+     "FOOTSTEPS": 7031,
+     "DEAD AIR: BALL DRAINED": -2812,
+     "ON CUE": 116063,
+     "A-I-R: ON AIR BONUS": 25125,
+     "GALLOP LANE": 12063,
+     "JACKPOT": 143813,
+     "CLOSING": 65349,
+     "STILL ON CUE: OVEN": 1125,
+     "STILL ON CUE: DOOR SLAM": 563,
+     "STILL ON CUE: MOTOR": 938,
+     "STILL ON CUE: BRAKES": 188
     },
     "ballSearches": 0,
     "postKicks": 0,
     "cueHitSecs": {
-     "n": 163,
-     "p10": 1,
-     "p25": 2.2,
-     "med": 4.8,
-     "p75": 9.5,
-     "p90": 13.6,
-     "mean": 6.4
+     "n": 177,
+     "p10": 0.8,
+     "p25": 1.8,
+     "med": 3.7,
+     "p75": 7.9,
+     "p90": 12.3,
+     "mean": 5.5
     },
     "missingAudio": 0,
     "funAudit": {
@@ -5630,7 +5621,7 @@
       "p10": 4,
       "p25": 5,
       "med": 5,
-      "p75": 8,
+      "p75": 9,
       "p90": 9,
       "mean": 6
      },
@@ -5654,7 +5645,8 @@
      },
      "byState": {
       "low": 4.3,
-      "high": 1.6,
+      "high": 1.5,
+      "multi": 0.1,
       "plunger": 0.1
      },
      "longOnes": [
@@ -5669,17 +5661,17 @@
        "n": 8,
        "p10": 39,
        "p25": 43,
-       "med": 46,
-       "p75": 46,
-       "p90": 53,
-       "mean": 45
+       "med": 45,
+       "p75": 54,
+       "p90": 54,
+       "mean": 46.8
       },
       "longest": {
        "n": 8,
-       "p10": 4,
+       "p10": 3,
        "p25": 4,
        "med": 5,
-       "p75": 5,
+       "p75": 6,
        "p90": 6,
        "mean": 4.6
       },
@@ -5688,17 +5680,23 @@
        "p10": 0,
        "p25": 0,
        "med": 0,
-       "p75": 0,
+       "p75": 1,
        "p90": 1,
-       "mean": 0.1
+       "mean": 0.3
       },
       "byState": {
-       "plunger": 1.4,
-       "low": 27.5,
-       "high": 13.8,
-       "multi": 1.9
+       "plunger": 1.6,
+       "low": 24.7,
+       "high": 16.2,
+       "between": 0.2,
+       "multi": 4.1
       },
       "longOnes": [
+       [
+        115,
+        6,
+        "high"
+       ],
        [
         35,
         6,
@@ -5708,54 +5706,54 @@
      }
     },
     "combosPerShow": {
-     "QUICK DRAW": 2.25,
-     "BACK TO BACK": 8.5,
-     "ROUND TRIP": 0.9
+     "BACK TO BACK": 11.88,
+     "ROUND TRIP": 1.26,
+     "QUICK DRAW": 2.02
     },
     "outlaneSavesPerShow": {
      "n": 8,
-     "p10": 9,
-     "p25": 10,
-     "med": 14,
-     "p75": 18,
+     "p10": 8,
+     "p25": 11,
+     "med": 12,
+     "p75": 17,
      "p90": 22,
-     "mean": 13.8
+     "mean": 13
     },
     "footstepsAwardsPerShow": {
      "n": 8,
-     "p10": 4,
+     "p10": 5,
      "p25": 5,
-     "med": 6,
-     "p75": 7,
-     "p90": 7,
-     "mean": 5.8
+     "med": 5,
+     "p75": 6,
+     "p90": 6,
+     "mean": 5.3
     },
     "footstepSaveRelightsPerShow": {
      "n": 8,
      "p10": 0,
      "p25": 0,
-     "med": 0,
+     "med": 1,
      "p75": 1,
      "p90": 2,
-     "mean": 0.5
+     "mean": 0.6
     },
     "windMachineTurnsPerShow": {
      "n": 8,
-     "p10": 91,
-     "p25": 210,
-     "med": 220,
-     "p75": 244,
-     "p90": 260,
-     "mean": 208.1
+     "p10": 191,
+     "p25": 211,
+     "med": 233,
+     "p75": 258,
+     "p90": 277,
+     "mean": 229.1
     },
     "spinnerSoundsPerShow": {
      "n": 8,
-     "p10": 41,
-     "p25": 70,
-     "med": 72,
-     "p75": 92,
-     "p90": 100,
-     "mean": 73.3
+     "p10": 61,
+     "p25": 76,
+     "med": 80,
+     "p75": 87,
+     "p90": 92,
+     "mean": 78.1
     },
     "spinnerSoundsPeakPerSec": {
      "n": 8,
@@ -5763,17 +5761,17 @@
      "p25": 3,
      "med": 3,
      "p75": 3,
-     "p90": 4,
-     "mean": 3.1
+     "p90": 3,
+     "mean": 3
     },
     "spinnerTurnsPeakPerSec": {
      "n": 8,
-     "p10": 8,
+     "p10": 14,
      "p25": 14,
      "med": 14,
-     "p75": 15,
+     "p75": 17,
      "p90": 17,
-     "mean": 13.8
+     "mean": 14.8
     },
     "daresMadeShare": 0,
     "daresMadeOfSet": {},
@@ -5784,7 +5782,7 @@
      "untrue": 0
     },
     "storyShows": 8,
-    "bothPerShow": 0.63,
+    "bothPerShow": 0.88,
     "finaleRunShows": 8,
     "finaleAllStepsLit": 8,
     "finaleBallInPlayShare": {
@@ -5813,28 +5811,28 @@
      "n": 8,
      "p10": 5.5,
      "p25": 5.5,
-     "med": 5.7,
-     "p75": 7.3,
-     "p90": 7.7,
-     "mean": 6.2
+     "med": 7.2,
+     "p75": 7.8,
+     "p90": 8.1,
+     "mean": 6.5
     },
     "comesTruePerShow": {
      "n": 8,
-     "p10": 8,
+     "p10": 9,
      "p25": 9,
-     "med": 11,
-     "p75": 12,
+     "med": 9,
+     "p75": 10,
      "p90": 12,
-     "mean": 10.3
+     "mean": 9.6
     },
     "comesTrueGapSecs": {
-     "n": 82,
-     "p10": 4.2,
-     "p25": 9.8,
-     "med": 38.3,
-     "p75": 60.6,
-     "p90": 102.9,
-     "mean": 43.4
+     "n": 77,
+     "p10": 5.3,
+     "p25": 13.7,
+     "med": 31.3,
+     "p75": 60.2,
+     "p90": 89.1,
+     "mean": 41.3
     },
     "aimedShotsAtRed": {
      "attempts": 0,
@@ -11481,31 +11479,32 @@
     "shows": 24,
     "storyShows": 24,
     "twoStoryShows": 24,
-    "firstStoryUnder60s": 23,
+    "firstStoryUnder60s": 24,
     "firstStorySecsMed": 9.5,
     "drainsMed": 2,
     "standbyMed": 0,
-    "cueCalls": 115,
-    "stillOnCue": 18,
+    "cueCalls": 113,
+    "stillOnCue": 21,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayMin": 0.93,
     "paperShown": 24,
     "tiers": {
-     "great": 21,
-     "wild": 3
+     "great": 22,
+     "good": 1,
+     "wild": 1
     },
     "moments": {
      "aimedAtCueSetOffRed": {
-      "count": 24,
-      "shows": 17
+      "count": 22,
+      "shows": 15
      },
      "drainDuringCue": {
-      "count": 19,
+      "count": 18,
       "shows": 13
      },
      "strayRattle": {
-      "count": 10,
+      "count": 8,
       "shows": 7
      },
      "rattleBanner": {
@@ -11517,8 +11516,8 @@
       "shows": 1
      },
      "hitJustAfterClockRanOut": {
-      "count": 1,
-      "shows": 1
+      "count": 3,
+      "shows": 3
      }
     }
    },
@@ -11531,40 +11530,36 @@
     "drainsMed": 2,
     "standbyMed": 0,
     "cueCalls": 144,
-    "stillOnCue": 22,
+    "stillOnCue": 17,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayMin": 0.94,
     "paperShown": 24,
     "tiers": {
-     "great": 20,
-     "wild": 3,
-     "good": 1
+     "great": 18,
+     "good": 2,
+     "wild": 4
     },
     "moments": {
      "aimedAtCueSetOffRed": {
-      "count": 30,
+      "count": 27,
       "shows": 18
+     },
+     "drainDuringCue": {
+      "count": 22,
+      "shows": 16
      },
      "bannerFlood": {
       "count": 7,
       "shows": 7
      },
-     "drainDuringCue": {
-      "count": 21,
-      "shows": 16
-     },
      "strayRattle": {
-      "count": 4,
-      "shows": 4
+      "count": 3,
+      "shows": 3
      },
      "rattleBanner": {
-      "count": 4,
-      "shows": 4
-     },
-     "drainJustAfterSaveEnded": {
-      "count": 1,
-      "shows": 1
+      "count": 3,
+      "shows": 3
      },
      "hitJustAfterClockRanOut": {
       "count": 2,
@@ -11635,8 +11630,8 @@
     "firstStorySecsMed": 21.1,
     "drainsMed": 3,
     "standbyMed": 0,
-    "cueCalls": 142,
-    "stillOnCue": 25,
+    "cueCalls": 143,
+    "stillOnCue": 21,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayMin": 0.89,
@@ -11647,8 +11642,8 @@
     },
     "moments": {
      "drainDuringCue": {
-      "count": 25,
-      "shows": 16
+      "count": 28,
+      "shows": 19
      },
      "strayRattle": {
       "count": 12,
@@ -11658,21 +11653,17 @@
       "count": 9,
       "shows": 9
      },
+     "hitJustAfterClockRanOut": {
+      "count": 2,
+      "shows": 2
+     },
      "bannerFlood": {
       "count": 5,
       "shows": 5
      },
-     "aimedAtCueSetOffRed": {
-      "count": 1,
-      "shows": 1
-     },
      "drainSoonAfterLaunch": {
       "count": 2,
       "shows": 2
-     },
-     "hitJustAfterClockRanOut": {
-      "count": 1,
-      "shows": 1
      }
     }
    }
@@ -11682,26 +11673,26 @@
     "shows": 24,
     "storyShows": 24,
     "twoStoryShows": 24,
-    "twoStoriesIn60": 18,
-    "twoOnTableAt60": 20,
+    "twoStoriesIn60": 17,
+    "twoOnTableAt60": 21,
     "drainsP75": 5,
     "firstStoryUnder60s": 23,
     "firstStorySecsMed": 9.3,
     "drainsMed": 4,
     "standbyMed": 0,
-    "cueCalls": 121,
+    "cueCalls": 122,
     "stillOnCue": 9,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
-    "finaleBallInPlayMin": 0.87,
+    "finaleBallInPlayMin": 0.93,
     "paperShown": 24,
     "tiers": {
-     "good": 8,
-     "great": 16
+     "good": 9,
+     "great": 15
     },
     "moments": {
      "drainDuringCue": {
-      "count": 42,
+      "count": 46,
       "shows": 20
      },
      "bannerFlood": {
@@ -11709,20 +11700,20 @@
       "shows": 3
      },
      "strayRattle": {
-      "count": 19,
-      "shows": 11
+      "count": 20,
+      "shows": 10
      },
      "rattleBanner": {
-      "count": 11,
-      "shows": 11
+      "count": 10,
+      "shows": 10
      },
      "hitJustAfterClockRanOut": {
       "count": 1,
       "shows": 1
      },
      "drainSoonAfterLaunch": {
-      "count": 5,
-      "shows": 4
+      "count": 4,
+      "shows": 3
      }
     }
    },
@@ -11730,47 +11721,47 @@
     "shows": 24,
     "storyShows": 24,
     "twoStoryShows": 24,
-    "twoStoriesIn60": 19,
-    "twoOnTableAt60": 22,
+    "twoStoriesIn60": 20,
+    "twoOnTableAt60": 23,
     "drainsP75": 5,
     "firstStoryUnder60s": 24,
     "firstStorySecsMed": 17.1,
     "drainsMed": 4,
     "standbyMed": 0,
-    "cueCalls": 140,
-    "stillOnCue": 9,
+    "cueCalls": 137,
+    "stillOnCue": 8,
     "finaleRunShows": 24,
     "finaleAllStepsLit": 24,
     "finaleBallInPlayMin": 0.83,
     "paperShown": 24,
     "tiers": {
-     "good": 5,
-     "great": 19
+     "great": 20,
+     "good": 4
     },
     "moments": {
      "drainDuringCue": {
-      "count": 37,
+      "count": 34,
       "shows": 22
      },
-     "drainSoonAfterLaunch": {
-      "count": 3,
-      "shows": 3
-     },
-     "bannerFlood": {
-      "count": 5,
-      "shows": 5
-     },
      "strayRattle": {
-      "count": 5,
-      "shows": 4
+      "count": 7,
+      "shows": 7
      },
      "rattleBanner": {
+      "count": 7,
+      "shows": 7
+     },
+     "hitJustAfterClockRanOut": {
       "count": 4,
       "shows": 4
      },
-     "hitJustAfterClockRanOut": {
-      "count": 3,
-      "shows": 3
+     "bannerFlood": {
+      "count": 6,
+      "shows": 6
+     },
+     "drainSoonAfterLaunch": {
+      "count": 2,
+      "shows": 2
      },
      "drainJustAfterSaveEnded": {
       "count": 2,
@@ -11783,7 +11774,7 @@
  "voice": {
   "note": "cover: audio-clock seconds from a wrong-target hit to the first audible sample (|x| > 0.02) of the cast cover line, over every wrong hit with a cover in the director-cut bot shows (the onsets are decoded in Chromium by tools/voice-proof.mjs). highlight: seconds between the lit caption word and the same word in ElevenLabs Scribe word times of the same file, |error|, on lines where both agree on every word; even = words spread evenly over the clip",
   "cover": {
-   "n": 1459,
+   "n": 1454,
    "med": 0.632,
    "p95": 0.685,
    "max": 0.685,
@@ -11856,37 +11847,37 @@
   "rttMs": 40,
   "runs": [
    {
-    "readyMs": 6087,
-    "navLoadEventMs": 618,
-    "domContentLoadedMs": 515,
-    "firstFrameMs": 6072,
-    "kBBeforeReady": 418,
+    "readyMs": 6188,
+    "navLoadEventMs": 615,
+    "domContentLoadedMs": 513,
+    "firstFrameMs": 6146,
+    "kBBeforeReady": 441,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 155,
+    "spaceToFirstLineMs": 174,
     "afterShowSecs": 45,
     "gt": 39.2,
     "step": "KP1",
     "late": [],
     "played": 10,
     "loadedKB": 6070,
-    "kBTotal": 6517,
+    "kBTotal": 6518,
     "errors": []
    },
    {
-    "readyMs": 3055,
-    "navLoadEventMs": 560,
-    "domContentLoadedMs": 455,
-    "firstFrameMs": 3034,
-    "kBBeforeReady": 418,
+    "readyMs": 3248,
+    "navLoadEventMs": 585,
+    "domContentLoadedMs": 477,
+    "firstFrameMs": 3212,
+    "kBBeforeReady": 419,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 155,
+    "spaceToFirstLineMs": 173,
     "afterShowSecs": 45,
-    "gt": 38.7,
+    "gt": 40.8,
     "step": "KP1",
     "late": [],
-    "played": 12,
+    "played": 10,
     "loadedKB": 6070,
-    "kBTotal": 6517,
+    "kBTotal": 6518,
     "errors": []
    }
   ]
