@@ -343,7 +343,7 @@ export class TableView {
     for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.cueHalo.material.map, color: 0xff3a1e, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); s.scale.set(0.12, 0.12, 1); s.visible = false; g.add(s); this.armedHalos.push(s); }
     // ---------- balls ----------
     for (let i = 0; i < 3; i++) {
-      const bm = new THREE.Mesh(new THREE.SphereGeometry(T.ballR, 32, 20), chrome); bm.castShadow = hi; bm.visible = false; g.add(bm); this.ballMeshes.push(bm); this.ballQuat.push(new THREE.Quaternion());
+      const bm = new THREE.Mesh(new THREE.SphereGeometry(T.ballR, 32, 20), chrome); bm.castShadow = hi; bm.visible = false; bm.scale.setScalar(1.1); g.add(bm); this.ballMeshes.push(bm); this.ballQuat.push(new THREE.Quaternion());   // (drawn a tenth over its true size: u9 judge found it small)
       const sm = new THREE.Mesh(new THREE.CircleGeometry(T.ballR * 1.5, 20), new THREE.MeshBasicMaterial({ map: (this as any)._haloTex, color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.NormalBlending }));
       sm.material = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, alphaMap: blobTex() });
       sm.rotation.x = -Math.PI / 2; sm.visible = false; g.add(sm); this.shadows.push(sm);
@@ -700,7 +700,7 @@ export class TableView {
   private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; al?: string; sp?: { x: number; y: number }; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   /** names dropped this frame to keep the plates apart (the overlap check reads it) */
-  plqOv = 0; private plqFont = false; private plqYield = new Set<string>();
+  plqOv = 0; plqQuiet = 0; private plqFont = false; private plqYield = new Set<string>();
   private plqIc: (PlaqueIcon & { el: HTMLCanvasElement; m?: HTMLCanvasElement; n?: number; key: string; cls: string; hid: boolean })[] = [];
   private cards: { el: HTMLCanvasElement; m: HTMLCanvasElement; n: number; tl: number[]; tr: number[]; bl: number[]; key: string; cls: string }[] = [];
   /** software GL (SwiftShader, llvmpipe): read once from the renderer's own context */
@@ -757,7 +757,7 @@ export class TableView {
     // (each disc as drawn: an ellipse foreshortened by the view, the same sums as the icons below)
     const discs = this.plqIc.map(I => { const q = this.screenOf(I.x, I.y, 0.001), qx = this.screenOf(I.x + 0.02, I.y, 0.001), qy = this.screenOf(I.x, I.y + 0.02, 0.001);
       const rx = Math.hypot(qx.x - q.x, qx.y - q.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(qy.y - q.y) / Math.max(1e-3, Math.abs(qx.x - q.x))); return { id: I.id, x0: q.x - rx, x1: q.x + rx, y0: q.y - ry, y1: q.y + ry }; });
-    type PQ = { L: TableView['plq'][number]; p: { x: number; y: number }; al: string; fs: number; min: number; cls: string; pri: number; bare: boolean; d?: typeof discs[number]; x0: number; y0: number; x1: number; y1: number };
+    type PQ = { L: TableView['plq'][number]; p: { x: number; y: number }; al: string; fs: number; min: number; cls: string; pri: number; bare: boolean; quiet?: boolean; d?: typeof discs[number]; x0: number; y0: number; x1: number; y1: number };
     const box = (q: PQ) => { const L = q.L, fs = q.fs, w = L.w * fs + 2, tx0 = q.al === 'center' ? q.p.x - w / 2 : q.al === 'left' ? q.p.x : q.p.x - w;
       let x0 = tx0, x1 = tx0 + w, y0 = q.p.y - fs * 0.52, y1 = q.p.y + fs * 0.52; const d = q.d;
       if (d) { x0 = Math.min(x0, d.x0); x1 = Math.max(x1, d.x1); y0 = Math.min(y0, d.y0); y1 = Math.max(y1, d.y1); }
@@ -770,22 +770,27 @@ export class TableView {
     const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
     // (the solver keeps a pixel of air: plates are placed on whole pixels, so two that just touch here could overlap by one there)
     const near = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 + 1 && b.x0 < a.x1 + 1 && a.y0 < b.y1 + 1 && b.y0 < a.y1 + 1;
-    const clash = (q: PQ) => PQs.some(o => o !== q && !o.bare && near(q, o)) || discs.some(d => d !== q.d && hit(q, d));
+    // (a name never runs off the window: one that would tries its disc's other side like a crowded one; u9 judge at 390 px)
+    const ww = this.w, oob = (q: PQ) => q.x0 < 2 || q.x1 > ww - 2;
+    // in play only the called and armed targets carry their names (u9 judge: the table looked crowded with twelve plates);
+    // the rest show their discs, and the solver leaves them out
+    if (!v.attract) for (const q of PQs) if (!q.cls) q.bare = q.quiet = true;
+    const clash = (q: PQ) => oob(q) || PQs.some(o => o !== q && !o.bare && near(q, o)) || discs.some(d => d !== q.d && hit(q, d));
     for (let it = 0; it < 12; it++) { let ch = false;
-      for (const q of PQs) if (q.fs > q.min && clash(q)) { q.fs = Math.max(q.min, q.fs - 0.5); box(q); ch = true; }
+      for (const q of PQs) if (!q.quiet && q.fs > q.min && clash(q)) { q.fs = Math.max(q.min, q.fs - 0.5); box(q); ch = true; }
       if (!ch) break; }
     // a plate still crowded at its smallest tries the disc's other side, then under and over it, before its name goes
     // (round 15: on a phone half the names dropped; most have room on the far side of their own disc)
-    for (const q of [...PQs].sort((a, b) => b.pri - a.pri)) { if (!q.d || !clash(q)) continue;
+    for (const q of [...PQs].sort((a, b) => b.pri - a.pri)) { if (q.quiet || !q.d || !clash(q)) continue;
       const d = q.d, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, p0 = q.p, a0 = q.al, g = q.fs * 0.62;
       const alts = a0 === 'center' ? [{ x: p0.x, y: 2 * cy - p0.y, al: 'center' }] : [{ x: 2 * cx - p0.x, y: p0.y, al: a0 === 'left' ? 'right' : 'left' }, { x: cx, y: d.y1 + g, al: 'center' }, { x: cx, y: d.y0 - g, al: 'center' }];
       let ok = false; for (const c of alts) { q.p = { x: c.x, y: c.y }; q.al = c.al; box(q); if (!clash(q)) { ok = true; break; } }
       if (!ok) { q.p = p0; q.al = a0; box(q); } }
     // the called name is never the one to go (u8 judge: the called target must be readable): whatever it touches goes first
-    for (const q of [...PQs].sort((a, b) => a.pri - b.pri)) if (q.pri < 2 && clash(q)) q.bare = true;
+    for (const q of [...PQs].sort((a, b) => a.pri - b.pri)) if (q.pri < 2 && !q.quiet && clash(q)) q.bare = true;
     // (on a phone a called name at its smallest can still reach a neighbour's disc: that disc steps aside for the call)
     const yd = this.plqYield; yd.clear(); for (const q of PQs) if (q.pri === 2) for (const d of discs) if (d !== q.d && hit(q, d)) yd.add(d.id);
-    this.plqOv = PQs.filter(q => q.bare).length;
+    this.plqOv = PQs.filter(q => q.bare && !q.quiet).length; this.plqQuiet = PQs.filter(q => q.quiet).length;
     if (TEST && (window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && !o.bare && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && !yd.has(d.id) && hit(q, d)).map(d => 'disc:' + d.id)) })) };
     for (const q of PQs) {
       const { L, p, fs, cls, al } = q; L.sp = p;
@@ -1005,6 +1010,10 @@ export class TableView {
   private placeCallout0(v: ViewState) {
     if (!this.coEl) this.coEl = document.getElementById('callout'); const el = this.coEl; if (!el || el.classList.contains('hidden')) { this.coUpX = NaN; return; }
     if (v.cueId) this.coId = v.cueId; if (!this.coId) return;
+    // with the apron card up the called target still carries its name (u9 judge: "most cues went by" with only an arrow there):
+    // a compact lit tag, icon and name, its pointer on the target, placed by the same side solver as the full pill
+    const tag = document.documentElement.classList.contains('apcue');
+    if (tag !== el.classList.contains('tag') || el.classList.contains('mini')) { el.classList.toggle('tag', tag); el.classList.remove('mini'); this.coMid = ''; this.coKey = ''; this.coSide = ''; this.coPick = ''; }
     const T = this.table; const t = T.targets.find(q => q.id === this.coId); const b = T.circles.find(q => q.id === this.coId);
     let x: number, y: number; if (t) { x = t.x + t.nx * 0.07; y = t.y + t.ny * 0.07; } else if (b) { x = b.x; y = b.y + 0.03; } else return;
     const p = this.screenOf(x, y, 0.05); const f = this.fit!;
@@ -1020,14 +1029,6 @@ export class TableView {
       el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,0)'; return;
     }
     this.coUpX = NaN;
-    // the apron card says the word (html.apcue): on the table the called target gets only its ring (#cring) and a small arrow
-    // bobbing over it, never a pill over the stall and the bumpers
-    if (document.documentElement.classList.contains('apcue')) {
-      const key = tp.x.toFixed(0) + ',' + tp.y.toFixed(0) + 'm'; if (key === this.coKey) return; this.coKey = key;
-      if (this.coSide !== 'm') { this.coSide = 'm'; this.coPick = ''; el.classList.remove('up', 'sl', 'sr'); el.classList.add('mini'); el.style.setProperty('--po', '0px'); }
-      el.style.transform = 'translate(' + tp.x.toFixed(0) + 'px,' + (tp.y - 16).toFixed(0) + 'px)'; return;
-    }
-    if (this.coSide === 'm') { el.classList.remove('mini'); this.coSide = ''; this.coMid = ''; }
     // beside the target with a pointer, never over it or over a name: every side is scored by how much of the pill would
     // cover the target, the visible names (and their plates) and the frame's edge; the side in use is kept unless another is clearly better
     const W = this.coW, H = this.coH, G = 22, A = tp;
@@ -1113,6 +1114,10 @@ export class TableView {
       if (this.fit && !REDUCED.matches) { const q = this.fitPx(p.x, p.y, 0.03, { x: 0, y: 0 }); this.nudge = { t: 0, x: this.view.z * q.x + this.view.ox, y: this.view.z * q.y + this.view.oy }; this.nudgeAmp = this.ballLow ? 0.04 : 0.075; }
       // the set piece: a gold ring runs out over the playfield from the target and a wave of light chases through every insert
       this.markT = 0; this.markX = p.x; this.markY = p.y; this.markCol.setRGB(1.6, 1.25, 0.55); } }
+    // (play, round 18) a red the player shot onto the air: the same gold set piece from the red itself, on the hit frame
+    const shotV = (v as unknown as { shot?: { id: string; n: number } | null }).shot;
+    if (shotV && shotV.n !== this.shotN) { this.shotN = shotV.n; const tg = T.targets.find(q => q.id === shotV.id) ?? T.circles.find(q => q.id === shotV.id);
+      if (tg && !this.attractNow) { this.burst(tg.x, tg.y, 0xffe28a, 0.26, 1, 0.05); this.burst(tg.x, tg.y, 0xffffff, 0.12, 1, 0.06); this.markT = 0; this.markX = tg.x; this.markY = tg.y; this.markCol.setRGB(1.6, 1.25, 0.55); } }
     this.placeMark(dt);
     this.prevCue = v.cueId;
     this.updateBursts(dt);
@@ -1251,7 +1256,8 @@ export class TableView {
     for (const e of this.lampEls) e.remove(); this.lampEls = []; this.studioEl?.parentElement?.classList.remove('fin'); this.lampEl?.classList.remove('blaze'); document.getElementById('onair')?.classList.remove('blaze');
     try { const gl = this.renderer.getContext(); this.renderer.dispose(); if (!gl.isContextLost()) this.renderer.forceContextLoss(); } catch { /* already gone */ }
   }
-  setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(n)); }
+  private reKnob = TEST ? Number(new URLSearchParams(location.search).get('re')) || 0 : 0;   // (test build: ?re=N draws every Nth frame, for tools/softprobe.mjs)
+  setRenderEvery(n: number) { this.renderEvery = Math.max(1, Math.round(this.reKnob || n)); }
 
   // shot guide (hook for the game): a ring where the ball must be when you flip again, and a faint line to the called target
   private guideObj: { root: THREE.Group; ring: THREE.Mesh; arm: THREE.Group; line: THREE.Mesh; mat: THREE.MeshBasicMaterial } | null = null;
@@ -1328,10 +1334,10 @@ export class TableView {
       if (!b || !m.visible) { for (let k = 0; k <= BALL_TRAIL; k++) gs.setX(o + k, 0); ts.setX(i, 0); continue; }
       const c = m.position; const sp = Math.hypot(b.vx, b.vy);
       // the rim glow: drawn at the ball's centre depth, so the ball itself hides its middle and only a halo shows round it
-      gp.setXYZ(o, c.x, c.y, c.z); gs.setX(o, R * 2 * 2.7); gc.setXYZ(o, 0.34 * dim, 0.28 * dim, 0.19 * dim);
+      gp.setXYZ(o, c.x, c.y, c.z); gs.setX(o, R * 2 * 3.1); gc.setXYZ(o, 0.5 * dim, 0.42 * dim, 0.28 * dim);   // (u9 judge: "a tiny white sparkle": a wider, warmer rim)
       // the streak: points back along the travel, overlapping, fading; only once it moves fast (1 m/s and up)
-      const ks = Math.max(0, Math.min(1, (sp - 1) / 2.5)), L = Math.min(0.075, 0.022 * sp) * ks, ux = sp > 1e-4 ? b.vx / sp : 0, uy = sp > 1e-4 ? b.vy / sp : 0;
-      for (let k = 1; k <= BALL_TRAIL; k++) { const u = k / BALL_TRAIL, q = P(b.x - ux * L * u, b.y - uy * L * u, R); gp.setXYZ(o + k, q.x, q.y, q.z); gs.setX(o + k, ks > 0 ? R * 2 * (1.25 - 0.6 * u) : 0); const a = ks * 0.32 * (1 - u) * dim; gc.setXYZ(o + k, a, a * 0.9, a * 0.72); }
+      const ks = Math.max(0, Math.min(1, (sp - 0.5) / 2)), L = Math.min(0.11, 0.03 * sp) * ks, ux = sp > 1e-4 ? b.vx / sp : 0, uy = sp > 1e-4 ? b.vy / sp : 0;
+      for (let k = 1; k <= BALL_TRAIL; k++) { const u = k / BALL_TRAIL, q = P(b.x - ux * L * u, b.y - uy * L * u, R); gp.setXYZ(o + k, q.x, q.y, q.z); gs.setX(o + k, ks > 0 ? R * 2 * (1.5 - 0.7 * u) : 0); const a = ks * 0.5 * (1 - u) * dim; gc.setXYZ(o + k, a, a * 0.9, a * 0.72); }
       // the glint: a hot point on the lens side of the chrome, up-left toward the key light
       const dx = cam.x - c.x, dy = cam.y - c.y, dz = cam.z - c.z, dl = Math.hypot(dx, dy, dz) || 1;
       tp.setXYZ(i, c.x + dx / dl * R * 1.15 - R * 0.28, c.y + dy / dl * R * 1.15 + R * 0.3, c.z + dz / dl * R * 1.15 - R * 0.2); ts.setX(i, R * 2 * 1.5); tc.setXYZ(i, 1.25 * dim, 1.18 * dim, 1.0 * dim);
@@ -1372,7 +1378,7 @@ export class TableView {
   }
 
   /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
-  private markT = 9; private markCol = new THREE.Color(1.6, 1.25, 0.55); private attractNow = false; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
+  private shotN = 0; private markT = 9; private markCol = new THREE.Color(1.6, 1.25, 0.55); private attractNow = false; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
   private insertXY(i: number): [number, number] {
     if (!this.insC) { const h = this.haloPos0, n = h.length / 12; this.insC = new Float32Array(n * 2); for (let k = 0; k < n; k++) { let x = 0, z = 0; for (let q = 0; q < 4; q++) { x += h[k * 12 + q * 3]; z += h[k * 12 + q * 3 + 2]; } this.insC[k * 2] = x / 4; this.insC[k * 2 + 1] = -z / 4; } }
     return [this.insC[i * 2], this.insC[i * 2 + 1]];

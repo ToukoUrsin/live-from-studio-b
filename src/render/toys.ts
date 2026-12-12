@@ -109,7 +109,7 @@ export function makeCow(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0075], [0.016, -0.0075], [-0.016, 0.0075], [-0.016, -0.0075]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.024, z); const lg = taper(0.0043, 0.0034, 0.018, m, 10); lg.position.y = -0.009; pivot.add(lg); const hf = taper(0.0037, 0.0042, 0.0042, darkTin, 10); hf.position.y = -0.0195; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.3); key.rotation.y = Math.PI / 2; key.position.set(-0.004, 0.033, 0.012); body.add(key);
-  root.scale.setScalar(1.4);   // 1.55 stood over the centre bumper and its plaques at 1280 under the 33° lens
+  root.scale.setScalar(1.7);   // round 15: the names left the playfield (only the called one shows), the toy can be the show (was 1.4)
   return { root, legs, key, body, size: 0.087 };
 }
 export function makeHorse(): Toy {
@@ -141,7 +141,7 @@ export function makeHorse(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const [x, z] of [[0.016, 0.0055], [0.016, -0.0055], [-0.016, 0.0055], [-0.016, -0.0055]]) { const pivot = new THREE.Group(); pivot.position.set(x, 0.032, z); const lg = taper(0.0027, 0.0021, 0.021, horseBrown, 10); lg.position.y = -0.0105; pivot.add(lg); const hf = taper(0.0022, 0.0027, 0.0034, darkTin, 10); hf.position.y = -0.0215; pivot.add(hf); rigid(pivot); body.add(pivot); legs.push(pivot); }
   const key = windKey(1.2); key.rotation.y = Math.PI / 2; key.position.set(-0.006, 0.038, 0.008); body.add(key);
-  root.scale.setScalar(1.95);
+  root.scale.setScalar(2.35);
   return { root, legs, key, body, extra: wheels, size: 0.128 };
 }
 /** a curved tin mudguard over a wheel (half a tube, open underneath) */
@@ -171,7 +171,7 @@ export function makeTruck(): Toy {
   const legs: THREE.Object3D[] = [];
   for (const x of [-0.024, 0.03]) for (const z of [-0.0155, 0.0155]) { const w = new THREE.Group(); w.position.set(x, 0.0085, z); const t = tinWheel(0.0085, 0.005, darkTin, chromeTin, chromeTin, true); t.rotation.x = Math.PI / 2; w.add(t); body.add(w); legs.push(w); }
   const key = windKey(1.2); key.rotation.y = Math.PI / 2; key.position.set(-0.02, 0.018, 0.0135); body.add(key);
-  root.scale.setScalar(1.5);
+  root.scale.setScalar(1.8);
   return { root, legs, key, body, extra: [lamp], size: 0.122 };
 }
 /** a 1930s tin motor car, parked in the horse's stall until HOOVES comes true and it spins away into the horse */

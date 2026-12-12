@@ -596,7 +596,7 @@ html.band .stat .plg { font-size: 1.05em; }
 #cast .fig { animation: castIdle 3.4s ease-in-out infinite alternate; will-change: translate; }
 #cast .fig:nth-child(2n) { animation-duration: 4.1s; animation-delay: -1.3s; } #cast .fig:nth-child(3n) { animation-duration: 3.7s; animation-delay: -2.2s; }
 #cast .fig.lit { animation-duration: 1.6s; }
-html.softgl:has(#title:not(.hidden)) #cast .fig { animation: none; }
+html.softgl #cast .fig { animation: none; will-change: auto; }   /* (software GL: no idle bob; every animated layer is composited on the CPU) */
 @media (prefers-reduced-motion: reduce) { #cast .fig { animation: none; } }
 /* round 15, phones: the counters keep their dots and the mode its gold (they ran together in one grey line) */
 .portrait .stat .mode { color: var(--gold); }
@@ -604,3 +604,23 @@ html.softgl:has(#title:not(.hidden)) #cast .fig { animation: none; }
 .portrait .stat .cnt > span + span::before { content: '\00b7'; margin: 0 .4em; color: rgba(226,189,107,.65); }
 .portrait .stat .cnt > .flag::before, .portrait .stat .cnt > .save::before { content: none; } .portrait .stat .cnt > .flag, .portrait .stat .cnt > .save { margin-left: .4em; }
 .portrait .stat b { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff; }
+/* round 15 (u9 judge: "most cues went by"): with the apron card up, the called target still wears its name: a compact lit
+   tag (icon and name, no second line), its pointer on the target; the full pill's side solver places it (scene.ts placeCallout) */
+#callout.tag { font-size: clamp(16px, 2.9vh, 32px); padding: .06em .6em .06em .1em; border-width: 2px; box-shadow: 0 0 22px rgba(255,200,90,.8), 0 4px 10px rgba(0,0,0,.6); }
+#callout.tag i { display: none; }
+#callout.tag b { color: #ffe7a6; }
+#callout.tag::after { bottom: -15px; margin-left: -12px; border-width: 12px; border-top-width: 15px; }
+#callout.tag.up::after { bottom: auto; top: -15px; border-top-width: 0; border-bottom-width: 15px; }
+#callout.tag.sl::after, #callout.tag.sr::after { margin-top: -11px; border-width: 11px; }
+/* round 15 (u9 judge, 390 px): the portrait panel shows the line being said, not a pile of earlier speakers (the generic
+   .line > .hist flex rule had beaten .portrait .hist), and no SOUND CUE / STAND BY box on the title before any show */
+html.portrait .line > .hist { display: none; }
+html.portrait:has(#title:not(.hidden)) #bg .cue { display: none; }
+/* (u9 judge: "Launch the ball, kid." stayed on the band long after the launch) a finished line steps back: a director's
+   instruction leaves 5 s after it ends, anyone else's dims after 8 s; the next line comes in at full strength at once */
+#line .who, #line .text { transition: opacity .5s linear; }
+#line:not(.on) .who, #line:not(.on) .text { opacity: .45; transition-delay: 8s; }
+#line.director:not(.on) .who, #line.director:not(.on) .text { opacity: 0; transition-delay: 5s; }
+#line.on .who, #line.on .text { transition: none; }
+/* round 15: a hidden name, plate or card leaves the compositor too once it has faded (most names are hidden in play now) */
+#plq .pl.hid, #plq .pp.hid, #plq .tc.hid { visibility: hidden; transition: opacity .12s linear, visibility 0s linear .12s; }

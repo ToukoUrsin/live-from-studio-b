@@ -47,7 +47,7 @@ export class ApronCue {
  *  shows. The director's calls are teal like the band's. It holds a finished line for 2.5 s, then goes. */
 export class ApronLine {
   readonly el: HTMLElement; private who: HTMLElement; private txt: HTMLElement;
-  private key = ''; private pageKey = ''; private shown = false; private endT = 0;
+  private key = ''; private pageKey = ''; private emW = 0; private shown = false; private endT = 0;
   private src: { line: HTMLElement; who: HTMLElement; text: HTMLElement } | null = null;
   constructor() {
     const el = this.el = document.createElement('div'); el.id = 'apline'; el.setAttribute('aria-hidden', 'true');
@@ -70,9 +70,12 @@ export class ApronLine {
       this.key = k; this.pageKey = '';
       Object.assign(this.el.style, { display: 'flex', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: fs.toFixed(1) + 'px' });
       this.el.className = kind; this.who.textContent = who; this.shown = true;
+      this.emW = this.who.getBoundingClientRect().width;
     }
     // pages of whole words, each one row: Courier Prime's advance is 0.6 em; the name takes its own width first
-    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - (who.length * 0.66 + 0.55) * fs * 0.78) / (fs * 0.6)));
+    // (and never more than the name's measured width leaves, less one letter for rounding: r144 caught a 1366 page one letter too long)
+    const nameW = Math.max((who.length * 0.66 + 0.55) * fs * 0.78, this.emW + fs * 0.55);
+    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - nameW) / (fs * 0.6)) - 1);
     let first = -1; const ws: string[] = []; const said: boolean[] = [];
     words.forEach((w, i) => { ws.push(w.textContent || ''); const sd = w.classList.contains('said'); said.push(sd); if (!sd && first < 0) first = i; });
     if (first < 0) first = ws.length - 1;

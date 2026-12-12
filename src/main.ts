@@ -250,8 +250,11 @@ const soft = /swiftshader|llvmpipe|softpipe|software/i.test(GPU);
 // the ladder never steps under it (u7 judges saw the table go soft when three 'deep' steps took a 1280 canvas from 844 to 576 px;
 // on Fly's SwiftShader the frame time did not move between pr 0.6 and 0.55: the GL fill is not what costs there)
 let deep = 0;
-const softFloor = () => Math.max(0.5, Math.min(0.66, 680 / Math.max(1, innerWidth - 300))) - deep * 0.05;
-let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() + 0.06 : Math.min(devicePixelRatio || 1, PR_MAX[tier]);
+// (round 15: the closer camera puts the table on 1.27x the screen width, so 540 keeps the same drawn pixels across it as 680 did)
+// (four cores or fewer: a sixth fewer pixels again; a shared 4-vCPU VM drew 23 frames a second at 0.5)
+const fewCores = (navigator.hardwareConcurrency || 8) <= 4;
+const softFloor = () => Math.max(0.5, Math.min(0.66, 540 / Math.max(1, innerWidth - 300))) * (fewCores ? 0.84 : 1) - deep * 0.05;
+let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() : Math.min(devicePixelRatio || 1, PR_MAX[tier]);   // (round 15: software GL starts on its floor; u9 judge measured 4.4 fps on a 4-core VM)
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 // software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
 const prFloor = () => soft ? Math.max(softFloor(), Math.min(PR_MIN[tier], 0.75) - deep * 0.05) : PR_MIN[tier];
