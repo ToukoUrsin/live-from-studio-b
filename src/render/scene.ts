@@ -10,6 +10,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { Table, Seg } from '../sim/table.ts';
 import { INCLINE_DEG } from '../sim/table.ts';
 import type { PropInfo } from '../game/props.ts';
+/** test hooks (window.__sceneT, __crop, __plqDebug) only in a test build (npm run build:test) or the dev server */
+const TEST = !!(import.meta.env.VITE_TEST || import.meta.env.DEV);
 import type { BoardView } from '../game/game.ts';
 /** the ring a story sends over the table when it comes true: cream for the cow, gold for the horse, siren red for the truck (HDR, additive) */
 const TOY_RING = { cow: 0xfff4dc, horse: 0xffc860, truck: 0xff4a30 } as const;
@@ -139,7 +141,7 @@ export class TableView {
     this.renderer.shadowMap.enabled = tier === 'high'; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.02, 20);
     // the studio around the cabinet is a painted canvas behind this one (see studio.ts): the WebGL clear stays transparent
-    const T0 = performance.now(); const marks: Record<string, number> = {}; (window as any).__sceneT = marks;
+    const T0 = performance.now(); const marks: Record<string, number> = {}; if (TEST) (window as any).__sceneT = marks;
     // the environment map only feeds the PBR tiers; the low tier (Phong) never samples it, and PMREM costs seconds on software GL
     if (tier === 'high') {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -540,7 +542,7 @@ export class TableView {
     const M = 18; let cx0: number, cx1: number, cy0: number, cy1: number;
     if (zPlay > 1.01) { cx0 = ax; cx1 = ax + aw; cy0 = ay; cy1 = ay + ah; }
     else { cx0 = Math.max(ax, Math.floor(sx0 - M)); cx1 = Math.min(ax + aw, Math.ceil(sx1 + M)); cy0 = Math.max(ay, Math.floor(sy0 - M)); cy1 = Math.min(h, Math.ceil(sy1 + M)); }
-    const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; this.cx0 = cx0; this.cy0 = cy0; (window as any).__crop = [cx0, cy0, cw, ch];
+    const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; this.cx0 = cx0; this.cy0 = cy0; if (TEST) (window as any).__crop = [cx0, cy0, cw, ch];
     const cv = this.renderer.domElement;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     // padding keeps the whole window as the canvas's hit area (touch flippers) while the bitmap fills only the content box
@@ -561,7 +563,7 @@ export class TableView {
       const toCam = (qx: number, qy: number, qz: number): [number, number, number] => { const v = new THREE.Vector3(qx, qy, qz).applyMatrix4(inv); return [v.x, v.y, v.z]; };
       const tc = P(0.02, 0.5, 0); this.group.localToWorld(tc); tc.applyMatrix4(inv);
       // software GL: the studio is a backdrop, so its bitmap is capped (a 2200 px room is a long upload and composite on every title frame)
-      const softGL = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
+      const softGL = this.softGL();
       document.documentElement.classList.toggle('softgl', softGL);
       const lay = paintStudio(this.studioEl, { toCam, toScreen }, w, h, Math.min(softGL ? 1 : 2.5, (window.devicePixelRatio || 1) * zPlay), toScreen(tc.x, tc.y, tc.z), (sx1 - sx0) / 2);
       if (!this.alphaCtx) this.syncGLRoom(w, h);
@@ -700,6 +702,13 @@ export class TableView {
   plqOv = 0; private plqFont = false; private plqYield = new Set<string>();
   private plqIc: (PlaqueIcon & { el: HTMLCanvasElement; m?: HTMLCanvasElement; n?: number; key: string; cls: string; hid: boolean })[] = [];
   private cards: { el: HTMLCanvasElement; m: HTMLCanvasElement; n: number; tl: number[]; tr: number[]; bl: number[]; key: string; cls: string }[] = [];
+  /** software GL (SwiftShader, llvmpipe): read once from the renderer's own context */
+  private soft?: boolean;
+  private softGL(): boolean {
+    if (this.soft === undefined) { const gl = this.renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      this.soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))); }
+    return this.soft;
+  }
   private placePlaques(v: ViewState) {
     const f = this.fit; if (!f || !this.plq.length) return;
     if (!this.plqBox) {
@@ -735,7 +744,7 @@ export class TableView {
       for (const L of this.plq) { L.w = mg.measureText(L.label).width / 100 + 0.045 * L.label.length; L.pk = ''; } this.plqFont = ok; }
     this.plqBox.classList.toggle('dim', v.lightsOut > 0.5);
     const armed = v.cue?.armed; const live = !!v.cueId && !v.attract;
-    const forceCue = (window as any).__plqDebug ? (window as any).__plqCue as string | undefined : undefined;   // tools/label-overlap.mjs calls each name in turn
+    const forceCue = TEST && (window as any).__plqDebug ? (window as any).__plqCue as string | undefined : undefined;   // tools/label-overlap.mjs calls each name in turn
     const hi = v.attract ? v.demoHi ?? null : null;
     // a name steps aside (fades) while a ball rolls over it: the names sit above the canvas, the ball under them
     const R0 = this.table.ballR; const bs: { x: number; y: number; r: number }[] = [];
@@ -769,7 +778,7 @@ export class TableView {
     // (on a phone a called name at its smallest can still reach a neighbour's disc: that disc steps aside for the call)
     const yd = this.plqYield; yd.clear(); for (const q of PQs) if (q.pri === 2) for (const d of discs) if (d !== q.d && hit(q, d)) yd.add(d.id);
     this.plqOv = PQs.filter(q => q.bare).length;
-    if ((window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && !o.bare && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && !yd.has(d.id) && hit(q, d)).map(d => 'disc:' + d.id)) })) };
+    if (TEST && (window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && !o.bare && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && !yd.has(d.id) && hit(q, d)).map(d => 'disc:' + d.id)) })) };
     for (const q of PQs) {
       const { L, p, fs, cls } = q;
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
