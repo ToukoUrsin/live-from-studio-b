@@ -119,10 +119,18 @@ function paintBooth(H: number, dpr: number, wu: number, hu: number, glass: boole
   return c;
 }
 
-interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; v: string }
+interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; v: string; cv: [HTMLCanvasElement, HTMLCanvasElement][]; lit?: boolean }
+/** lit or dim, painted into the figure's own canvases from their masters (u8): a CSS filter on a figure is a pass the compositor
+ *  runs on every frame its talking head moves, the title's worst cost on software GL. Dim: darker and a little cooler; lit: a warm sheen */
+function tone(pairs: [HTMLCanvasElement, HTMLCanvasElement][], lit: boolean, dark = 0.28) {
+  for (const [c, m] of pairs) { const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(m, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = lit ? 'rgba(255,226,180,0.12)' : 'rgba(12,10,14,' + dark + ')'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+}
+/** a working copy of a painted canvas, kept with its master */
+function twin(m: HTMLCanvasElement): [HTMLCanvasElement, HTMLCanvasElement] { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.style.width = m.style.width; c.style.height = m.style.height; return [c, m]; }
 export class Cast {
   private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement;
-  private figs: Fig[] = []; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
+  private figs: Fig[] = []; private bk: [HTMLCanvasElement, HTMLCanvasElement] | null = null; private bkLit = false; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
   constructor(parent: HTMLElement) {
     const r = this.root = document.createElement('div'); r.id = 'cast'; r.setAttribute('aria-hidden', 'true');
     this.L = document.createElement('div'); this.L.className = 'cg L'; this.R = document.createElement('div'); this.R.className = 'cg R';
@@ -137,17 +145,16 @@ export class Cast {
       const L = LOOKS[id]; const el = document.createElement('div'); el.className = 'fig'; el.dataset.id = id;
       el.style.width = (FW * H).toFixed(1) + 'px'; el.style.height = H.toFixed(1) + 'px';
       const glow = document.createElement('i'); glow.className = 'glow';
-      const body = paintBody(L, H, d, side, light, half); body.className = 'body';
-      const arms = paintArms(L, H, d, side, light, 'script'); arms.className = 'arms';
-      const up = paintArms(L, H, d, side, light, 'up'); up.className = 'up';
-      const head = document.createElement('div'); head.className = 'head'; const hc = paintHead(L, H, d, side, light); head.append(hc);
+      const pB = twin(paintBody(L, H, d, side, light, half)), pA = twin(paintArms(L, H, d, side, light, 'script')), pU = twin(paintArms(L, H, d, side, light, 'up')), pH = twin(paintHead(L, H, d, side, light));
+      const body = pB[0]; body.className = 'body'; const arms = pA[0]; arms.className = 'arms'; const up = pU[0]; up.className = 'up';
+      const head = document.createElement('div'); head.className = 'head'; head.append(pH[0]); const cvs = [pB, pA, pU, pH]; tone(cvs, false);
       // the mouth that talks: a dark oval over the painted lips (paintHead's mouth line, 0.34 H across and 0.2 H down the head)
       const mouth = document.createElement('i'); mouth.className = 'mouth'; const mw = 0.034 * H, mh = 0.026 * H, mx = side > 0 ? 0.3395 : 0.2605;
       Object.assign(mouth.style, { position: 'absolute', width: mw.toFixed(1) + 'px', height: mh.toFixed(1) + 'px', left: (mx * H - mw / 2).toFixed(1) + 'px', top: (0.201 * H - mh * 0.4).toFixed(1) + 'px',
         borderRadius: '50% 50% 48% 48%', background: 'radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)', boxShadow: '0 0 0 .6px rgba(110,40,26,.7)', transform: 'scaleY(.12)', opacity: '0', transition: 'transform .05s linear, opacity .05s linear' });
       head.append(mouth);
       el.append(glow, body, head, up, arms); parent.append(el);
-      const f: Fig = { id, el, head, side, mouth, v: '' }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
+      const f: Fig = { id, el, head, side, mouth, v: '', cv: cvs, lit: false }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
       el.style.transform = 'translate(' + (x * H).toFixed(1) + 'px,' + (y * H).toFixed(1) + 'px) scale(' + s + ')';
       el.style.zIndex = String(Math.round(s * 10));
       return f;
@@ -160,7 +167,7 @@ export class Cast {
     fig(this.L, 'bess', 0.2, 0.0, 1.12, 1, 1);
     // right: the director behind the control-room glass; the announcer at his stand
     const bw = 0.95, bh = 0.62; this.booth.style.width = (bw * H).toFixed(1) + 'px'; this.booth.style.height = (bh * H).toFixed(1) + 'px';
-    const back = paintBooth(H, d, bw, bh, false); back.className = 'bk'; this.booth.append(back);
+    const bkP = this.bk = twin(paintBooth(H, d, bw, bh, false)); const back = bkP[0]; back.className = 'bk'; tone([bkP], false, 0.3); this.bkLit = false; this.booth.append(back);
     const dir = fig(this.booth, 'director', bw / 2 - FW * 0.62 / 2, 0.08, 0.62, -1, -1, true); dir.el.style.zIndex = '1';
     const front = paintBooth(H, d, bw, bh, true); front.className = 'gl'; this.booth.append(front);
     const mic2 = paintMic(H, d, 1.4); mic2.className = 'mic'; mic2.style.transform = 'translate(' + (0.0 * H).toFixed(1) + 'px,' + (-0.08 * H).toFixed(1) + 'px)'; this.R.append(mic2);
@@ -206,8 +213,8 @@ export class Cast {
     const key = who + (st ? '!' : '') + (clap ? '+' : '');
     if (key === this.stKey) return; this.stKey = key;
     this.root.classList.toggle('startle', st);
-    for (const f of this.figs) f.el.classList.toggle('lit', f.id === who);
-    this.booth.classList.toggle('lit', who === 'director');
+    for (const f of this.figs) { const l = f.id === who; f.el.classList.toggle('lit', l); if (l !== f.lit) { f.lit = l; tone(f.cv, l); } }
+    const bl = who === 'director'; this.booth.classList.toggle('lit', bl); if (this.bk && bl !== this.bkLit) { this.bkLit = bl; tone([this.bk], bl, 0.3); }
     this.sign.classList.toggle('on', !!clap);
   }
   /** the mouth's shape: '' shut (the painted lips show), M lips pressed, A wide open, O round, E wide with the teeth showing */

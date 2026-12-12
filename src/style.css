@@ -426,8 +426,7 @@ html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; al
 /* the cast beside the table (src/render/cast.ts): painted cut-outs, moved by transforms, lit by class */
 #cast { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #cast .cg, #cast .fig, #cast .booth, #cast .mic, #cast .fig > *, #cast .booth > canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-#cast .fig { filter: brightness(.72) saturate(.85); transition: filter .3s; }
-#cast .fig.lit { filter: brightness(1.12) saturate(1.05); }
+/* lit and dim are painted into the figures' canvases (cast.ts tone): no CSS filter, which re-ran on every talking frame */
 #cast .fig .glow { left: -35%; top: -12%; width: 170%; height: 80%; background: radial-gradient(closest-side, rgba(255,214,150,.5), rgba(255,190,110,.16) 60%, rgba(255,170,90,0)); opacity: 0; transition: opacity .3s; }
 #cast .fig.lit .glow { opacity: 1; }
 #cast .fig .head { transform-origin: 50% 75%; transition: transform .18s; }
@@ -442,8 +441,7 @@ html.band #bskill.show { display: grid; grid-template-columns: auto 1fr auto; al
 #cast.startle .fig[data-face="l"] .head { transform: scaleX(-1); }
 #cast .booth { overflow: hidden; }
 #cast .booth .gl { z-index: 2; }
-#cast .booth .bk { filter: brightness(.7); transition: filter .3s; }
-#cast .booth.lit .bk { filter: brightness(1.35); }
+/* (the booth's back wall: lit and dim painted too) */
 @media (prefers-reduced-motion: reduce) { #cast .fig.lit .head { animation: none; } #cast .fig > canvas, #cast .fig .up { transition: opacity .12s; } }
 
 /* the APPLAUSE light box on the left wall (cast.ts): dark glass with unlit letters, a hot red glow on a clean cue */
@@ -552,6 +550,13 @@ html.band:has(#title:not(.hidden)):has(#castcap.show) #bg .scene { visibility: h
 html #castcap.big { z-index: 6; padding: calc(10px * var(--ts)) calc(22px * var(--ts)) calc(14px * var(--ts)); background: radial-gradient(120% 140% at 50% 0%, rgba(46,30,11,.95), rgba(14,9,4,.92) 70%); border: 2px solid rgba(226,189,107,.9); border-radius: 12px; box-shadow: 0 12px 44px rgba(0,0,0,.65), 0 0 34px rgba(255,200,120,.3); animation: castbig .42s cubic-bezier(.2,1.5,.4,1); }
 html #castcap.big .who { font-size: calc(var(--bfs, 40px) * .52); }
 html #castcap.big .said { font-size: var(--bfs, 40px); line-height: 1.1; }
+/* software GL title (u8): the darkening behind the card covers only the right side, off the table (a full-window translucent
+   layer over the 3D canvas was blended again on every frame the table drew), and a talking head bobs in steps */
+html.softgl #title { background: none; }
+html.softgl #title::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 42%; background: linear-gradient(90deg, rgba(5,8,7,0), rgba(5,8,7,.6) 30%, rgba(5,8,7,.9)); pointer-events: none; z-index: -1; }
+html.softgl #cast .fig.lit .head { animation-timing-function: steps(3, jump-none); }
+/* software GL: a tight shadow (a 44 px blur under a scaling plate re-rasters every frame of its entrance) */
+html.softgl #castcap.big { box-shadow: 0 8px 18px rgba(0,0,0,.6), 0 0 0 1px rgba(255,200,120,.25); }
 @keyframes castbig { 0% { opacity: 0; scale: .7; } 30% { opacity: 1; } 100% { opacity: 1; scale: 1; } }   /* opaque within 0.13 s: no see-through frame */
 /* and the cast jumps at it */
 #cast.startle .fig { animation: castJolt .5s cubic-bezier(.3,1.5,.5,1); }
