@@ -51,6 +51,11 @@ export interface ViewState {
 }
 
 const CREAM_CARD = '#f1e6c8';
+/** round 16: how long every target's name shows at the first show's start and again when it goes on the air (then only the called and armed ones) */
+const NAMES_SECS = 10;
+/** software GL's cropped play canvas: the largest punch-in it allows (its margin each side is this share of the cabinet's width) */
+const CROP_PUNCH = 0.04;
+const NOCROP = TEST && typeof location !== 'undefined' && new URLSearchParams(location.search).has('nocrop');   // (test build: ?nocrop, for A/B in tools/softprobe.mjs)
 const P = (x: number, y: number, h = 0) => new THREE.Vector3(x, h, -y);
 
 /** the plaque discs and card prints are painted once big (the master) and copied down to the size they show at, with the
@@ -541,7 +546,7 @@ export class TableView {
     // the WebGL canvas covers only what can show the cabinet: the cabinet's box at the title, the whole area once zoomed
     // (pan and punch-ins move it); everything else is the painted studio, never cleared, shaded or composited per frame
     const M = 18; let cx0: number, cx1: number, cy0: number, cy1: number;
-    if (zPlay > 1.01) { cx0 = ax; cx1 = ax + aw; cy0 = ay; cy1 = ay + ah; }
+    if (zPlay > 1.01) { cx0 = ax; cx1 = ax + aw; cy0 = ay; cy1 = ay + ah; if (this.crop) { cx0 = Math.max(ax, Math.floor(this.crop[0])); cx1 = Math.min(ax + aw, Math.ceil(this.crop[1])); } }
     else { cx0 = Math.max(ax, Math.floor(sx0 - M)); cx1 = Math.min(ax + aw, Math.ceil(sx1 + M)); cy0 = Math.max(ay, Math.floor(sy0 - M)); cy1 = Math.min(h, Math.ceil(sy1 + M)); }
     const cw = Math.max(64, cx1 - cx0), ch = Math.max(64, cy1 - cy0); this.cw = cw; this.ch = ch; this.cx0 = cx0; this.cy0 = cy0; if (TEST) (window as any).__crop = [cx0, cy0, cw, ch];
     const cv = this.renderer.domElement;
@@ -551,7 +556,8 @@ export class TableView {
     this.renderer.setPixelRatio(this.pr); this.renderer.setSize(cw, ch, false);
     if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(cw, ch); }
     if (this.bloom) this.bloom.resolution.set(cw * this.pr / 2, ch * this.pr / 2);
-    this.viewSnap = true; this.applyView(0, 0);
+    if (this.glRoom) (this.glRoom.material as THREE.ShaderMaterial).uniforms.rect.value.set(this.cx0, this.cy0, this.cw, this.ch);
+    this.viewSnap = true; this.roomShown(); this.applyView(0, 0);
     // setSize cleared the canvas: draw it again now, or this frame (and a skipped half-rate one) goes out blank
     if (this.ready && !this.dead) { this.draw(); this.probeSoon = 2; }
     // paint the studio in this camera's perspective (at the play zoom's resolution: the room layer is scaled with the view)
@@ -596,7 +602,12 @@ export class TableView {
     // the DOM room only shows where the canvas does not: nowhere once the canvas covers the whole table area
     // the DOM room only shows where the canvas does not: nowhere once the canvas covers the whole table area. Then only the
     // ON AIR lamp stays, lifted over the canvas (it hangs on the wall beside the cabinet, never over it)
-    const room = this.studioEl.parentElement, full = !!this.fit && this.fit.zPlay > 1.01;
+    this.roomShown();
+  }
+  /** the DOM room shows where the canvas does not (the title's cabinet box, software GL's cropped play view), else only its ON AIR lamp */
+  private roomShown() {
+    if (!this.studioEl) return;
+    const room = this.studioEl.parentElement, full = !!this.fit && this.fit.zPlay > 1.01 && !this.crop;
     if (room) { room.classList.toggle('full', full); room.style.zIndex = full ? '1' : ''; this.studioEl.style.visibility = full ? 'hidden' : ''; if (this.roomFx) this.roomFx.style.visibility = full ? 'hidden' : ''; }
   }
   /** fit-frame css px of a table point (x, y, height z) */
@@ -667,6 +678,16 @@ export class TableView {
     const cardL = f.ax + f.aw - Math.min(430, f.aw * 0.34) - f.aw * 0.02;
     const cxT = this.band && v.attract ? Math.max(f.ax + f.aw * 0.3, cardL - f.aw * 0.012 - (this.cabHalf || f.aw * 0.25)) : f.ax + f.aw / 2;
     this.cxS = this.viewSnap || !this.cxS ? cxT : this.cxS + (cxT - this.cxS) * (1 - Math.exp(-dt * 3.2)); this.view.ox = this.cxS - Z * (f.sx0 + f.sx1) / 2;
+    // round 16, software GL under the band: once play's view settles, the canvas shrinks to the cabinet's width (plus room for a
+    // shake and a small punch-in) and the painted room shows beside it. The compositor redraws only the canvas each frame, and at
+    // 1920 a canvas a quarter the area ran 1.5-1.7x the frame rate (tools/softprobe.mjs pr50quarter, r150/r151)
+    if (this.softGL() && this.band && f.zPlay > 1.01 && !NOCROP) {
+      if (v.attract) { if (this.crop) { this.crop = null; this.resize(this.w, this.h, this.bgW, this.bgH); } }
+      else if (Math.abs(zT - Z) < 0.01 && Math.abs(cxT - this.cxS) < 1) {
+        const hw = Z * (f.sx1 - f.sx0) / 2, mg = hw * 2 * CROP_PUNCH + 24, n0 = this.cxS - hw - mg, n1 = this.cxS + hw + mg;
+        if (!this.crop || n0 < this.crop[0] || n1 > this.crop[1]) { const sl = f.aw * 0.02; this.crop = [Math.min(n0, this.crop?.[0] ?? 1e9) - sl, Math.max(n1, this.crop?.[1] ?? -1e9) + sl]; if (this.crop[1] - this.crop[0] < f.aw * 0.92) this.resize(this.w, this.h, this.bgW, this.bgH); else this.crop = null; }
+      }
+    }
     // what a punch-in must keep in frame (window px): the top ball, the flippers, the balls' sides
     const K = this.keep; K.t = Z * top + this.view.oy - mT * 0.5; K.b = Z * (fb + 6) + this.view.oy; K.l = l < 1e8 ? Z * l + this.view.ox - 20 : 1e9; K.r = r > -1e8 ? Z * r + this.view.ox + 20 : -1e9;
     // the story moment keeps only the balls in frame (the table runs slow under it for that second): the flippers may leave it
@@ -774,7 +795,13 @@ export class TableView {
     const ww = this.w, oob = (q: PQ) => q.x0 < 2 || q.x1 > ww - 2;
     // in play only the called and armed targets carry their names (u9 judge: the table looked crowded with twelve plates);
     // the rest show their discs, and the solver leaves them out
-    if (!v.attract) for (const q of PQs) if (!q.cls) q.bare = q.quiet = true;
+    // (round 16: a new player learns the names first: in the session's first show they all stay up for NAMES_SECS when play starts
+    // and again when the show goes on the air, then step back to icons)
+    const nowS = performance.now() / 1000, air = !!v.board?.onAir;
+    if (!v.attract && this.namesWasAttract) { this.namesShows++; if (this.namesShows === 1) this.namesUntil = nowS + NAMES_SECS; }
+    if (air && !this.namesWasAir && this.namesShows === 1 && !this.namesAired) { this.namesAired = true; this.namesUntil = nowS + NAMES_SECS; }
+    this.namesWasAttract = v.attract; this.namesWasAir = air;
+    if (!v.attract && nowS >= this.namesUntil) for (const q of PQs) if (!q.cls) q.bare = q.quiet = true;
     const clash = (q: PQ) => oob(q) || PQs.some(o => o !== q && !o.bare && near(q, o)) || discs.some(d => d !== q.d && hit(q, d));
     for (let it = 0; it < 12; it++) { let ch = false;
       for (const q of PQs) if (!q.quiet && q.fs > q.min && clash(q)) { q.fs = Math.max(q.min, q.fs - 0.5); box(q); ch = true; }
@@ -899,6 +926,7 @@ export class TableView {
       }
       if (!ok) nz = 1;
     }
+    if (this.crop) nz = Math.min(nz, 1 + CROP_PUNCH);   // (software GL's cropped canvas: the punch-ins stay inside its margin)
     const Z = this.view.z * nz, ox = nz * this.view.ox + (1 - nz) * cx + dx, oy = nz * this.view.oy + (1 - nz) * cy + dy;
     this.vz = Z; this.vox = ox; this.voy = oy;
     if (this.glRoom) (this.glRoom.material as THREE.ShaderMaterial).uniforms.vw.value.set(Z, ox, oy);
@@ -1378,6 +1406,8 @@ export class TableView {
   }
 
   /** the on-the-mark payoff (0.6 s, never blocks play): an expanding gold ring on the playfield and a light wave through the inserts */
+  private crop: [number, number] | null = null;
+  private namesUntil = 0; private namesShows = 0; private namesWasAttract = true; private namesWasAir = false; private namesAired = false;
   private shotN = 0; private markT = 9; private markCol = new THREE.Color(1.6, 1.25, 0.55); private attractNow = false; private markX = 0; private markY = 0; private markRing: THREE.Mesh | null = null; private markClip = [0, 1, 2, 3].map(() => new THREE.Plane()); private insC: Float32Array | null = null;
   private insertXY(i: number): [number, number] {
     if (!this.insC) { const h = this.haloPos0, n = h.length / 12; this.insC = new Float32Array(n * 2); for (let k = 0; k < n; k++) { let x = 0, z = 0; for (let q = 0; q < 4; q++) { x += h[k * 12 + q * 3]; z += h[k * 12 + q * 3 + 2]; } this.insC[k * 2] = x / 4; this.insC[k * 2 + 1] = -z / 4; } }

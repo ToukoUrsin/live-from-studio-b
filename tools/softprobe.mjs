@@ -19,15 +19,30 @@ const VAR = {
   pr50dom: ['&pr=0.5&noadapt', hide(['#cast', '#plq', '#callout', '#edgemk', '#studio', '#bg', '#apline', '#apcue', '#launch'])],
   pr50noAnim: ['&pr=0.5&noadapt', 'const s = document.createElement("style"); s.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; }"; document.head.append(s);'],
   pr50noGL: ['&pr=0.5&noadapt&re=100000', ''],
+  pr30: ['&pr=0.3&noadapt', ''],
+  pr50tm: ['&pr=0.5&noadapt', 'const v = window.__b36.view; v.renderer.toneMapping = 0; v.scene.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); });'],
+  pr50quarter: ['&pr=0.5&noadapt', 'const c = window.__b36.view.renderer.domElement; c.style.width = (c.clientWidth / 2) + "px"; c.style.height = (c.clientHeight / 2) + "px";'],
+  pr50noband: ['&pr=0.5&noadapt', 'for (const e of document.querySelectorAll("#bg, #cast, #plq, #studio")) e.style.display = "none"; document.body.style.background = "#000";'],
+  pr50pix: ['&pr=0.5&noadapt', 'window.__b36.view.renderer.domElement.style.imageRendering = "pixelated";'],
+  nocrop: ['&nocrop', ''],
+  cgL: ['&pr=0.5&noadapt', "const s = document.createElement(\"style\"); s.textContent = \"#cast .cg { will-change: transform; }\"; document.head.append(s);"],
+  figL: ['&pr=0.5&noadapt', "const s = document.createElement(\"style\"); s.textContent = \"#cast .fig { will-change: transform; }\"; document.head.append(s);"],
+  noShd: ['&pr=0.5&noadapt', "const s = document.createElement(\"style\"); s.textContent = \"#cast .shd { display: none !important; }\"; document.head.append(s);"],
+  castL: ['&pr=0.5&noadapt', "const s = document.createElement(\"style\"); s.textContent = \"#cast { will-change: transform; }\"; document.head.append(s);"],
+  pr50cast: ['&pr=0.5&noadapt', hide(['#cast'])],
+  pr50bg: ['&pr=0.5&noadapt', hide(['#bg'])],
+  pr50studio: ['&pr=0.5&noadapt', hide(['#studio'])],
+  pr50plq: ['&pr=0.5&noadapt', hide(['#plq', '#callout', '#edgemk'])],
+  pr50ap: ['&pr=0.5&noadapt', hide(['#apline', '#apcue', '#launch'])],
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 console.log('nproc-ish ' + (await (await browser.newPage()).evaluate(() => navigator.hardwareConcurrency)));
-for (const [name, [qs, js]] of Object.entries(VAR)) { if (ONLY && !ONLY.includes(name)) continue;
+for (const [name, [qs, js]] of (ONLY ? ONLY.map(n => [n, VAR[n]]) : Object.entries(VAR))) { if (!qs && qs !== '') continue;
   const page = await browser.newPage({ viewport: { width: W, height: H } }); page.on('pageerror', e => rep.errors.push(String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') rep.console.push(m.text().slice(0, 200)); });
   await page.goto('http://localhost:' + port + '/?show=ep1' + qs); await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }); await sleep(1500);
   await page.keyboard.press('Space'); await page.evaluate(() => { window.__b36.game.bot = true; }); await sleep(12000);
   if (js) await page.evaluate(js); await sleep(800);
-  const s = await fps(page, +SECS); const info = await page.evaluate(() => { const c = window.__b36.view.renderer.domElement; return { gl: c.width + 'x' + c.height, js: window.__js }; });
+  const s = await fps(page, +SECS); const info = await page.evaluate(() => { const c = window.__b36.view.renderer.domElement; return { gl: c.width + 'x' + c.height, js: window.__js, crop: window.__crop }; });
   rep.runs.push({ name, ...s, ...info }); console.log('step ' + SZ + ' ' + name + ' ' + JSON.stringify({ ...s, ...info }));
   if (name === 'adapt') await page.screenshot({ path: OUT + '/base.png' });
   await page.close();

@@ -1,4 +1,4 @@
-// The cast beside the table: 2.5D lit cut-outs of the radio players at their microphones, painted once per size in 2D
+// The cast beside the table (round 16: rim-lit from the table, shadows on the wall, a hand out on their lines, a big reaction to a red): 2.5D lit cut-outs of the radio players at their microphones, painted once per size in 2D
 // canvases and moved only by CSS transforms. Left: the players round a ribbon mic, scripts in hand. Right: the director
 // behind the control-room glass and the announcer at his own stand. The one speaking is lit; a wrong sound coming true
 // throws every arm up and turns every head to the table. No per-frame painting: state changes toggle classes.
@@ -33,6 +33,18 @@ function shade(g: Ctx, side: number, k = 1) {
 }
 function ell(g: Ctx, x: number, y: number, rx: number, ry: number, c: string, rot = 0) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); }
 function limb(g: Ctx, pts: [number, number][], w: number, c: string) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+/** round 16 (judges: "flat cut-outs"): a rim of light along the silhouette's edge that faces a light (light: +1 the light is to the
+ *  right), painted once into the figure's own canvas: the pixels whose neighbour toward the light (and a little above) is empty */
+function rim(c: HTMLCanvasElement, light: number, wPx: number, col: string) {
+  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const g = t.getContext('2d')!;
+  g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, t.width, t.height);
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(c, -light * wPx, wPx * 0.45);
+  const cg = c.getContext('2d')!; cg.save(); cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'source-atop'; cg.drawImage(t, 0, 0); cg.restore();
+}
+/** the warm key from the table on its side: a soft band and a bright edge inside it (r148: a cool kicker on the far side read as a sticker's outline) */
+function rims(c: HTMLCanvasElement, light: number, H: number, dpr: number) {
+  rim(c, light, Math.max(1.5, 0.014 * H * dpr), 'rgba(255,200,130,0.32)'); rim(c, light, Math.max(1, 0.006 * H * dpr), 'rgba(255,222,170,0.5)'); return c;
+}
 
 function paintBody(L: Look, H: number, dpr: number, side: number, light: number, half = false) {
   const [c, g] = cv(FW, 1, H, dpr); const x = 0.3, b = L.bulk;
@@ -52,10 +64,11 @@ function paintBody(L: Look, H: number, dpr: number, side: number, light: number,
   if (!half && !L.skirt) { g.fillStyle = '#1e140c'; g.fillRect(x - 0.15 * b, 0.585, 0.3 * b, 0.022); g.fillStyle = '#c9a24a'; g.fillRect(x - 0.016, 0.585, 0.032, 0.022); }
   // the neck
   g.fillStyle = L.skin; g.fillRect(x - 0.028, 0.19, 0.056, 0.06); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - 0.028, 0.225, 0.056, 0.02);
-  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light); return c;
+  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light); return rims(c, light, H, dpr);
 }
-/** arms: 'script' (both hands on the script at the chest) or 'up' (thrown up at a stray noise) */
-function paintArms(L: Look, H: number, dpr: number, side: number, light: number, pose: 'script' | 'up') {
+/** arms: 'script' (both hands on the script at the chest), 'gest' (round 16: the script in one hand, the other out toward the
+ *  table as the line is read) or 'up' (thrown up at a stray noise) */
+function paintArms(L: Look, H: number, dpr: number, side: number, light: number, pose: 'script' | 'up' | 'gest') {
   const [c, g] = cv(FW, 1, H, dpr); const x = 0.3, b = L.bulk, sw = 0.068 * b;
   if (side < 0) { g.translate(0.6, 0); g.scale(-1, 1); }
   const hand = (hx: number, hy: number, r = 0.026) => ell(g, hx, hy, r, r * 1.1, L.skin);
@@ -66,10 +79,17 @@ function paintArms(L: Look, H: number, dpr: number, side: number, light: number,
     g.fillStyle = '#b3241a'; g.fillRect(-0.075, -0.086, 0.03, 0.006); g.restore();
     hand(x - 0.083, 0.475); hand(x + 0.093, 0.465);
     for (const s of [-1, 1]) limb(g, [[x + s * 0.175 * b, 0.49], [x + s * 0.1, 0.474]], sw * 0.9, L.coat);
+  } else if (pose === 'gest') {
+    // the far hand holds the script lower; the near arm comes out and up, the open hand at the chin, palm to the table
+    limb(g, [[x - 0.155 * b, 0.3], [x - 0.18 * b, 0.5], [x - 0.07, 0.53]], sw, L.coat);
+    g.save(); g.translate(x - 0.03, 0.52); g.rotate(-0.16); g.fillStyle = '#efe4c8'; g.fillRect(-0.07, -0.09, 0.14, 0.18); g.fillStyle = 'rgba(70,52,30,0.6)'; for (let i = 0; i < 8; i++) g.fillRect(-0.06, -0.07 + i * 0.019, 0.1 * (0.6 + ((i * 7) % 5) / 10), 0.005); g.restore();
+    hand(x - 0.075, 0.53);
+    limb(g, [[x + 0.155 * b, 0.3], [x + 0.235 * b, 0.43], [x + 0.2, 0.25]], sw, L.coat);
+    hand(x + 0.205, 0.225, 0.028); g.strokeStyle = L.skin; g.lineWidth = 0.011; for (const a of [-0.35, -0.05, 0.25, 0.55]) { g.beginPath(); g.moveTo(x + 0.205, 0.22); g.lineTo(x + 0.205 + Math.sin(a) * 0.04, 0.22 - Math.cos(a) * 0.04); g.stroke(); }
   } else {
     for (const s of [-1, 1]) { limb(g, [[x + s * 0.155 * b, 0.3], [x + s * 0.245, 0.19], [x + s * 0.225, 0.055]], sw, L.coat); hand(x + s * 0.225, 0.035, 0.03); g.strokeStyle = L.skin; g.lineWidth = 0.012; for (const a of [-0.5, -0.15, 0.2, 0.55]) { g.beginPath(); g.moveTo(x + s * 0.225, 0.03); g.lineTo(x + s * 0.225 + Math.sin(a) * 0.045, 0.03 - Math.cos(a) * 0.045); g.stroke(); } }
   }
-  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light); return c;
+  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light); return rims(c, light, H, dpr);
 }
 /** the head, drawn facing the table side; a turn is a CSS flip about the neck */
 function paintHead(L: Look, H: number, dpr: number, side: number, light: number) {
@@ -92,7 +112,7 @@ function paintHead(L: Look, H: number, dpr: number, side: number, light: number)
   if (L.hat === 'cap') { ell(g, x + 0.002, y - 0.058, 0.074, 0.036, hc); ell(g, x + 0.064, y - 0.05, 0.05, 0.013, hc, 0.08); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.005; g.beginPath(); g.moveTo(x - 0.05, y - 0.06); g.quadraticCurveTo(x, y - 0.1, x + 0.06, y - 0.062); g.stroke(); }
   if (L.hat === 'fedora') { ell(g, x, y - 0.058, 0.11, 0.02, hc); g.fillStyle = hc; g.fillRect(x - 0.058, y - 0.125, 0.116, 0.068); g.fillStyle = '#1a120c'; g.fillRect(x - 0.058, y - 0.078, 0.116, 0.016); }
   if (L.phones) { g.strokeStyle = '#1a1410'; g.lineWidth = 0.012; g.beginPath(); g.ellipse(x - 0.004, y - 0.01, 0.072, 0.09, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); ell(g, x - 0.05, y + 0.006, 0.024, 0.03, '#1a1410'); }
-  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light, 0.8); return c;
+  g.setTransform(H * dpr, 0, 0, H * dpr, 0, 0); shade(g, light, 0.8); return rims(c, light, H, dpr);
 }
 /** a 1930s ribbon microphone on a floor stand: a chrome pill with a grille in a yoke; hu: stand height in H */
 function paintMic(H: number, dpr: number, hu: number) {
@@ -119,7 +139,7 @@ function paintBooth(H: number, dpr: number, wu: number, hu: number, glass: boole
   return c;
 }
 
-interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; v: string; cv: [HTMLCanvasElement, HTMLCanvasElement][]; lit?: boolean }
+interface Fig { id: string; el: HTMLElement; head: HTMLElement; side: number; mouth: HTMLElement; v: string; cv: [HTMLCanvasElement, HTMLCanvasElement][]; lit?: boolean; x: number; y: number; s: number; parent: HTMLElement }
 /** lit or dim, painted into the figure's own canvases from their masters (u8): a CSS filter on a figure is a pass the compositor
  *  runs on every frame its talking head moves, the title's worst cost on software GL. Dim: darker and a little cooler; lit: a warm sheen */
 function tone(pairs: [HTMLCanvasElement, HTMLCanvasElement][], lit: boolean, dark = 0.28) {
@@ -130,7 +150,7 @@ function tone(pairs: [HTMLCanvasElement, HTMLCanvasElement][], lit: boolean, dar
 function twin(m: HTMLCanvasElement): [HTMLCanvasElement, HTMLCanvasElement] { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.style.width = m.style.width; c.style.height = m.style.height; return [c, m]; }
 export class Cast {
   private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement;
-  private figs: Fig[] = []; private bk: [HTMLCanvasElement, HTMLCanvasElement] | null = null; private bkLit = false; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
+  private figs: Fig[] = []; private bk: [HTMLCanvasElement, HTMLCanvasElement] | null = null; private bkLit = false; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private reactT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
   constructor(parent: HTMLElement) {
     const r = this.root = document.createElement('div'); r.id = 'cast'; r.setAttribute('aria-hidden', 'true');
     this.L = document.createElement('div'); this.L.className = 'cg L'; this.R = document.createElement('div'); this.R.className = 'cg R';
@@ -146,15 +166,16 @@ export class Cast {
       el.style.width = (FW * H).toFixed(1) + 'px'; el.style.height = H.toFixed(1) + 'px';
       const glow = document.createElement('i'); glow.className = 'glow';
       const pB = twin(paintBody(L, H, d, side, light, half)), pA = twin(paintArms(L, H, d, side, light, 'script')), pU = twin(paintArms(L, H, d, side, light, 'up')), pH = twin(paintHead(L, H, d, side, light));
-      const body = pB[0]; body.className = 'body'; const arms = pA[0]; arms.className = 'arms'; const up = pU[0]; up.className = 'up';
-      const head = document.createElement('div'); head.className = 'head'; head.append(pH[0]); const cvs = [pB, pA, pU, pH]; tone(cvs, false);
+      const pG = twin(paintArms(L, H, d, side, light, 'gest'));
+      const body = pB[0]; body.className = 'body'; const arms = pA[0]; arms.className = 'arms'; const up = pU[0]; up.className = 'up'; const gest = pG[0]; gest.className = 'gest';
+      const head = document.createElement('div'); head.className = 'head'; head.append(pH[0]); const cvs = [pB, pA, pU, pH, pG]; tone(cvs, false);
       // the mouth that talks: a dark oval over the painted lips (paintHead's mouth line, 0.34 H across and 0.2 H down the head)
       const mouth = document.createElement('i'); mouth.className = 'mouth'; const mw = 0.034 * H, mh = 0.026 * H, mx = side > 0 ? 0.3395 : 0.2605;
       Object.assign(mouth.style, { position: 'absolute', width: mw.toFixed(1) + 'px', height: mh.toFixed(1) + 'px', left: (mx * H - mw / 2).toFixed(1) + 'px', top: (0.201 * H - mh * 0.4).toFixed(1) + 'px',
         borderRadius: '50% 50% 48% 48%', background: 'radial-gradient(ellipse at 50% 72%, #b44a33 0 26%, #3a0f08 64%)', boxShadow: '0 0 0 .6px rgba(110,40,26,.7)', transform: 'scaleY(.12)', opacity: '0', transition: 'transform .05s linear, opacity .05s linear' });
       head.append(mouth);
-      el.append(glow, body, head, up, arms); parent.append(el);
-      const f: Fig = { id, el, head, side, mouth, v: '', cv: cvs, lit: false }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
+      el.append(glow, body, head, up, arms, gest); parent.append(el);
+      const f: Fig = { id, el, head, side, mouth, v: '', cv: cvs, lit: false, x, y, s, parent }; this.figs.push(f); el.dataset.face = side > 0 ? 'r' : 'l';
       el.style.transform = 'translate(' + (x * H).toFixed(1) + 'px,' + (y * H).toFixed(1) + 'px) scale(' + s + ')';
       el.style.zIndex = String(Math.round(s * 10));
       return f;
@@ -172,6 +193,28 @@ export class Cast {
     const front = paintBooth(H, d, bw, bh, true); front.className = 'gl'; this.booth.append(front);
     const mic2 = paintMic(H, d, 1.4); mic2.className = 'mic'; mic2.style.transform = 'translate(' + (0.0 * H).toFixed(1) + 'px,' + (-0.08 * H).toFixed(1) + 'px)'; this.R.append(mic2);
     fig(this.R, 'announcer', 0.12, 0.0, 1.12, -1, -1);
+    // round 16: each group throws its shadow on the studio wall behind it, away from the table's light (painted once, soft;
+    // a second copy with the arms thrown up shows while they are)
+    for (const [grp, light, mics] of [[this.L, 1, [[mic, 0.6, -0.1]]], [this.R, -1, [[mic2, 0, -0.08]]]] as [HTMLElement, number, [HTMLCanvasElement, number, number][]][]) {
+      const fs = this.figs.filter(f => f.parent === grp);
+      for (const pose of ['sc', 'up'] as const) { const c = Cast.shadow(fs, mics, pose, light, H, d); c.className = 'shd ' + pose; grp.prepend(c); }
+    }
+  }
+  /** a group's shadow on the wall: its figures' silhouettes (body, head and the arms of the pose) and its mic, dark and blurred,
+   *  offset away from the light; drawn at half the figures' resolution (it is soft anyway) */
+  private static shadow(fs: Fig[], mics: [HTMLCanvasElement, number, number][], pose: 'sc' | 'up', light: number, H: number, dpr: number) {
+    const X0 = -0.6, Y0 = -0.55, WU = 2.4, HU = 1.85, r = Math.max(0.35, dpr * 0.5), dx = -light * 0.05, dy = -0.085;
+    const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(WU * H * r)); c.height = Math.max(2, Math.round(HU * H * r));
+    c.style.width = (WU * H).toFixed(1) + 'px'; c.style.height = (HU * H).toFixed(1) + 'px';
+    c.style.transform = 'translate(' + (X0 * H).toFixed(1) + 'px,' + (Y0 * H).toFixed(1) + 'px)';
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const g = t.getContext('2d')!;
+    const put = (m: HTMLCanvasElement, x: number, y: number, s: number) => g.drawImage(m, (x - X0 + dx) * H * r, (y - Y0 + dy) * H * r, m.width / dpr * s * r, m.height / dpr * s * r);
+    for (const f of fs) { const [b, a, u, h] = f.cv.map(p => p[1]); put(b, f.x, f.y, f.s); put(h, f.x, f.y, f.s); put(pose === 'up' ? u : a, f.x, f.y, f.s); }
+    for (const [m, x, y] of mics) put(m, x, y, 1);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(8,3,1,0.62)'; g.fillRect(0, 0, t.width, t.height);
+    const cg = c.getContext('2d')!; const bl = Math.max(1, 0.018 * H * r);
+    cg.filter = 'blur(' + bl.toFixed(1) + 'px)'; cg.drawImage(t, 0, 0); cg.filter = 'none';   // (a browser without canvas filters draws it sharp)
+    return c;
   }
   /** sides: the free width left and right of the cabinet (px), top: the band's bottom, w/h: the window */
   layout(w: number, h: number, top: number, sideL: number, sideR: number, rightEdge: number, attract: boolean) {
@@ -206,16 +249,18 @@ export class Cast {
     if (!this.shown || !board) { for (const f of this.figs) if (f.v) { f.v = ''; Cast.mouth(f); } return; }
     const ln = board.line; const who = ln && ln.age < ln.len + 0.4 ? PART[String(ln.who).toUpperCase()] ?? '' : '';
     const res = board.result; if (res && res.kind === 'wrong' && res.age < 0.5 && this.lastWrong !== Math.round(now - res.age)) { this.lastWrong = Math.round(now - res.age); this.startleT = now; }
-    const ev = board.event; if (ev && ev.kind === 'chaos' && ev.age < 0.5 && this.lastChaos !== ev.title) { this.lastChaos = ev.title; this.startleT = now; }
+    const ev = board.event; if (ev && ev.kind === 'chaos' && ev.age < 0.5 && this.lastChaos !== ev.title) { this.lastChaos = ev.title; this.startleT = now;
+      // round 16: a red coming true (a story on the air, by a stray hit or the player's own shot) is the cast's big moment: arms up, mouths open, a red flash
+      if (/ ON AIR$|^YOUR SHOT|LOSES CONTROL/.test(String(ev.title))) this.reactT = now; }
     if (!ev || ev.kind !== 'chaos') this.lastChaos = '';
-    const st = now - this.startleT < 1.9;
+    const st = now - this.startleT < 1.9, react = now - this.reactT < 2.2;
     // the speaker's mouth takes each word's syllables in turn (the words' start times from the voice's alignment)
     const vz = who ? Cast.viseme(ln) : '';
-    for (const f of this.figs) { const o = f.id === who ? vz : ''; if (o !== f.v) { f.v = o; Cast.mouth(f); } }
+    for (const f of this.figs) { const o = f.id === who ? vz : react && now - this.reactT > 0.08 ? 'A' : ''; if (o !== f.v) { f.v = o; Cast.mouth(f); } }
     const clap = (res && res.kind === 'hit' && res.age < 2.4) || (ev && ev.kind === 'good' && ev.age < 2.4);
-    const key = who + (st ? '!' : '') + (clap ? '+' : '');
+    const key = who + (st ? '!' : '') + (react ? '*' : '') + (clap ? '+' : '');
     if (key === this.stKey) return; this.stKey = key;
-    this.root.classList.toggle('startle', st);
+    this.root.classList.toggle('startle', st); this.root.classList.toggle('react', react);
     for (const f of this.figs) { const l = f.id === who; f.el.classList.toggle('lit', l); if (l !== f.lit) { f.lit = l; tone(f.cv, l); } }
     const bl = who === 'director'; this.booth.classList.toggle('lit', bl); if (this.bk && bl !== this.bkLit) { this.bkLit = bl; tone([this.bk], bl, 0.3); }
     this.sign.classList.toggle('on', !!clap);

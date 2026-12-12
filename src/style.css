@@ -624,3 +624,19 @@ html.portrait:has(#title:not(.hidden)) #bg .cue { display: none; }
 #line.on .who, #line.on .text { transition: none; }
 /* round 15: a hidden name, plate or card leaves the compositor too once it has faded (most names are hidden in play now) */
 #plq .pl.hid, #plq .pp.hid, #plq .tc.hid { visibility: hidden; transition: opacity .12s linear, visibility 0s linear .12s; }
+
+/* round 16: the cast act. Their shadows on the wall (the arms-up copy while startled), the speaker's free hand out on the line
+   (crossfaded with the script pose), a nod with the talk, and a red flash, open mouths and a bigger jolt when a red comes true */
+#cast .shd { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#cast .shd.up { display: none; } #cast.startle .shd.up { display: block; } #cast.startle .shd.sc { display: none; }
+#cast .fig .gest { opacity: 0; }
+#cast .fig.lit .arms { animation: castScr 4.2s ease-in-out infinite; } #cast .fig.lit .gest { animation: castGest 4.2s ease-in-out infinite; }
+#cast .fig:nth-child(2n).lit .arms, #cast .fig:nth-child(2n).lit .gest { animation-delay: -1.6s; }
+@keyframes castScr { 0%, 34% { opacity: 1; } 35%, 84% { opacity: 0; } 85%, 100% { opacity: 1; } }
+@keyframes castGest { 0%, 34% { opacity: 0; } 35%, 84% { opacity: 1; } 85%, 100% { opacity: 0; } }   /* (a 40 ms swap: r148's 0.25 s crossfade showed both poses at once) */
+#cast.startle .fig .arms, #cast.startle .fig .gest { animation: none !important; opacity: 0; }
+@keyframes castTalk { from { rotate: -2.5deg; translate: 0 0; } to { rotate: 2.5deg; translate: 0 2px; } }
+#cast.react .fig .glow { opacity: 1; background: radial-gradient(closest-side, rgba(255,96,60,.62), rgba(255,70,40,.2) 60%, rgba(255,60,30,0)); }
+#cast.react .fig { animation: castJoltBig .7s cubic-bezier(.3,1.6,.5,1); }
+@keyframes castJoltBig { 0% { translate: 0 0; scale: 1; } 25% { translate: 0 -4%; scale: 1.03; } 100% { translate: 0 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { #cast .fig.lit .arms, #cast .fig.lit .gest, #cast.react .fig { animation: none; } #cast .fig.lit .gest { opacity: 0; } }
