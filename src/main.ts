@@ -250,9 +250,9 @@ const soft = /swiftshader|llvmpipe|softpipe|software/i.test(gpuName);
 // on Fly's SwiftShader the frame time did not move between pr 0.6 and 0.55: the GL fill is not what costs there)
 let deep = 0;
 // (round 15: the closer camera puts the table on 1.27x the screen width, so 540 keeps the same drawn pixels across it as 680 did)
-// (four cores or fewer: a sixth fewer pixels again; a shared 4-vCPU VM drew 23 frames a second at 0.5)
-const fewCores = (navigator.hardwareConcurrency || 8) <= 4;
-const softFloor = () => Math.max(0.5, Math.min(0.66, 540 / Math.max(1, innerWidth - 300))) * (fewCores ? 0.84 : 1) - deep * 0.05;
+// (round 16: no longer a sixth fewer on four cores (round 15 had it): u10's judge read the 0.42 floor as "a voxel/pixel toy", and r171 measured
+// 1366 at 0.42 no faster than at 0.5 (28.7 vs 31.5 draws a second); the frame's cost there is the page's layers, not the GL fill)
+const softFloor = () => Math.max(0.5, Math.min(0.66, 540 / Math.max(1, innerWidth - 300))) - deep * 0.05;
 let pr = q.has('pr') ? Number(q.get('pr')) : soft ? softFloor() : Math.min(devicePixelRatio || 1, PR_MAX[tier]);   // (round 15: software GL starts on its floor; u9 judge measured 4.4 fps on a 4-core VM)
 const noAdapt = q.has('pr') || q.has('noadapt'); const jsT = { upd: 0, ren: 0, n: 0 };
 // software GL keeps a resolution floor (softFloor); past it the ladder cuts effects and draw rate instead
@@ -267,7 +267,10 @@ function adapt(dt: number) {
   // half rate is a trial: kept only if it draws at least as many frames a second as full rate did (when the GL draw is
   // the smaller part of a frame, skipping it every other frame lowers the drawn rate)
   // (measured over the whole trial in frames actually drawn: when the page's compositing, not the GL draw, sets the pace, half rate only halves the drawn frames)
-  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; const got = (view.draws - halfD0) / Math.max(0.5, (performance.now() - halfT0) / 1000); if (got < fullDraws * 1.08) { halfRate = false; view.setRenderEvery(1); } }
+  if (halfRate && halfTrial > 0 && (halfTrial -= 0.5) <= 0) { halfDone = true; const got = (view.draws - halfD0) / Math.max(0.5, (performance.now() - halfT0) / 1000); if (got < fullDraws * 0.92) { halfRate = false; view.setRenderEvery(1); } }
+  // (round 16: kept unless it costs more than 8% of the drawn frames. Whole shows at 1366 on p8: with half rate the page ran at
+  // 41-44 frames a second against 23-26 at full, the same ~22 GL draws, and a third of the frames over 250 ms (7-10 vs 21-36): the
+  // skipped draws leave the GPU thread room to raster the page's layers, which is what held the long frames)
   if (avg > 0.0195) { slowFor += 0.5; fastFor = 0; } else { slowFor = 0; if (avg < 0.0135) fastFor += 0.5; else fastFor = 0; }
   if (slowFor >= 1.5) {
     slowFor = 0; adaptAfter = 1.5;
