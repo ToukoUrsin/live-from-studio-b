@@ -579,3 +579,28 @@ body.first-show #stat .cln, body.first-show #evS { display: none; }
 #apline span i { font-style: normal; } #apline span i.s { color: #f6ead0; }
 #apline.director { border-color: rgba(127,230,214,.8); } #apline.director em { color: #7fe6d6; } #apline.director span i.s { color: #e6fffa; }
 #apline.adlib em { color: #ff9f7a; }
+/* ---- round 15: the status block under the score, one item per line: the mode, its hint, the counters, the plunge prompt ---- */
+.stat .cnt { display: contents; }
+html.band .stat { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; flex-wrap: nowrap; gap: 0; row-gap: calc(1px * var(--ts)); font-size: max(12.5px, calc(13px * var(--ts))); line-height: 1.18; letter-spacing: .05em; overflow: hidden; }
+html.band .stat > span { max-width: 100%; text-align: right; }
+html.band .stat .mode { width: auto; font-size: 1em; letter-spacing: .08em; color: var(--gold); }
+html.band .stat .mhint { color: #eadcb6; white-space: normal; }
+html.band .stat .cnt { display: flex; align-items: baseline; justify-content: flex-end; white-space: nowrap; color: #cdbd98; }
+html.band .stat .cnt > span + span::before { content: '\00b7'; margin: 0 .5em; color: rgba(226,189,107,.65); }
+html.band .stat .cnt > .flag.on, html.band .stat .cnt > .save { margin-left: .55em; } html.band .stat .cnt > .flag.on::before, html.band .stat .cnt > .save::before { content: none; }
+html.band .stat .cnt > .save { border: 1px solid rgba(159,232,176,.8); border-radius: 3px; padding: 0 .3em; }
+html.band .stat b { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff; letter-spacing: 0; }
+html.band .stat .plg { font-size: 1.05em; }
+/* round 15: the cast breathe (a slow bob, each on its own beat); the speaker leans in */
+@keyframes castIdle { from { translate: 0 0; } to { translate: 0 -3px; } }
+#cast .fig { animation: castIdle 3.4s ease-in-out infinite alternate; will-change: translate; }
+#cast .fig:nth-child(2n) { animation-duration: 4.1s; animation-delay: -1.3s; } #cast .fig:nth-child(3n) { animation-duration: 3.7s; animation-delay: -2.2s; }
+#cast .fig.lit { animation-duration: 1.6s; }
+html.softgl:has(#title:not(.hidden)) #cast .fig { animation: none; }
+@media (prefers-reduced-motion: reduce) { #cast .fig { animation: none; } }
+/* round 15, phones: the counters keep their dots and the mode its gold (they ran together in one grey line) */
+.portrait .stat .mode { color: var(--gold); }
+.portrait .stat .cnt { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.portrait .stat .cnt > span + span::before { content: '\00b7'; margin: 0 .4em; color: rgba(226,189,107,.65); }
+.portrait .stat .cnt > .flag::before, .portrait .stat .cnt > .save::before { content: none; } .portrait .stat .cnt > .flag, .portrait .stat .cnt > .save { margin-left: .4em; }
+.portrait .stat b { font-family: 'Courier Prime', monospace; font-weight: 700; color: #fff; }

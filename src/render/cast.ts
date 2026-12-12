@@ -176,13 +176,16 @@ export class Cast {
   /** sides: the free width left and right of the cabinet (px), top: the band's bottom, w/h: the window */
   layout(w: number, h: number, top: number, sideL: number, sideR: number, rightEdge: number, attract: boolean) {
     // the groups stand at the bottom of the window, cut at the hips (group y 0.8 H on the window's bottom edge)
-    const avail = h - top; const HL = Math.min(avail * 0.78, (sideL - 14) / 1.24, 900); const HR = Math.min(HL * 1.05, avail * 0.78, (sideR - 14) / 0.8, 900);
+    // (in play, round 15: they are the show: the group's box to its painted edge (Jerry's shoulder at 1.12 H) plus 4 px, and the
+    // announcer up to a fifth taller than the group, both still clear of the playfield's walls)
+    const avail = h - top, kw = attract ? 1.24 : 1.13, mg = attract ? 14 : 4;
+    const HL = Math.min(avail * 0.78, (sideL - mg) / kw, 900); const HR = Math.min(HL * (attract ? 1.05 : 1.2), avail * 0.78, (sideR - 14) / 0.8, 900);
     const on = HL >= 130 && avail > 300; const showR = on && HR >= 130 && !attract;
     const key = [Math.round(w), Math.round(h), Math.round(top), Math.round(sideL), Math.round(sideR), Math.round(rightEdge), on ? 1 : 0, showR ? 1 : 0].join(',');
     if (key === this.key) return; this.key = key;
     this.shown = on; this.root.style.display = on ? '' : 'none'; if (!on) return;
     const Hp = Math.max(HL, showR ? HR : 0); if (!this.H || Hp / this.H > 1.18 || Hp / this.H < 0.85) this.build(Hp);
-    const kl = HL / this.H, xL = Math.max(8, (sideL - 1.22 * HL) * 0.45);
+    const kl = HL / this.H, xL = Math.max(attract ? 8 : 4, (sideL - (attract ? 1.22 : 1.12) * HL) * 0.45);
     this.L.style.transform = 'translate(' + xL.toFixed(1) + 'px,' + (h - 0.8 * HL).toFixed(1) + 'px) scale(' + kl.toFixed(4) + ')';
     // the APPLAUSE light box high on the left wall, between the band and the players' heads (lit on a clean cue)
     const sw = Math.min(sideL * 0.6, 360), sh = sw * 0.3, sTop = top + Math.max(16, avail * 0.08), headTop = h - 1.12 * HL;

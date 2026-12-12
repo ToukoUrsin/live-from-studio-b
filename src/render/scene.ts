@@ -514,7 +514,8 @@ export class TableView {
     const cam = this.camera;
     this.group.updateMatrixWorld();
     const C = P(0.025, 0.52, 0); this.group.localToWorld(C);
-    const el = (this.band ? 33 : 46) * Math.PI / 180, dist = 1.62;   // under a band lower: the whole table must fit under it, and a lower view foreshortens the table more than the ball (33 deg: ball 23.7 px at 1366, 21.6 at 38)
+    const cq = TEST ? new URLSearchParams(location.search) : null;   // (test build: ?camEl= degrees, ?camD= metres, for tools/camsweep.mjs)
+    const el = (Number(cq?.get('camEl')) || (this.band ? 22 : 46)) * Math.PI / 180, dist = Number(cq?.get('camD')) || (this.band ? 2.3 : 1.62);   // under a band lower and further back (round 15: 22 deg at 2.3 m, was 33 at 1.62): the whole table still fits under the band, and the low view foreshortens its length so it fills more of a 16:9 window (playfield 32% -> ~43% of 1280, ball 20 -> 27 px)
     this.camBase.set(C.x, C.y + dist * Math.sin(el), C.z + dist * Math.cos(el)); this.lookBase.copy(C);
     cam.position.copy(this.camBase); cam.lookAt(this.lookBase); cam.updateMatrixWorld();
     const inv = cam.matrixWorldInverse.clone();
@@ -696,7 +697,7 @@ export class TableView {
   /** plaque names in screen space at device resolution, so they stay crisp whatever pixel ratio the 3D view runs at
    *  (the playfield texture keeps the plates and icons). The called one turns gold, armed ones red; a pulsing ring sits
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
-  private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
+  private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; al?: string; sp?: { x: number; y: number }; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   /** names dropped this frame to keep the plates apart (the overlap check reads it) */
   plqOv = 0; private plqFont = false; private plqYield = new Set<string>();
@@ -756,8 +757,8 @@ export class TableView {
     // (each disc as drawn: an ellipse foreshortened by the view, the same sums as the icons below)
     const discs = this.plqIc.map(I => { const q = this.screenOf(I.x, I.y, 0.001), qx = this.screenOf(I.x + 0.02, I.y, 0.001), qy = this.screenOf(I.x, I.y + 0.02, 0.001);
       const rx = Math.hypot(qx.x - q.x, qx.y - q.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(qy.y - q.y) / Math.max(1e-3, Math.abs(qx.x - q.x))); return { id: I.id, x0: q.x - rx, x1: q.x + rx, y0: q.y - ry, y1: q.y + ry }; });
-    type PQ = { L: TableView['plq'][number]; p: { x: number; y: number }; fs: number; min: number; cls: string; pri: number; bare: boolean; d?: typeof discs[number]; x0: number; y0: number; x1: number; y1: number };
-    const box = (q: PQ) => { const L = q.L, fs = q.fs, w = L.w * fs + 2, tx0 = L.align === 'center' ? q.p.x - w / 2 : L.align === 'left' ? q.p.x : q.p.x - w;
+    type PQ = { L: TableView['plq'][number]; p: { x: number; y: number }; al: string; fs: number; min: number; cls: string; pri: number; bare: boolean; d?: typeof discs[number]; x0: number; y0: number; x1: number; y1: number };
+    const box = (q: PQ) => { const L = q.L, fs = q.fs, w = L.w * fs + 2, tx0 = q.al === 'center' ? q.p.x - w / 2 : q.al === 'left' ? q.p.x : q.p.x - w;
       let x0 = tx0, x1 = tx0 + w, y0 = q.p.y - fs * 0.52, y1 = q.p.y + fs * 0.52; const d = q.d;
       if (d) { x0 = Math.min(x0, d.x0); x1 = Math.max(x1, d.x1); y0 = Math.min(y0, d.y0); y1 = Math.max(y1, d.y1); }
       const pad = Math.max(2, fs * 0.3); q.x0 = x0 - pad; q.x1 = x1 + pad; q.y0 = y0 - pad * 0.55; q.y1 = y1 + pad * 0.55; };
@@ -765,7 +766,7 @@ export class TableView {
       const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001); const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
       const nat = Math.round(ppu * L.size * 2) / 2, fs = Math.max(floor, nat);
       const cls = hi === L.id ? 'arm' : (live && v.cueId === L.id) || forceCue === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
-      const q: PQ = { L, p, fs, min: Math.min(fs, cls === 'cue' ? low - 1 : Math.max(low, nat * 0.82)), cls, pri: cls === 'cue' ? 2 : cls ? 1 : 0, bare: false, d: discs.find(d => d.id === L.id), x0: 0, y0: 0, x1: 0, y1: 0 }; box(q); return q; });
+      const q: PQ = { L, p, al: L.align, fs, min: Math.min(fs, cls === 'cue' ? low - 1 : Math.max(low, nat * 0.82)), cls, pri: cls === 'cue' ? 2 : cls ? 1 : 0, bare: false, d: discs.find(d => d.id === L.id), x0: 0, y0: 0, x1: 0, y1: 0 }; box(q); return q; });
     const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
     // (the solver keeps a pixel of air: plates are placed on whole pixels, so two that just touch here could overlap by one there)
     const near = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 + 1 && b.x0 < a.x1 + 1 && a.y0 < b.y1 + 1 && b.y0 < a.y1 + 1;
@@ -773,6 +774,13 @@ export class TableView {
     for (let it = 0; it < 12; it++) { let ch = false;
       for (const q of PQs) if (q.fs > q.min && clash(q)) { q.fs = Math.max(q.min, q.fs - 0.5); box(q); ch = true; }
       if (!ch) break; }
+    // a plate still crowded at its smallest tries the disc's other side, then under and over it, before its name goes
+    // (round 15: on a phone half the names dropped; most have room on the far side of their own disc)
+    for (const q of [...PQs].sort((a, b) => b.pri - a.pri)) { if (!q.d || !clash(q)) continue;
+      const d = q.d, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, p0 = q.p, a0 = q.al, g = q.fs * 0.62;
+      const alts = a0 === 'center' ? [{ x: p0.x, y: 2 * cy - p0.y, al: 'center' }] : [{ x: 2 * cx - p0.x, y: p0.y, al: a0 === 'left' ? 'right' : 'left' }, { x: cx, y: d.y1 + g, al: 'center' }, { x: cx, y: d.y0 - g, al: 'center' }];
+      let ok = false; for (const c of alts) { q.p = { x: c.x, y: c.y }; q.al = c.al; box(q); if (!clash(q)) { ok = true; break; } }
+      if (!ok) { q.p = p0; q.al = a0; box(q); } }
     // the called name is never the one to go (u8 judge: the called target must be readable): whatever it touches goes first
     for (const q of [...PQs].sort((a, b) => a.pri - b.pri)) if (q.pri < 2 && clash(q)) q.bare = true;
     // (on a phone a called name at its smallest can still reach a neighbour's disc: that disc steps aside for the call)
@@ -780,11 +788,11 @@ export class TableView {
     this.plqOv = PQs.filter(q => q.bare).length;
     if (TEST && (window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && !o.bare && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && !yd.has(d.id) && hit(q, d)).map(d => 'disc:' + d.id)) })) };
     for (const q of PQs) {
-      const { L, p, fs, cls } = q;
+      const { L, p, fs, cls, al } = q; L.sp = p;
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
-      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (L.hid ? ' hid' : ''); }
+      if (cls !== L.cls || al !== L.al) { L.cls = cls; L.al = al; L.el.className = 'pl ' + al + (L.toy ? ' toy' : '') + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (L.hid ? ' hid' : ''); }
       let hid = q.bare;
-      if (!hid && bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
+      if (!hid && bs.length) { const w = L.w * fs, x0 = al === 'center' ? p.x - w / 2 : al === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
         for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
       if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
       if (L.pp) {
@@ -906,8 +914,15 @@ export class TableView {
     // the cabinet's top side edges, near end to far end, in the settled view: where each crosses the bottom of the window
     const edge = (x: number) => { const pt = (z: number) => { const q = this.tmpV.set(x, bb.max.y, z).applyMatrix4(f.inv); return [Z * (q.x / -q.z - f.left) / f.s + this.view.ox, Z * (f.top - q.y / -q.z) / f.s + this.view.oy]; };
       const a = pt(bb.max.z), b = pt(bb.min.z); const t = Math.abs(b[1] - a[1]) < 1e-3 ? 0 : (H - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * Math.max(-1, Math.min(1, t)); };
-    const x0 = bb.isEmpty() ? this.view.ox + Z * f.sx0 : edge(bb.min.x), x1 = bb.isEmpty() ? this.view.ox + Z * f.sx1 : edge(bb.max.x);
+    let x0 = bb.isEmpty() ? this.view.ox + Z * f.sx0 : edge(bb.min.x), x1 = bb.isEmpty() ? this.view.ox + Z * f.sx1 : edge(bb.max.x);
     if (!bb.isEmpty()) this.cabHalf = Math.abs(x1 - x0) / 2;
+    // in play (round 15) the cast are the show: they stand in front of the cabinet's outer wood, cut at the hips by the window's
+    // bottom, up to the playfield's left wall and the plunger lane's outer wall where those meet the bottom edge
+    if (!v.attract && this.band) {
+      const cross = (x: number) => { let lo = -0.08, hi = 1.1; const a = this.screenOf(x, lo, 0.03); if (a.y <= H) return a.x;
+        for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (this.screenOf(x, m, 0.03).y > H) lo = m; else hi = m; } return this.screenOf(x, hi, 0.03).x; };
+      x0 = Math.max(x0, cross(-0.262) - 6); x1 = Math.min(x1, cross(0.3) + 6);
+    }
     c.layout(this.w, this.h, f.ay, x0, wr - x1, x1, !!v.attract); c.update((v as unknown as { board?: unknown }).board, now);
   }
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
@@ -1018,8 +1033,8 @@ export class TableView {
     const W = this.coW, H = this.coH, G = 22, A = tp;
     const ov = (x0: number, y0: number, x1: number, y1: number, b: number[]) => Math.max(0, Math.min(x1, b[2]) - Math.max(x0, b[0])) * Math.max(0, Math.min(y1, b[3]) - Math.max(y0, b[1]));
     const obs: number[][] = [];
-    for (const L of this.plq) { if (!L.el || L.hid || L.fs == null) continue; const fs = L.fs, w = L.w * fs, p0 = this.screenOf(L.x, L.y, 0.001);
-      const x0 = L.align === 'center' ? p0.x - w / 2 : L.align === 'left' ? p0.x : p0.x - w; obs.push([x0 - fs * 1.6, p0.y - fs * 0.9, x0 + w + fs * 1.6, p0.y + fs * 0.9]); }
+    for (const L of this.plq) { if (!L.el || L.hid || L.fs == null) continue; const fs = L.fs, w = L.w * fs, p0 = L.sp ?? this.screenOf(L.x, L.y, 0.001), al = L.al ?? L.align;
+      const x0 = al === 'center' ? p0.x - w / 2 : al === 'left' ? p0.x : p0.x - w; obs.push([x0 - fs * 1.6, p0.y - fs * 0.9, x0 + w + fs * 1.6, p0.y + fs * 0.9]); }
     const tr = 26; const tb = [A.x - tr, A.y - tr, A.x + tr, A.y + tr];
     const cands: [string, number, number, number][] = [];   // side, left, top, pointer offset
     for (const s of [0, -0.3, 0.3]) { cands.push(['a', A.x - W / 2 + s * W, A.y - G - H, -s * W]); cands.push(['b', A.x - W / 2 + s * W, A.y + G, -s * W]); }

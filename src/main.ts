@@ -352,8 +352,13 @@ let apron: ApronCue | null = null; let apMode = false; let apLine: ApronLine | n
 /** the apron card on screen, while the band is up in play and at least 30 px of it is in view (else null: the band keeps the cue) */
 function apronRect(): ApronRect | null {
   apLineR = null;
-  if (!view || !game || state !== 'play' || game.attractMode || game.over || !document.documentElement.classList.contains('band')) return null;
+  const cl = document.documentElement.classList;
+  if (!view || !game || state !== 'play' || game.attractMode || game.over || !(cl.contains('band') || cl.contains('portrait'))) return null;
   const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
+  // (round 15, phones: the line's row under the flippers too, on the card's top edge; the cue stays in the top panel)
+  if (cl.contains('portrait')) { const hP = Math.round(Math.max(11.5, Math.min(15, innerWidth * 0.03)) * 1.42), dP = view.screenOf(0, 0.096, 0).y + 1;
+    const yP = Math.max(dP, tl.y - 1 - hP); if (yP + hP > innerHeight - 3) return null;
+    const lx = view.screenOf(-0.232, 0.08, 0).x, rx = view.screenOf(0.229, 0.08, 0).x; apLineR = { x: lx, y: yP, w: rx - lx, h: hP }; return null; }
   const top = tl.y + 2, bot = Math.min(br.y, innerHeight - 3), h = Math.min(bot - top, 110);
   if (top < innerHeight * 0.5 || h < 30) return null;
   const r = { x: tl.x + 4, y: top, w: br.x - tl.x - 8, h };
@@ -432,10 +437,10 @@ function frame(now: number) {
   const b = performance.now();
   game.view(v); v.cuePulse = 0.5 + 0.5 * Math.sin(now / 1000 * 7);
   attractDemo(dt);
-  // the menu never costs the menu a frame: behind the title card software GL draws the attract table every third frame, and
+  // the menu never costs the menu a frame: behind the title card software GL draws the attract table every fourth frame, and
   // behind an open panel (credits, endings) every tier all but stops it (the card and its buttons always run at full rate)
   const onTitle = !titleEl.classList.contains('hidden'), ovOpen = onTitle && !!document.querySelector('#credits:not(.hidden), #gallery:not(.hidden)');
-  view.setRenderEvery(ovOpen ? 30 : soft ? (onTitle ? 3 : halfRate ? 2 : 1) : halfRate ? 2 : 1);
+  view.setRenderEvery(ovOpen ? 30 : soft ? (onTitle ? 4 : halfRate ? 2 : 1) : halfRate ? 2 : 1);   // (round 15: every 4th, was 3rd: the title's worst seconds on software GL)
   view.render(v, paused ? 0 : dt);
   placeBanner(); placeLaunch(); placeBandExtras();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
