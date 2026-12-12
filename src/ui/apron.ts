@@ -72,12 +72,15 @@ export class ApronLine {
       this.el.className = kind; this.who.textContent = who; this.shown = true;
     }
     // pages of whole words, each one row: Courier Prime's advance is 0.6 em; the name takes its own width first
-    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - (who.length * 0.66 + 0.55) * fs * 0.78) / (fs * 0.6)) - 3);   // room for the page's two ellipses
+    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - (who.length * 0.66 + 0.55) * fs * 0.78) / (fs * 0.6)));
     let first = -1; const ws: string[] = []; const said: boolean[] = [];
     words.forEach((w, i) => { ws.push(w.textContent || ''); const sd = w.classList.contains('said'); said.push(sd); if (!sd && first < 0) first = i; });
     if (first < 0) first = ws.length - 1;
-    let p0 = 0, n = 0, pages: number[] = [0];
-    for (let i = 0; i < ws.length; i++) { const L = ws[i].length + (n ? 1 : 0); if (n && n + L > cap) { pages.push(i); n = ws[i].length; } else n += L; }
+    // (a new sentence starts a new page: the row never shows the end of one and the start of the next; with more than one page,
+    // three letters are kept for the ellipses)
+    const paginate = (c: number) => { const pg = [0]; let n = 0; for (let i = 0; i < ws.length; i++) { const L = ws[i].length + (n ? 1 : 0); if (n && (n + L > c || /[.!?]["'\u201d\u2019)]*$/.test(ws[i - 1]))) { pg.push(i); n = ws[i].length; } else n += L; } return pg; };
+    let pages = paginate(cap); if (pages.length > 1) pages = paginate(cap - 3);
+    let p0 = 0;
     for (const p of pages) if (p <= first) p0 = p;
     const p1 = pages.find(p => p > p0) ?? ws.length;
     let saidN = 0; for (let i = p0; i < p1; i++) if (said[i]) saidN++;
@@ -85,7 +88,8 @@ export class ApronLine {
     if (pk !== this.pageKey) {
       this.pageKey = pk; let h = '';
       for (let i = p0; i < p1; i++) h += (i > p0 ? ' ' : '') + '<i' + (said[i] ? ' class="s"' : '') + '>' + ws[i].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</i>';
-      this.txt.innerHTML = (p0 > 0 ? '\u2026' : '') + h + (p1 < ws.length ? ' \u2026' : '');
+      const end = (w: string) => /[.!?]["'\u201d\u2019)]*$/.test(w);
+      this.txt.innerHTML = (p0 > 0 && !end(ws[p0 - 1]) ? '\u2026' : '') + h + (p1 < ws.length && !end(ws[p1 - 1]) ? ' \u2026' : '');
     }
     this.el.style.opacity = on ? '' : '0.7';
   }
