@@ -374,7 +374,7 @@ function apronRect(): ApronRect | null {
   apLineR = { x: lx, y, w: rx - lx, h: hL };
   return r;
 }
-let nagAnim: Animation | null = null; let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = ''; let skillKey = '-';
+let ballUp = false; let nagAnim: Animation | null = null; let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = ''; let skillKey = '-';
 const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
 function placeLaunch() {
   launchEl ||= document.getElementById('launch'); skipEl ||= document.getElementById('rehskip'); if (!launchEl || !skipEl || !view || !game) return;
@@ -405,6 +405,8 @@ function placeLaunch() {
     if (sk !== skillKey) { skillKey = sk; launchEl.querySelectorAll('em').forEach(e => { const on = (e as HTMLElement).dataset.k === g.skillLane; e.classList.toggle('on', on); e.classList.toggle('in', on && sk.endsWith('+')); }); }
   } else if (launchKey !== 'off') { launchEl.style.display = 'none'; skillKey = '-'; }
   launchKey = k;
+  // round 16 (look): a ball in play; the band's goal line, story chips and event sub wait for the next ball (style.css)
+  const up = live && !wait; if (up !== ballUp) { ballUp = up; document.documentElement.classList.toggle('ballup', up); }
   // round 14: a rehearsal ball left in the lane: the prompt pulses until the player plunges (the director has called for it)
   const nag = !!g.plungeNag && launchKey !== 'off';
   if (nag && !nagAnim) nagAnim = launchEl.animate([{ filter: 'brightness(1)', scale: '1' }, { filter: 'brightness(1.7)', scale: '1.08' }, { filter: 'brightness(1)', scale: '1' }], { duration: 800, iterations: Infinity, easing: 'ease-in-out' });

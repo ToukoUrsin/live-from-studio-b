@@ -640,3 +640,21 @@ html.portrait:has(#title:not(.hidden)) #bg .cue { display: none; }
 #cast.react .fig { animation: castJoltBig .7s cubic-bezier(.3,1.6,.5,1); }
 @keyframes castJoltBig { 0% { translate: 0 0; scale: 1; } 25% { translate: 0 -4%; scale: 1.03; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { #cast .fig.lit .arms, #cast .fig.lit .gest, #cast.react .fig { animation: none; } #cast .fig.lit .gest { opacity: 0; } }
+
+/* ---- round 16 (u10 judges counted six text channels at once): in play three, the caption (the apron's line row; the band's
+   middle then names who is at the microphone, never the same words twice), the cue card (the apron plate, the dare's pips in it)
+   and one short banner (the band's event title, or the centre banner over it). The goal line, the story chips and the event's
+   sub line wait for the next ball (html.ballup: a ball in play) ---- */
+html.band.apcue.apl #line .text, html.band.apcue.apl #line .hist, html.portrait.apl #line .text, html.portrait.apl #line .hist { display: none; }
+html.band.apcue.apl #line, html.portrait.apl #line { justify-content: center; align-items: center; text-align: center; }
+html.band.apcue.apl #line .who { font-size: calc(30px * var(--ts)); letter-spacing: .08em; line-height: 1.1; }
+html.portrait.apl #line .who { font-size: calc(24px * var(--ts)); letter-spacing: .08em; line-height: 1.1; }
+html.band.apcue.apl #line .who::before, html.portrait.apl #line .who::before { content: 'AT THE MICROPHONE'; display: block; font-family: 'Courier Prime', monospace; font-weight: 700; font-size: .36em; letter-spacing: .3em; color: #b9a477; margin-bottom: .35em; }
+html.band.apcue.apc.rpdr #bdare { display: none; }
+html.band.ballup #stat .mode, html.band.ballup #stat .mhint, html.band.ballup #stat .flag, html.portrait.ballup #stat .mode, html.portrait.ballup #stat .mhint, html.portrait.ballup #stat .flag { display: none; }
+html.band.apcue #stat .plg { display: none; }   /* the launch plate on the apron says it */
+html.band.ballup #bg .event .ev-s { display: none; }
+#apcue .dr { flex: none; margin: 0; display: flex; align-items: center; gap: .3em; font-family: 'Courier Prime', monospace; font-weight: 700; letter-spacing: .14em; color: #b9a477; padding-left: .4em; border-left: 1px solid rgba(201,162,74,.5); }
+#apcue .dr em { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 1px solid #c9a24a; }
+#apcue .dr em.on { background: #ffd45e; box-shadow: 0 0 6px #ffb030; }
+#cast .sign:not(.on) { opacity: .6; } #cast .sign:not(.on) b { color: #3e281c; text-shadow: none; }

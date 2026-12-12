@@ -1078,7 +1078,10 @@ export class TableView {
     });
     let pick = cands[best]; const prev = cands.find(([sd, , y0, po]) => sd + po.toFixed(0) + y0.toFixed(0) === this.coPick);
     if (prev && curC <= bestC * 1.25 + 300) pick = prev;
-    const [sd, x0, y0, po] = pick; this.coPick = sd + po.toFixed(0) + y0.toFixed(0);
+    const [sd, x00, y0, po0] = pick; this.coPick = sd + po0.toFixed(0) + y0.toFixed(0);
+    // never off the window's edges (u10: the 390 px rehearsal's 'COWBELL · THE WRONG ONE · SHOOT IT' ran off the right): the
+    // pill slides back in and its pointer slides the other way, still on the target
+    const x0 = Math.max(6, Math.min(innerWidth - W - 6, x00)); const po = sd === 'a' || sd === 'b' ? Math.max(14 - W / 2, Math.min(W / 2 - 14, po0 + x00 - x0)) : po0;
     const key = x0.toFixed(0) + ',' + y0.toFixed(0) + sd + po.toFixed(0); if (key === this.coKey) return; this.coKey = key;
     if (sd !== this.coSide) { this.coSide = sd; el.classList.toggle('up', sd === 'b'); el.classList.toggle('sl', sd === 'l'); el.classList.toggle('sr', sd === 'r'); }
     el.style.setProperty('--po', po.toFixed(0) + 'px');
