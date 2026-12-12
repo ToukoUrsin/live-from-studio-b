@@ -38,7 +38,7 @@ export function fromLog(log, cueLog, labelOf) {
     }
     if (e.k === 'banner') {
       if (/^DARE MADE/.test(e.text)) L.dareMade = true;
-      const toy = TOY_BANNER[e.text];
+      const toy = TOY_BANNER[e.text.replace(/^YOUR SHOT: .*? \u00b7 /, '')];   // round 18: a story the player's shot set off is announced as YOUR SHOT: COWBELL · THE COW IS IN THE SHOW
       if (toy === 'fire') { L.story++; L.fire++; } else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
       // first show: later stand-by balls cost nothing more, the banner is all the player sees of them.

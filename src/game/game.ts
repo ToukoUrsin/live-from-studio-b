@@ -941,7 +941,7 @@ export class Game {
       // a scripted wrong sound with no toy is a cast ad-lib
       if (c.armed.includes(info.prop)) this.redHits.push([+this.gt.toFixed(2), info.prop, this.cueN, +(this.gt - this.flipShotT).toFixed(2), this.shotClean ? 1 : 0, +this.flipSpd.toFixed(2), +this.flipHeld.toFixed(2)]);
       if (c.armed.includes(info.prop) && !this.shotClean) { this.rattle(info); return; }
-      if (c.armed.includes(info.prop)) { this.shotId = id; this.shotN++; this.flash.set('arrow:' + id, 2); this.flash.set(id, 1); const fresh = !this.flags.has(info.toy || ''); this.redLog.push([this.gt - this.flipShotT < 2.2 && !this.bounced ? 1 : 0, +this.flipSpd.toFixed(2), fresh ? 1 : 0, this.shotClean ? 1 : 0, +(this.gt - (this.rung.get(info.prop) ?? -99)).toFixed(2)]); this.coverHitAt = this.audio.now; this.endCue('wrong', info.prop, this.direct ? 'direct' : this.bounced ? 'bounce' : 'flip'); return; }
+      if (c.armed.includes(info.prop)) { this.shotId = id; this.shotN++; this.flash.set('arrow:' + id, 2); this.flash.set(id, 1); this.announceShot(info); const fresh = !this.flags.has(info.toy || ''); this.redLog.push([this.gt - this.flipShotT < 2.2 && !this.bounced ? 1 : 0, +this.flipSpd.toFixed(2), fresh ? 1 : 0, this.shotClean ? 1 : 0, +(this.gt - (this.rung.get(info.prop) ?? -99)).toFixed(2)]); this.coverHitAt = this.audio.now; this.endCue('wrong', info.prop, this.direct ? 'direct' : this.bounced ? 'bounce' : 'flip'); return; }
       // any other prop: a stray noise the cast ignores
       this.flash.set('arrow:' + id, 1);
       if (info.toy !== 'fire' || !(this.mbLit || this.multiball)) return;
@@ -987,11 +987,15 @@ export class Game {
   }
   /** round 18: the red the player's shot put on the air (the view's gold set piece starts from it: v.shot) */
   shotId = ''; shotN = 0;
+  /** round 18: on the hit frame, before the sound and the cover: the banner and the event name the shot (a red can come true up to 5 s after a flip in a first show: it must still read as the player's shot) */
+  private announceShot(info: PropInfo) {
+    const tt = info.toy && (info.toy === 'fire' || !this.flags.has(info.toy)) ? TOY_TEXT[info.toy] : null; const what = tt ? tt.banner : 'THE CAST COVERS';
+    this.ev('YOUR SHOT: ' + info.label + ' ON AIR', what, 'chaos'); this.bn('YOUR SHOT: ' + info.label + ' \u00b7 ' + what, 'chaos');
+  }
   comeTrue(toy: 'cow' | 'storm' | 'horse' | 'fire', propLabel: string, shot = false) {
     const tt = TOY_TEXT[toy];
-    // round 18: a story the player's own shot set off says so (a red can come true up to 5 s after a flip in a first show: it must still read as the shot)
-    if (shot) { this.ev('YOUR SHOT: ' + propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn('YOUR SHOT: ' + propLabel + ' \u00b7 ' + tt.banner, 'chaos'); }
-    else { this.ev(propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn(tt.banner, 'chaos'); }
+    // round 18: a story the player's own shot set off was announced on the hit itself (announceShot)
+    if (!shot) { this.ev(propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn(tt.banner, 'chaos'); }
     this.shake = 1;
     // chaos pays in story, not listeners: the toy itself is the payoff (cow hits, the gallop lane, a faster wet table)
     if (toy === 'fire') { this.startMultiball(); this.story++; return; }
@@ -1182,6 +1186,8 @@ export class Game {
   private bnTimes: number[] = []; bnDropped = 0;
   bn(text: string, kind: 'good' | 'bad' | 'chaos' | 'info' = 'info') {
     const pri = bnPri(text, kind), key = bnKey(text), q = this.bnQ;
+    // round 18: the player's shot shows on its own frame, ahead of the queue
+    if (text.startsWith('YOUR SHOT')) { this.bnQ = q.filter(x => x.key !== key); this.bnTimes.push(this.gt); this.bnShow(text, kind); return; }
     const i = q.findIndex(x => x.key === key); if (i >= 0) { const o = q[i]; q[i] = { text, kind, pri: Math.max(pri, o.pri), key, t: o.t }; } else q.push({ text, kind, pri, key, t: this.gt });
     this.bnPump();
   }
@@ -1477,7 +1483,7 @@ export class Game {
       if (flag && toy !== 'fire' && r.via === 'direct' && !this.flags.has(flag)) this.aimedStories++;
       if (toy === 'fire') this.comeTrue('fire', winfo!.label, true);
       else if (flag) this.comeTrue(flag as any, winfo!.label, true);
-      else { this.ev('YOUR SHOT: ' + (winfo?.label || r.prop!.toUpperCase()) + ' ON AIR', 'Wrong sound. The cast covers for you.', 'chaos'); this.addListeners(-300, 'WRONG SOUND'); }
+      else { this.addListeners(-300, 'WRONG SOUND'); }
       if (w && !this.usedLines.has('W_' + st.id + '_' + r.prop)) { await this.cover('W_' + st.id + '_' + r.prop, w.who, w.text); if (w.skip) this.skipLines += w.skip; }
       else {
         // a cover the cast has not used yet this show (either voice); none left: the moment passes in silence
