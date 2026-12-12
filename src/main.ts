@@ -22,13 +22,15 @@ const q = new URLSearchParams(location.search);
 const TEST = !!(import.meta.env.VITE_TEST || import.meta.env.DEV);
 let halfRate = q.has('half'); // software GL's last quality rung: the view draws every other frame
 
+/** the renderer string (software GL sets the low tier and the ladder's floor); window.__gpu only in a test build */
+let GPU = '';
 function pickTier(): Tier {
-  const t = q.get('tier'); if (t === 'high' || t === 'mid' || t === 'low') { try { const c = document.createElement('canvas'); const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null; const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (gl) (window as any).__gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { /* the forced tier stands */ } return t; }
+  const t = q.get('tier'); if (t === 'high' || t === 'mid' || t === 'low') { try { const c = document.createElement('canvas'); const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null; const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (gl) { GPU = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); if (TEST) (window as any).__gpu = GPU; } } catch { /* the forced tier stands */ } return t; }
   try {
     const c = document.createElement('canvas'); const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
     if (!gl) return 'low';
     const ext = gl.getExtension('WEBGL_debug_renderer_info'); const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    (window as any).__gpu = r;
+    GPU = r; if (TEST) (window as any).__gpu = r;
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return 'low';
     if (/intel|mali|adreno|powervr|apple gpu|videocore/i.test(r) && !/\barc\b/i.test(r)) return 'mid';
     return 'high';
@@ -242,7 +244,7 @@ for (const id of ['credits', 'gallery']) document.getElementById(id)!.addEventLi
 // ---------------- quality: tier at start, then adapted on frame time ----------------
 // the ladder prefers sharpness: drop effects (tier) before pixels, and never go below a readable floor
 const PR_MAX: Record<Tier, number> = { high: 1.5, mid: 1, low: 0.85 }; const PR_MIN: Record<Tier, number> = { high: 1, mid: 0.75, low: 0.5 };
-const soft = /swiftshader|llvmpipe|softpipe|software/i.test(String((window as any).__gpu || ''));
+const soft = /swiftshader|llvmpipe|softpipe|software/i.test(GPU);
 // software GL starts on the ladder's floor: the play camera fills the area with table, so 0.5 still draws labels sharper than the old whole-cabinet view at 0.7
 // software GL's resolution floor: about 640 drawn pixels across the table's canvas, never under 0.5 (the old 0.42 floor read as pixels)
 // the ladder never steps under it (u7 judges saw the table go soft when three 'deep' steps took a 1280 canvas from 844 to 576 px;
