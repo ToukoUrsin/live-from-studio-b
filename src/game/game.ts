@@ -1229,10 +1229,12 @@ export class Game {
   bn(text: string, kind: 'good' | 'bad' | 'chaos' | 'info' = 'info') {
     const pri = bnPri(text, kind), key = bnKey(text), q = this.bnQ;
     // round 18: the player's shot shows on its own frame, ahead of the queue
-    if (text.startsWith('YOUR SHOT')) { this.bnQ = q.filter(x => x.key !== key); this.bnTimes.push(this.gt); this.bnShow(text, kind); return; }
+    // the story (kind chaos: a sound that came true, the twist) shows at once too: it is the moment the show is about, and it is rare
+    if (text.startsWith('YOUR SHOT') || kind === 'chaos') { this.bnQ = q.filter(x => x.key !== key); this.bnTimes.push(this.gt); this.bnShow(text, kind); return; }
     // round 18: the first show on the air shows only what the story and the ball need; score notices and the rest never queue
     if (pri < 2 && this.firstShow && this.live && !this.closing) { this.bnDropped++; return; }
-    const i = q.findIndex(x => x.key === key); if (i >= 0) { const o = q[i]; q[i] = { text, kind, pri: Math.max(pri, o.pri), key, t: o.t }; } else q.push({ text, kind, pri, key, t: this.gt });
+    // a ball banner is never folded into a queued one (two ONE MORE BALLs are two stand-by balls)
+    const i = /^(ONE MORE BALL|LAST BALL|SHOOT AGAIN|STAND-BY)/.test(text) ? -1 : q.findIndex(x => x.key === key); if (i >= 0) { const o = q[i]; q[i] = { text, kind, pri: Math.max(pri, o.pri), key, t: o.t }; } else q.push({ text, kind, pri, key, t: this.gt });
     this.bnPump();
   }
   private bnPump() {

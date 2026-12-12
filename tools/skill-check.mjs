@@ -30,7 +30,8 @@ try {
   const band = await page.evaluate(l => { return { A: [0.28, 0.42], I: [0.46, 0.60], R: [0.74, 0.88] }[l]; }, lane);
   await page.keyboard.down('Space');
   // stop the game clock the moment the pull is inside the band (the page's own frame loop), take the pictures, then let go
-  await page.evaluate(lo => new Promise(r => { const g = window.__b36.game; const f = () => { if (g.plungerPull >= lo) { g.paused = true; r(); } else requestAnimationFrame(f); }; f(); }), band[0] + 0.04);
+  // (software GL can run a frame of 150 ms or more, and the pull can step past the band in one frame: then the test sets it to the band's middle, as a 60 fps hand would have stopped it)
+  await page.evaluate(([lo, mid, hi]) => new Promise(r => { const g = window.__b36.game; const f = () => { if (g.plungerPull >= lo) { g.paused = true; if (g.plungerPull > hi - 0.01) g.plungerPull = mid; r(); } else requestAnimationFrame(f); }; f(); }), [band[0] + 0.04, (band[0] + band[1]) / 2, band[1]]);
   await sleep(150); await page.screenshot({ path: OUT + '/held.png' });
   const box = await page.evaluate(() => { const r = document.getElementById('launch').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
   if (box.width > 0) await page.screenshot({ path: OUT + '/meter.png', clip: { x: Math.max(0, box.x - 20), y: Math.max(0, box.y - 20), width: box.width + 40, height: box.height + 40 } });
@@ -42,9 +43,10 @@ try {
   // a missed band pays nothing: the auto launch (0.62-0.70) on the next serve
   await page.keyboard.press('KeyS'); await waitFor(page, () => window.__b36.game.live, 30000); await sleep(1500);
   await page.evaluate(() => { const g = window.__b36.game; g.namedCombo('BACK TO BACK', 2000, 'Two cues on the mark inside 15 s: +2,000'); });
-  // round 18: on the air banners come at most one every 4 s, so the combo's may wait behind ON THE AIR
-  await waitFor(page, () => /BACK TO BACK/.test(document.getElementById('banner')?.textContent || ''), 6000).catch(() => {}); await sleep(200); await page.screenshot({ path: OUT + '/combo.png' });
-  const cb = await page.evaluate(() => ({ banner: document.getElementById('banner')?.textContent, board: window.__b36.v.board?.combo2, n: window.__b36.game.comboCount }));
+  await sleep(200); const board = await page.evaluate(() => window.__b36.v.board?.combo2);
+  // round 18: on the air banners come at most one every 4 s, so the combo's may wait behind ON THE AIR (the backglass shows the combo at once)
+  await waitFor(page, () => /BACK TO BACK/.test(document.getElementById('banner')?.textContent || ''), 6000); await sleep(200); await page.screenshot({ path: OUT + '/combo.png' });
+  const cb = await page.evaluate(() => ({ banner: document.getElementById('banner')?.textContent, n: window.__b36.game.comboCount })); cb.board = board;
   ok('comboBanner', /BACK TO BACK/.test(cb.banner || '') && cb.board?.name === 'BACK TO BACK', cb);
   // round 11: the director's twist, called early here (twistAt 0): banner, goal line with the seconds left, its targets flashing
   await page.evaluate(() => { const g = window.__b36.game; g.twistAt = 0; g.twistDone = false; if (g.sim.ballOnPlunger()) g.release(0.65); });
