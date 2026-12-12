@@ -92,10 +92,10 @@ export const CLAIMS = [
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
 ];
 const WHY = [
-  [/answer half the cues/, (L, r, g) => { const n = L.clean + L.wrong + L.missed; return !n || (L.clean + L.wrong) / n < 0.5 || n < 0.6 * g.showCues(); }],
+  [/answer half the cues/, (L, r, g) => { const n = L.clean + L.wrong + L.missed - L.both; return !n || (L.clean + L.wrong - L.both) / n < 0.5 || n < 0.6 * g.showCues(); }],
   [/keep the dead air to (\d+)/, (L, r, g, m) => L.drains > +m[1]],
   [/at most one stand-by ball/, (L) => L.standby > 1],
-  [/a wild show answers six cues/, (L) => L.clean + L.wrong < 6],
+  [/a wild show answers six cues/, (L) => L.clean + L.wrong - L.both < 6],
   [/a wild show takes (four|three) red ones|keep wrong shots to three/, (L) => L.wrongShots > 3],
   [/no stand-by ball/, (L) => L.standby > 0],
   [/three clean cues in a row/, (L) => L.bestCombo < 4],
