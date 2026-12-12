@@ -8,8 +8,8 @@ const pl = (n, w) => w + (n === 1 ? '' : 's');
 /** the paper's words, as ui.ts paper() writes them (head, sub, the facts column and the ending line) */
 export function paperText(r) {
   const facts = [
-    r.clean + ' ' + pl(r.clean, 'cue') + ' on the mark',
-    r.wrong + ' wrong ' + pl(r.wrong, 'sound') + ' on the air',
+    (r.clean - (r.both || 0)) + ' ' + pl(r.clean - (r.both || 0), 'cue') + ' on the mark',
+    (r.wrong - (r.both || 0)) + ' wrong ' + pl(r.wrong - (r.both || 0), 'sound') + ' on the air' + (r.both ? ' · ' + r.both + ' wrong ' + pl(r.both, 'sound') + ' the cast saved' : ''),
     r.missed + ' ' + pl(r.missed, 'cue') + ' missed · ' + (r.drains ?? 0) + ' ' + pl(r.drains ?? 0, 'drain') + (r.standby ? ' · ' + r.standby + ' stand-by' : ''),
     r.story + ' ' + pl(r.story, 'thing') + ' came true' + (r.came?.length ? ': ' + r.came.join(', ') : ''),
     'best clean run ×' + r.bestCombo + ' · ' + r.adlibs + ' ' + pl(r.adlibs, 'ad-lib'),
@@ -18,12 +18,12 @@ export function paperText(r) {
   // round 12: the director's dare and the twist
   if (r.dare) facts.push("director's dare " + (r.dare.made ? 'MADE' : 'missed') + ' · ' + (r.dare.short || r.dare.text));
   if (r.twist) facts.push('twist ' + r.twist.name + ' · ' + (r.twist.pts ? '+' + r.twist.pts.toLocaleString('en-US') : 'not paid'));
-  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' ? 'ENDING: rough \u00b7 STAYS LOCKED: ' + (r.why || '') : 'ENDING: ' + r.ending, name: r.name || '' };
+  return { head: r.head || '', sub: (r.sub || '') + (r.endedEarly ? ' Station cut to the closing early.' : ''), listeners: r.listeners, facts, ending: r.tier === 'flop' || r.tier === 'good' ? 'ENDING: ' + (r.tier === 'flop' ? 'rough' : 'none') + ' \u00b7 STAYS LOCKED: ' + (r.why || '') + (r.how ? ' (' + r.how + ')' : '') : 'ENDING: ' + r.ending, name: r.name || '' };
 }
 
 /** what the log says happened on the air */
 export function fromLog(log, cueLog, labelOf) {
-  const L = { clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, fire: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0, dareMade: false, paid: {} };
+  const L = { both: 0, clean: 0, wrong: 0, missed: 0, drains: 0, standby: 0, story: 0, fire: 0, toys: new Set(), adlibs: 0, listeners: 0, outOfBalls: false, goldHits: 0, goldSteps: 0, onCueSeen: 0, missedSeen: 0, missedLabels: [], hitLabels: [], bestCombo: 1, wrongShots: 0, dareMade: false, paid: {} };
   let air = false, run = 0;
   for (const e of log) {
     if (e.k === 'onair') { air = e.on; continue; }
@@ -55,7 +55,7 @@ export function fromLog(log, cueLog, labelOf) {
   }
   // a ricochet ('r': the ball touched a bumper, sling or toy after the last flip) comes true but keeps the clean run; only aimed ones ('d') count as wrong shots
   for (const [, , out, via] of cueLog) {
-    if (out === 'hit' || out === 'hit2') { L.clean++; run++; L.bestCombo = Math.max(L.bestCombo, Math.min(5, run + 1)); }
+    if (out === 'hit' || out === 'hit2') { L.clean++; if (out === 'hit2') L.both++; run++; L.bestCombo = Math.max(L.bestCombo, Math.min(5, run + 1)); }
     else if (out === 'wrong') { L.wrong++; if (via === 'd') L.wrongShots++; if (via !== 'r') run = 0; } else if (out === 'miss') { L.missed++; run = 0; }
   }
   return L;
@@ -109,9 +109,12 @@ export function checkPaper(r, log, cueLog, g) {
   const bad = []; const num = (re, s) => { const m = re.exec(s); return m ? +m[1] : null; };
   const f = P.facts.join(' | ');
   const eq = (name, paper, logv) => { if (paper !== logv) bad.push(name + ': paper ' + paper + ', log ' + logv); };
-  eq('on the mark', num(/(\d+) cues? on the mark/, f), L.clean);
-  eq('on the mark (notices)', num(/(\d+) cues? on the mark/, f), L.onCueSeen);
-  eq('wrong sounds', num(/(\d+) wrong sounds? on the air/, f), L.wrong);
+  // round 16: a red that came true and was then answered (STILL ON CUE) is one line: a wrong sound the cast saved, in neither count above it
+  const saved = num(/(\d+) wrong sounds? the cast saved/, f) ?? 0;
+  eq('on the mark', num(/(\d+) cues? on the mark/, f), L.clean - L.both);
+  eq('on the mark (notices)', num(/(\d+) cues? on the mark/, f) + saved, L.onCueSeen);
+  eq('wrong sounds', num(/(\d+) wrong sounds? on the air/, f), L.wrong - L.both);
+  eq('saved by the cast', saved, L.both);
   eq('missed', num(/(\d+) cues? missed/, f), L.missed);
   eq('missed (notices)', num(/(\d+) cues? missed/, f), L.missedSeen);
   eq('drains', num(/(\d+) drains?/, f), L.drains);
@@ -134,6 +137,10 @@ export function checkPaper(r, log, cueLog, g) {
   if (/\bevery (bell|cue|one)\b/i.test(P.name) && L.missed > 0) bad.push('ending name "' + P.name + '" with ' + L.missed + ' missed');
   const text = P.head + ' ' + P.sub;
   for (const [re, what, ok] of CLAIMS) if (re.test(text) && !ok(L, r, g, re.exec(text))) bad.push('claim "' + re.exec(text)[0] + '" needs ' + what + ' (' + r.tier + ' ' + (r.ending || 'clean') + ')');
-  if (r.tier === 'flop') { const w = WHY.find(([re]) => re.test(r.why || '')); if (!w) bad.push('why: no rule for "' + r.why + '"'); else if (!w[1](L, r, g, w[0].exec(r.why))) bad.push('why "' + r.why + '" is not what held it back'); }
+  // round 16: the how-close numbers on the ending line match the log
+  if (r.how) { const h = r.how; const c = (re, v, name) => { const m = re.exec(h); if (m && +m[1] !== v) bad.push('how ' + name + ': paper ' + m[1] + ', log ' + v); };
+    c(/(?:^|; )(\d+) on the mark/, L.clean - L.both, 'on the mark'); c(/(\d+) drains?;/, L.drains, 'drains'); c(/(\d+) stand-by/, L.standby, 'stand-by'); c(/best run \u00d7(\d+)/, L.bestCombo, 'best run'); c(/(\d+) red shots/, L.wrongShots, 'red shots'); }
+  if (r.tier === 'flop' && !/^answer half|dead air/.test(r.why || '')) bad.push('a rough night for a show that only missed: ' + r.why);
+  if (r.why) { const w = WHY.find(([re]) => re.test(r.why || '')); if (!w) bad.push('why: no rule for "' + r.why + '"'); else if (!w[1](L, r, g, w[0].exec(r.why))) bad.push('why "' + r.why + '" is not what held it back'); }
   return { bad, text: P };
 }

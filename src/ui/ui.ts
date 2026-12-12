@@ -259,14 +259,14 @@ export class UI implements UIHooks {
 <div class="cols">
   <div class="big"><div class="k">LISTENERS</div><div class="v">${fmt(r.listeners)}</div><div class="k2">tuned in at sign-off</div></div>
   <div class="facts">
-    <div><b>${r.clean}</b> ${pl(r.clean, 'cue')} on the mark</div>
-    <div><b>${r.wrong}</b> wrong ${pl(r.wrong, 'sound')} on the air</div>
+    <div><b>${r.clean - (r.both || 0)}</b> ${pl(r.clean - (r.both || 0), 'cue')} on the mark</div>
+    <div><b>${r.wrong - (r.both || 0)}</b> wrong ${pl(r.wrong - (r.both || 0), 'sound')} on the air${r.both ? ' &middot; <b>' + r.both + '</b> wrong ' + pl(r.both, 'sound') + ' the cast saved' : ''}</div>
     <div><b>${r.missed}</b> ${pl(r.missed, 'cue')} missed &middot; <b>${r.drains ?? 0}</b> ${pl(r.drains ?? 0, 'drain')}${r.standby ? ' &middot; <b>' + r.standby + '</b> stand-by' : ''}</div>
     <div><b>${r.story}</b> ${pl(r.story, 'thing')} came true${r.came?.length ? ': ' + esc(r.came.join(', ')) : ''}</div>
     <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}${r.combos ? ' &middot; <b>' + r.combos + '</b> ' + pl(r.combos, 'combo') : ''}${r.skill ? ' &middot; <b>' + r.skill + '</b> skill ' + pl(r.skill, 'shot') : ''}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}${r.dare ? '<div>director\'s dare <b>' + (r.dare.made ? 'MADE' : 'missed') + '</b> &middot; ' + esc(r.dare.short || r.dare.text) + '</div>' : ''}${r.twist ? '<div>twist <b>' + esc(r.twist.name) + '</b> &middot; ' + (r.twist.pts ? '+' + fmt(r.twist.pts) : 'not paid') + '</div>' : ''}
   </div>
 </div>
-<div class="ending">${r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.5 * (r.clean + r.wrong + r.missed) ? 'answer half the cues' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="ending">${r.tier === 'good' ? 'A GOOD SHOW \u00b7 ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + esc((r.why || '') + (r.how ? ' (' + r.how + ')' : '')) : r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why + (r.how ? ' (' + r.how + ')' : '')) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.5 * (r.clean + r.wrong + r.missed) ? 'answer half the cues' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
 ${(() => { const nx = nextEnding(r.endingsFound); return nx ? '<div class="next">NEXT: <b>ENDING ' + nx.n + '</b> &middot; ' + esc(nx.text) + '</div>' : ''; })()}
 <div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? 'rough' : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>

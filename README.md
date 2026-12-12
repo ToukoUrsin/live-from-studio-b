@@ -6,9 +6,9 @@ Two real NBC broadcasts from 1936, voiced line by line, and a morning paper that
 
 **History:** Bumper '36 is this entry rebuilt. Its first version, *Live from Studio B* (a sound-cue game), was made in this jam from 2026-12-06; the voices, scripts and on-air sound effects were made for that version during the jam and are reused here. The pinball game was built from 2026-12-11.
 
-![The cow comes true: a stray ball only rattles the cowbell, one aimed shot puts the cow on the air and the cast plays along](docs/cow.gif)
+![The cow comes true: a stray ball only rattles the cowbell, one flipper shot straight at it puts the cow on the air and the cast plays along](docs/cow.gif)
 
-*The cow coming true (real time, captured from the game in Chromium): a stray ball only rattles the cowbell and the banner says how to aim; one aimed shot puts the cow on the air, and Bess asks "Was that a cow? In my kitchen?"*
+*The cow coming true in an episode's first show (real time, captured from the game in Chromium): a stray ball only rattles the cowbell and the banner says to flip the ball straight at it; one flipper shot at it puts the cow on the air, and Bess asks "Was that a cow? In my kitchen?" From the second show it takes an aimed shot: catch the ball, then flip it.*
 
 ## How to play
 
@@ -159,19 +159,20 @@ The credits carry the same numbers as a short card.
 
 **Physics** (`tools/sim-test.mjs`, `tools/stuck-scan.mjs`): the table steps at 960 Hz. 10,000 random shots at up to 6 m/s, half of them with the up-post raised: 0 tunnels. The cradle-aim table reaches all 20 scoring objects it aims for on purpose. 3,159 balls dropped at rest on a 1 cm grid over the playfield: 0 stuck spots with the post down, 0 with it up. 1,981 more dropped on a 4 mm grid around the flippers with nobody flipping for 8 s: 0 came to rest on the flipper tips or between them with the post down, 0 with it up (1,972 drops; the post kicked 1,088 resting balls back into play), so ball search never has to step in.
 
-**Browser checks.** `tools/check.mjs` plays both episodes in Chromium, switches shows, reloads mid-show and resumes: no page or console errors. `tools/paper-flow.mjs` ends shows and checks that the paper never traps the player, that a flop unlocks A Rough Night and that a second show skips the rehearsal. `tools/newcomer.mjs` plays the first 90 s of each episode like a newcomer at 1280×720 and 1920×1080 and screenshots every second. `tools/flow-check.mjs` starts with Space and with the GO button, checks the backglass, lets the rehearsal cowbell pass, checks that the paper ignores input for 2 s and that Space never restarts, that **AGAIN** goes straight to air, that a stray hit only rattles a red (and blinks its arrow) while an aimed shot puts it on the air, that the paper prints the dare and twist, drains, reloads and resumes, and cradles a ball to check the shot guide.
+**Browser checks** (on `npm run build:test`; the public build has no test hooks). `tools/check.mjs` plays both episodes in Chromium, switches shows, reloads mid-show and resumes: no page or console errors. `tools/paper-flow.mjs` ends shows and checks that the paper never traps the player, that a flop unlocks A Rough Night and that a second show skips the rehearsal. `tools/newcomer.mjs` plays the first 90 s of each episode like a newcomer at 1280×720 and 1920×1080 and screenshots every second. `tools/flow-check.mjs` starts with Space and with the GO button, checks the backglass, lets the rehearsal cowbell pass, checks that the paper ignores input for 2 s and that Space never restarts, that **AGAIN** goes straight to air, that a stray hit only rattles a red (and blinks its arrow) while an aimed shot puts it on the air, that the paper prints the dare and twist, drains, reloads and resumes, and cradles a ball to check the shot guide.
 
 ## Build
 
 ```
 npm install
-npm run build        # type check, then the site in site/
+npm run build        # type check, then the site in site/ (no test hooks)
+npm run build:test   # the same site with the test hooks (window.__b36 and friends) that the browser tools drive
 npm run test:sim     # physics: tunnels and the cradle-aim table
 node tools/show-sim.mjs 24 all 2    # bot shows (flail, dumb, track, aim, chaos) on Episode 202
 node tools/stuck-scan.mjs post      # resting-ball scan with the up-post raised
 node tools/make-cut.mjs             # checks and writes the director's cut into the episode files
 node tools/make-numbers.mjs         # every number in this README, into numbers.json (needs playwright)
-node tools/cow-gif.mjs              # docs/cow.gif from the built site (needs playwright and ffmpeg-static)
+node tools/cow-gif.mjs              # docs/cow.gif from the test build (needs playwright and ffmpeg-static)
 ```
 
 Vite, TypeScript and three.js. The pinball physics is a custom 2D simulation in the table plane (swept collisions, capsule flippers at 50 rad/s), seeded so tests repeat. The game makes no network calls while it runs except the optional OpenGame leaderboard.

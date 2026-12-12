@@ -1,6 +1,6 @@
 // The README's GIF: the cow coming true (run through drun after a build, with playwright and ffmpeg-static): node tools/cow-gif.mjs
 // The page runs in real time (the backglass banners animate on the wall clock) and Chromium's screencast hands over every frame it draws,
-// each stamped with its time, so the GIF plays at the pace the game was seen. A stray ball rattles the lit red COWBELL (its arrow blinks), then one aimed shot from a held ball sets the cow loose.
+// each stamped with its time, so the GIF plays at the pace the game was seen. An episode's first show (round 16): a stray ball rattles the lit red COWBELL (its arrow blinks, the banner says to flip the ball straight at it), then one plain flipper shot at it sets the cow loose (from the second show it takes a held ball).
 // Frames much brighter than their neighbours (the white flash as a toy lands) are left out of the GIF: they strobe at GIF frame rates.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
@@ -27,7 +27,7 @@ const shoot = (aimed) => page.evaluate((aimed) => {
   const sx = f.px + f.len * 0.75, sy = f.py + 0.035; const dx = mx - sx, dy = my - sy, d = Math.hypot(dx, dy), v = 3.2;
   g.flipper(0, true); setTimeout(() => g.flipper(0, false), 180);
   b.x = sx; b.y = sy; b.vx = dx / d * v; b.vy = dy / d * v + 0.25;
-  if (aimed) { g.flipShotT = g.gt; g.touched = false; g.bounced = false; g.flipSlow = true; g.flipSpd = 0.2; g.flipHeld = 1; } else { g.touched = true; g.flipSlow = false; g.flipHeld = 0; }
+  if (aimed) { g.flipShotT = g.gt; g.touched = false; g.bounced = false; g.flipSlow = false; g.flipHeld = 0; } else { g.touched = true; g.flipSlow = false; g.flipHeld = 0; }
   g.saveUntil = g.gt + 30; return true;
 }, aimed);
 const cdp = await page.context().newCDPSession(page); const shots0 = []; let k = 0; const frames = [];
@@ -59,6 +59,6 @@ fs.mkdirSync('docs', { recursive: true });
 const vf = 'crop=1110:720:170:0,fps=' + FPS + ',scale=' + W + ':-1:flags=lanczos';
 execFileSync(FF, ['-y', '-f', 'concat', '-safe', '0', '-i', OUT + '/list.txt', '-vf', vf + ',palettegen=max_colors=160:stats_mode=diff', OUT + '/pal.png'], { stdio: 'ignore' });
 execFileSync(FF, ['-y', '-f', 'concat', '-safe', '0', '-i', OUT + '/list.txt', '-i', OUT + '/pal.png', '-lavfi', vf + ' [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', '-loop', '0', 'docs/cow.gif'], { stdio: 'ignore' });
-const rep = { frames: frames.length, flashDropped: dropped, yMax: Math.max(...kept.map(x => Y[frames.indexOf(x)])), yMed: med(Y), rattled, secs: +frames[frames.length - 1].t.toFixed(2), shots, cow, cowByFallback: !cowOn, bytes: fs.statSync('docs/cow.gif').size, errors };
+const rep = { firstShow: await page.evaluate(() => window.__b36.game.firstShow).catch(() => null), frames: frames.length, flashDropped: dropped, yMax: Math.max(...kept.map(x => Y[frames.indexOf(x)])), yMed: med(Y), rattled, secs: +frames[frames.length - 1].t.toFixed(2), shots, cow, cowByFallback: !cowOn, bytes: fs.statSync('docs/cow.gif').size, errors };
 fs.writeFileSync(OUT + '/gif.json', JSON.stringify(rep, null, 1)); console.log(JSON.stringify(rep));
 await browser.close(); srv.close();
