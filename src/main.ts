@@ -87,7 +87,8 @@ function startShow(resume?: SavedShow) {
   game.everyLine = resume ? resume.everyLine : everyLine;
   // the rehearsal plays only in a session's first show (AGAIN and the other episode go straight to air);
   // each episode's first show of the session gets the newcomer's help (longer cue windows, longer saves, five drains), so the endings mean the same whichever episode is played first
-  game.firstShow = !resume && !epPlayed.has(showId); if (showsPlayed > 0) game.skipReh = true; showsPlayed++; epPlayed.add(showId);
+  // round 20: a resumed show is the show it was (a first show keeps its first-show help and words)
+  game.firstShow = resume ? !!resume.first : !epPlayed.has(showId); if (showsPlayed > 0) game.skipReh = true; showsPlayed++; epPlayed.add(showId);
   // round 13 (one rule on the first play): the first show of a visit hides the skill-shot words under the launch prompt; body.first-show lets the stylesheet hide the rest
   document.body.classList.toggle('first-show', game.firstShow);
   const li = document.querySelector('#launch i') as HTMLElement | null; if (li) li.style.display = game.firstShow ? 'none' : '';
@@ -184,6 +185,8 @@ document.getElementById('go')!.addEventListener('click', e => { e.stopPropagatio
 // ---------------- show select (title screen) ----------------
 function showTitle() {
   const s = SHOWS[showId]; const el = document.querySelector('#title .t-ep');
+  // round 20: the title's dateline is the episode's own broadcast (both went out on a Friday)
+  const tp = document.querySelector('#title .t-pre'); if (tp) tp.textContent = 'NBC \u00b7 FRIDAY, ' + String(s.ep.aired || '1936').toUpperCase() + ' \u00b7 LIVE';
   if (el) el.innerHTML = 'Tonight: <b>Uncle Sam\u2019s Forest Rangers &mdash; ' + s.ep.title + '</b><br><span style="font-weight:400;opacity:.8">Episode ' + s.no + ', first aired ' + s.ep.aired + '</span>';
   let row = document.getElementById('tShowRow');
   if (!row && el) { row = document.createElement('div'); row.id = 'tShowRow'; row.className = 't-links'; row.style.marginTop = '8px'; row.innerHTML = '<button id="tSwap">\u25c0 OTHER EPISODE \u25b6</button>'; el.after(row); row.querySelector('button')!.addEventListener('click', () => switchShow(1)); }

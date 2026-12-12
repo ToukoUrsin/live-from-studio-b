@@ -65,7 +65,7 @@ function mkUI(log, plog = []) {
   const u = { endedR: null };
   u.ended = r => { u.endedR = r; };
   // plog: what the player saw and heard, for the paper check (tools/paper-check.mjs)
-  u.event = (t, s) => { log.push(t); plog.push({ k: 'event', title: t, sub: s }); }; u.banner = t => { log.push(t); plog.push({ k: 'banner', text: t }); };
+  u.event = () => {}; u.banner = t => { log.push(t); plog.push({ k: 'banner', text: t }); };
   u.score = (lis, d, why) => plog.push({ k: 'score', lis, d, why }); u.line = (who, text, file, kind) => plog.push({ k: 'line', who, kind }); u.onAir = on => plog.push({ k: 'onair', on }); u.cue = c => plog.push({ k: 'cue', label: c ? c.label : null });
   return new Proxy(u, { get(t, k) { return k in t ? t[k] : noop; } });
 }
@@ -75,6 +75,8 @@ async function runShow(seed, skill, epNo) {
   const log = []; const plog = []; const audio = mkAudio(); const ui = mkUI(log, plog);
   const g = new Game(audio, ui, ep, props, seed); audio._g = g; g.bot = true; g.botSkill = skill === 'dumb' ? 'dumb' : skill === 'track' ? 'track' : skill === 'flail' ? 'flail' : skill === 'curious' ? 'curious' : skill === 'human' || skill === 'weak' ? 'human' : skill === 'judge' ? 'judge' : 'aim'; if (skill === 'human') g.botJitter = 0.1; if (skill === 'weak') { g.botJitter = 0.15; g.humLate = 0.05; g.humMiss = 0.15; } g.firstShow = true; g.botChaos = skill === 'chaos' || skill === 'curious' ? 1 : skill === 'human' || skill === 'weak' ? 0.33 : skill === 'mixed' ? 0.25 : 0;
   if (INF) g.ballsTotal = 99; Object.assign(g, VAR.game || {});
+  // round 20: the game puts an event on screen only when no banner says it; the paper check reads every event the game sent
+  g.onEvLog = (t, s) => { log.push(t); plog.push({ k: 'event', title: t, sub: s }); };
   const lisBy = {}; const addL = g.addListeners.bind(g); g.addListeners = (n, why) => { const before = g.listeners; addL(n, why); const d = g.listeners - before; if (d) { const k = (why || 'playfield').replace(/ \(.*$/, '').replace(/^ON CUE: .*/, 'ON CUE').replace(/^JACKPOT.*/, 'JACKPOT'); const kk = g.wizard ? 'CLOSING' : g.live ? k : 'pre'; lisBy[kk] = (lisBy[kk] || 0) + d; } };
   // a drain while tilted costs the drain but shows no dead-air notice: log it as the player sees it (the tilt, then the ball gone)
   const origOnDrain = g.onDrain.bind(g); g.onDrain = () => { if (g.tilted && g.live && !g.closing && !g.over && !g.sim.balls.length) plog.push({ k: 'tilt', drain: true }); origOnDrain(); };
