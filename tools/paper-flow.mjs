@@ -13,7 +13,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', e => rep.errors.push(String(e).slice(0, 300)));
 await page.goto('http://localhost:' + port + '/'); await page.waitForFunction(() => window.__ready, null, { timeout: 30000 }); await sleep(800);
 const S = () => page.evaluate(() => ({ st: window.__b36.state, show: window.__b36.show, reh: window.__b36.game.rehearsal, skip: window.__b36.game.skipReh, first: window.__b36.game.firstShow, live: window.__b36.game.live, step: window.__b36.game.stepId, ends: document.getElementById('tEndN')?.textContent }));
-async function endShow() { await page.evaluate(() => window.__b36.game.signOffEarly()); await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }); await sleep(1500); }
+async function endShow() { await page.evaluate(() => window.__b36.game.signOffEarly()); await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }); await sleep(2500); }   // the paper ignores input for its first 2 s
 await page.keyboard.press('Space'); await sleep(1500); let s = await S(); ok('first show plays the rehearsal', s.st === 'play' && s.reh && !s.skip && s.first, s);
 await endShow(); await page.screenshot({ path: OUT + '/paper-flow-1.png' });
 const endTxt = await page.evaluate(() => document.querySelector('#paper .ending')?.textContent || ''); ok('flop paper names the rough ending', /ROUGH NIGHT/i.test(endTxt), { endTxt });

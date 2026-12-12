@@ -31,7 +31,7 @@ export function fromLog(log, cueLog, labelOf) {
     if (!air) continue;
     if (e.k === 'tilt') { if (e.drain) L.drains++; continue; }
     if (e.k === 'event') {
-      if (/^ON CUE: /.test(e.title)) { L.onCueSeen++; L.hitLabels.push(e.title.slice(8)); }
+      if (/^(STILL )?ON CUE: /.test(e.title)) { L.onCueSeen++; L.hitLabels.push(e.title.replace(/^(STILL )?ON CUE: /, '')); }
       if (/^MISSED: /.test(e.title)) { L.missedSeen++; L.missedLabels.push(e.title.slice(8)); }
       if (e.title === 'OUT OF BALLS') L.outOfBalls = true;
       continue;
@@ -55,7 +55,7 @@ export function fromLog(log, cueLog, labelOf) {
   }
   // a ricochet ('r': the ball touched a bumper, sling or toy after the last flip) comes true but keeps the clean run; only aimed ones ('d') count as wrong shots
   for (const [, , out, via] of cueLog) {
-    if (out === 'hit') { L.clean++; run++; L.bestCombo = Math.max(L.bestCombo, Math.min(5, run + 1)); }
+    if (out === 'hit' || out === 'hit2') { L.clean++; run++; L.bestCombo = Math.max(L.bestCombo, Math.min(5, run + 1)); }
     else if (out === 'wrong') { L.wrong++; if (via === 'd') L.wrongShots++; if (via !== 'r') run = 0; } else if (out === 'miss') { L.missed++; run = 0; }
   }
   return L;

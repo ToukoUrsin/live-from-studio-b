@@ -21,7 +21,10 @@ try {
   const tn = await page.textContent('#tNext').catch(() => '');
   ok('titleLadder', /NEXT ENDING 1 OF 9/.test(tn || ''), { tn });
   await page.screenshot({ path: OUT + '/title.png' });
-  await page.keyboard.press('Space');
+  // round 12: an episode's first show has no skill shot, so sign off a first show and play AGAIN (Enter on the paper after its 2 s lock)
+  await page.keyboard.press('Space'); await waitFor(page, () => window.__b36.game.started, 20000); await sleep(500);
+  await page.evaluate(() => window.__b36.game.signOffEarly()); await waitFor(page, () => window.__b36.state === 'paper', 120000); await sleep(2500);
+  await page.keyboard.press('Enter');
   await waitFor(page, () => { const g = window.__b36.game; return g && g.started && !g.attractMode && g.sim.ballOnPlunger() && g.skillLane; }, 20000);
   const lane = await page.evaluate(() => window.__b36.game.skillLane);
   const band = await page.evaluate(l => { return { A: [0.28, 0.42], I: [0.46, 0.60], R: [0.74, 0.88] }[l]; }, lane);
