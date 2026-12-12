@@ -149,7 +149,7 @@ function tone(pairs: [HTMLCanvasElement, HTMLCanvasElement][], lit: boolean, dar
 /** a working copy of a painted canvas, kept with its master */
 function twin(m: HTMLCanvasElement): [HTMLCanvasElement, HTMLCanvasElement] { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.style.width = m.style.width; c.style.height = m.style.height; return [c, m]; }
 export class Cast {
-  private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement;
+  private root: HTMLElement; private L: HTMLElement; private R: HTMLElement; private booth: HTMLElement; private sign: HTMLElement; private signSz = 0; private signSet = 0;
   private figs: Fig[] = []; private bk: [HTMLCanvasElement, HTMLCanvasElement] | null = null; private bkLit = false; private H = 0; private dpr = 1; private key = ''; private stKey = ''; private startleT = -9; private reactT = -9; private lastWrong = -1; private lastChaos = ''; private shown = false;
   constructor(parent: HTMLElement) {
     const r = this.root = document.createElement('div'); r.id = 'cast'; r.setAttribute('aria-hidden', 'true');
@@ -233,7 +233,11 @@ export class Cast {
     // the APPLAUSE light box high on the left wall, between the band and the players' heads (lit on a clean cue)
     const sw = Math.min(sideL * 0.6, 360), sh = sw * 0.3, sTop = top + Math.max(16, avail * 0.08), headTop = h - 1.12 * HL;
     const sOn = sw >= 120 && sTop + sh <= headTop - 12;
-    Object.assign(this.sign.style, { display: sOn ? '' : 'none', left: ((sideL - sw) / 2).toFixed(1) + 'px', top: sTop.toFixed(1) + 'px', width: sw.toFixed(1) + 'px', height: sh.toFixed(1) + 'px', fontSize: (sh * 0.46).toFixed(1) + 'px' });
+    // (round 16 stall hunt: the sign followed the camera with new sizes 5 times a second, each a fresh raster on software GL:
+    // its size now holds while within 6% and it moves (and scales the rest) by transform)
+    const ss = this.signSz && Math.abs(sw / this.signSz - 1) < 0.06 ? this.signSz : (this.signSz = sw);
+    if (ss !== this.signSet) { this.signSet = ss; Object.assign(this.sign.style, { left: '0px', top: '0px', transformOrigin: '0 0', width: ss.toFixed(0) + 'px', height: (ss * 0.3).toFixed(0) + 'px', fontSize: (ss * 0.3 * 0.46).toFixed(1) + 'px' }); }
+    Object.assign(this.sign.style, { display: sOn ? '' : 'none', transform: 'translate(' + ((sideL - sw) / 2).toFixed(1) + 'px,' + sTop.toFixed(1) + 'px)' + (ss === sw ? '' : ' scale(' + (sw / ss).toFixed(4) + ')') });
     this.R.style.display = showR ? '' : 'none';
     if (showR) {
       const kr = HR / this.H, x0 = rightEdge + Math.max(8, (sideR - 0.8 * HR) * 0.55), y0 = h - 0.8 * HR;

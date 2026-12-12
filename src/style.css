@@ -143,12 +143,16 @@ html:not(.portrait) #bg { border-left: calc(14px * var(--ts)) solid #3a2112; bor
 .cue.ok .cue-bar i { background: linear-gradient(90deg, #8ff0a8, #e4ffe9); }
 @keyframes cueok { from { transform: scale(1.1); } }
 /* the table flashes on the hit frame of a good cue (gold) and when a wrong sound comes true (red) */
-#flashfx { position: fixed; left: 0; top: var(--bgh, 0px); right: var(--bgw); bottom: 0; pointer-events: none; opacity: 0; }
-#flashfx:not(.on) { display: none; }   /* no idle full-screen layer */
-#flashfx.on.good { background: radial-gradient(70% 60% at 50% 55%, rgba(255,220,130,0) 40%, rgba(255,210,110,.45)); animation: flashok .7s ease-out forwards; }
-#flashfx.on.chaos { background: radial-gradient(70% 60% at 50% 55%, rgba(255,90,50,0) 40%, rgba(255,80,40,.42)); animation: flashok .8s ease-out forwards; }
+#flashfx { position: fixed; left: 0; top: var(--bgh, 0px); right: var(--bgw); bottom: 0; pointer-events: none; overflow: hidden; }
+/* (round 16 stall hunt: the flash was a full-screen gradient rastered afresh on every good cue and every chaos, a 300 ms frame on
+   software GL. Each colour is now an eighth-size layer painted once and scaled up, and only its opacity moves) */
+#flashfx i { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transform: scale(8); transform-origin: 0 0; opacity: 0; will-change: opacity; }
+#flashfx i.g { background: radial-gradient(70% 60% at 50% 55%, rgba(255,220,130,0) 40%, rgba(255,210,110,.45)); }
+#flashfx i.c { background: radial-gradient(70% 60% at 50% 55%, rgba(255,90,50,0) 40%, rgba(255,80,40,.42)); }
+#flashfx.on.good i.g { animation: flashok .7s ease-out forwards; }
+#flashfx.on.chaos i.c { animation: flashok .8s ease-out forwards; }
 @keyframes flashok { 0% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #flashfx.on { animation-duration: .2s; } }
+@media (prefers-reduced-motion: reduce) { #flashfx.on i { animation-duration: .2s; } }
 
 /* ---------- portrait: the backglass is a band across the top ---------- */
 .portrait #bg { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: var(--bgh); border-left: 0; border-bottom: 3px solid var(--gold2);
@@ -265,7 +269,7 @@ html:not(.portrait) .paper { width: min(740px, calc(100vw - var(--bgw) - 24px));
 #plq { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 #plq .pl { position: absolute; left: 0; top: 0; will-change: transform; white-space: nowrap; font-family: 'Limelight', serif; line-height: 1; color: #f6e7c4; letter-spacing: .01em;
   text-shadow: 0 0 2px rgba(0,0,0,.95), 0 1px 1px rgba(0,0,0,.9); transition: color .15s; }
-#plq .pl.center { translate: -50% -50%; } #plq .pl.left { translate: 0 -50%; } #plq .pl.right { translate: -100% -50%; }
+#plq .pl { transform-origin: 0 0; }   /* (round 16: the anchor (centre, left, right) and the raster scale ride in the transform, scene.ts placePlaques) */
 #plq .pl.toy { color: #ffb08f; }
 #plq .pl.called { color: #ffd86e; text-shadow: 0 0 2px #000, 0 0 9px rgba(255,190,70,1), 0 0 3px rgba(255,210,120,.9); }
 #plq .pl.arm { color: #ff8a6a; text-shadow: 0 0 2px #000, 0 0 7px rgba(255,60,30,.9); }
@@ -567,7 +571,7 @@ html.softgl #castcap.big { box-shadow: 0 8px 18px rgba(0,0,0,.6), 0 0 0 1px rgba
 body.first-show #stat .cln, body.first-show #evS { display: none; }
 /* the plaque plates (u7: soft plates at 1280): disc and name on one dark pill with a gold rule, in screen space */
 #plq .pp { position: absolute; left: 0; top: 0; box-sizing: border-box; background: linear-gradient(rgba(30,20,10,.88), rgba(8,5,3,.88)); border: 1px solid rgba(216,178,90,.85); box-shadow: 0 1px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,150,.12); transition: opacity .12s linear, border-color .15s; }
-#plq .pp.hid { opacity: 0; } #plq.dim .pp:not(.called) { opacity: .35; }
+#plq .pp.hid { opacity: 0; } #plq .pp { will-change: transform; transform-origin: 0 0; } #plq.dim .pp:not(.called) { opacity: .35; }
 #plq .pp.called { border-color: #ffd86e; box-shadow: 0 0 9px 1px rgba(255,190,70,.85); } #plq .pp.arm { border-color: #ff8a6a; box-shadow: 0 0 7px 1px rgba(255,60,30,.8); }
 #plq .pl { text-shadow: 0 1px 0 rgba(0,0,0,.9); letter-spacing: .03em; }
 /* ---- u8 judge: the line on the air in one row just above the apron card (src/ui/apron.ts ApronLine), under the flipper tips ---- */
@@ -636,7 +640,9 @@ html.portrait:has(#title:not(.hidden)) #bg .cue { display: none; }
 @keyframes castGest { 0%, 34% { opacity: 0; } 35%, 84% { opacity: 1; } 85%, 100% { opacity: 0; } }   /* (a 40 ms swap: r148's 0.25 s crossfade showed both poses at once) */
 #cast.startle .fig .arms, #cast.startle .fig .gest { animation: none !important; opacity: 0; }
 @keyframes castTalk { from { rotate: -2.5deg; translate: 0 0; } to { rotate: 2.5deg; translate: 0 2px; } }
-#cast.react .fig .glow { opacity: 1; background: radial-gradient(closest-side, rgba(255,96,60,.62), rgba(255,70,40,.2) 60%, rgba(255,60,30,0)); }
+#cast .fig .glow { will-change: opacity; }   /* (round 16 stall hunt: a fade of a big gradient on no layer of its own re-rastered it every frame) */
+#cast .fig .glow::after { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(255,96,60,.7), rgba(255,70,40,.24) 60%, rgba(255,60,30,0)); opacity: 0; transition: opacity .2s; will-change: opacity; }
+#cast.react .fig .glow { opacity: 1; } #cast.react .fig .glow::after { opacity: 1; }
 #cast.react .fig { animation: castJoltBig .7s cubic-bezier(.3,1.6,.5,1); }
 @keyframes castJoltBig { 0% { translate: 0 0; scale: 1; } 25% { translate: 0 -4%; scale: 1.03; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { #cast .fig.lit .arms, #cast .fig.lit .gest, #cast.react .fig { animation: none; } #cast .fig.lit .gest { opacity: 0; } }
@@ -658,3 +664,6 @@ html.band.ballup #bg .event .ev-s { display: none; }
 #apcue .dr em { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 1px solid #c9a24a; }
 #apcue .dr em.on { background: #ffd45e; box-shadow: 0 0 6px #ffb030; }
 #cast .sign:not(.on) { opacity: .6; } #cast .sign:not(.on) b { color: #3e281c; text-shadow: none; }
+/* (round 16 stall hunt: the sign and the talking mouths are layers of their own, so a move or a new mouth shape never re-rasters the figure under it) */
+#cast .sign { will-change: transform; } #cast .mouth { will-change: transform; }
+#apline { left: 0; top: 0; will-change: transform; }

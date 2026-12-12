@@ -154,7 +154,7 @@ export function paintApron(w = 1024, h = 300): HTMLCanvasElement {
     for (const [px, py] of [[x, y], [x + cw, y], [x, y + ch], [x + cw, y + ch]]) { g.fillStyle = '#b08a3c'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (px > x ? -14 : 14), py); g.lineTo(px, py + (py > y ? -14 : 14)); g.closePath(); g.fill(); }
   };
   card(w * 0.055, 'HOW TO PLAY', ['SHOOT THE LIT SOUND', 'WRONG ONE COMES TRUE', '3 CLEAN CUES', 'LIGHT MULTIBALL', '5 BALLS A SHOW']);
-  card(w * 0.745, 'TONIGHT', ['LIVE FROM STUDIO B', 'WESTERN RADIO', 'THEATRE', 'SATURDAY 1936', 'STAY TUNED']);
+  card(w * 0.745, 'TONIGHT', ['LIVE FROM STUDIO B', 'WESTERN RADIO', 'THEATRE', 'FRIDAY 1936', 'STAY TUNED']);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   // the title: gold keyline, red face, dark drop
   let tfs = 86; g.font = tfs + 'px Limelight'; while (tfs > 50 && g.measureText("BUMPER '36").width > w * 0.45) { tfs -= 2; g.font = tfs + 'px Limelight'; } g.lineJoin = 'round';

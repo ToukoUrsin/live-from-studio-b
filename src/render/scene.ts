@@ -718,7 +718,7 @@ export class TableView {
   /** plaque names in screen space at device resolution, so they stay crisp whatever pixel ratio the 3D view runs at
    *  (the playfield texture keeps the plates and icons). The called one turns gold, armed ones red; a pulsing ring sits
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
-  private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; al?: string; sp?: { x: number; y: number }; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
+  private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; fr?: number; pr?: number[]; cls: string; al?: string; sp?: { x: number; y: number }; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
   /** names dropped this frame to keep the plates apart (the overlap check reads it) */
   plqOv = 0; plqQuiet = 0; private plqFont = false; private plqYield = new Set<string>();
@@ -821,7 +821,10 @@ export class TableView {
     if (TEST && (window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && !o.bare && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && !yd.has(d.id) && hit(q, d)).map(d => 'disc:' + d.id)) })) };
     for (const q of PQs) {
       const { L, p, fs, cls, al } = q; L.sp = p;
-      if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
+      // (round 16 stall hunt: on software GL every new type size is a fresh raster of the name's layer on the GPU thread, and a
+      // zoom resized all twelve at once, 3.6 a second: a 300-800 ms frame. The name keeps its raster size while it is within 7%
+      // of it and the compositor scales the rest; the plate below does the same)
+      L.fs = fs; const fr = L.fr && Math.abs(fs / L.fr - 1) < 0.07 ? L.fr : fs; if (fr !== L.fr) { L.fr = fr; L.el.style.fontSize = fr + 'px'; }
       if (cls !== L.cls || al !== L.al) { L.cls = cls; L.al = al; L.el.className = 'pl ' + al + (L.toy ? ' toy' : '') + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (L.hid ? ' hid' : ''); }
       let hid = q.bare;
       if (!hid && bs.length) { const w = L.w * fs, x0 = al === 'center' ? p.x - w / 2 : al === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
@@ -829,10 +832,13 @@ export class TableView {
       if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
       if (L.pp) {
         const pk = q.x0.toFixed(0) + ',' + q.y0.toFixed(0) + ',' + (q.x1 - q.x0).toFixed(0) + ',' + (q.y1 - q.y0).toFixed(0);
-        if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; s.width = (q.x1 - q.x0).toFixed(0) + 'px'; s.height = (q.y1 - q.y0).toFixed(0) + 'px'; s.borderRadius = ((q.y1 - q.y0) * 0.3).toFixed(1) + 'px'; s.transform = 'translate(' + q.x0.toFixed(0) + 'px,' + q.y0.toFixed(0) + 'px)'; }
+        if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; const bw = Math.round(q.x1 - q.x0), bh = Math.round(q.y1 - q.y0);
+          let r = L.pr; if (!r || Math.abs(bw / r[0] - 1) > 0.06 || Math.abs(bh / r[1] - 1) > 0.06) { r = L.pr = [bw, bh]; s.width = bw + 'px'; s.height = bh + 'px'; s.borderRadius = Math.round(bh * 0.3) + 'px'; }
+          s.transform = 'translate(' + q.x0.toFixed(0) + 'px,' + q.y0.toFixed(0) + 'px)' + (bw === r[0] && bh === r[1] ? '' : ' scale(' + (bw / r[0]).toFixed(4) + ',' + (bh / r[1]).toFixed(4) + ')'); }
         const pc = 'pp' + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (hid ? ' hid' : ''); if (pc !== L.pc) { L.pc = pc; L.pp.className = pc; }
       }
-      const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
+      const sc = fs / fr, ax = al === 'center' ? '-50%' : al === 'left' ? '0' : '-100%';
+      const key = p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + sc.toFixed(3) + al; if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)' + (sc === 1 ? '' : ' scale(' + sc.toFixed(4) + ')') + ' translate(' + ax + ',-50%)'; }
     }
     for (const I of this.plqIc) {
       const p = this.screenOf(I.x, I.y, 0.001), px = this.screenOf(I.x + 0.02, I.y, 0.001), py = this.screenOf(I.x, I.y + 0.02, 0.001);

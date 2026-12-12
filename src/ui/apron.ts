@@ -53,7 +53,7 @@ export class ApronCue {
  *  shows. The director's calls are teal like the band's. It holds a finished line for 2.5 s, then goes. */
 export class ApronLine {
   readonly el: HTMLElement; private who: HTMLElement; private txt: HTMLElement;
-  private key = ''; private pageKey = ''; private emW = 0; private shown = false; private endT = 0;
+  private key = ''; private pageKey = ''; private emW = 0; private rw = 0; private pos = ''; private shown = false; private endT = 0;
   private src: { line: HTMLElement; who: HTMLElement; text: HTMLElement } | null = null;
   constructor() {
     const el = this.el = document.createElement('div'); el.id = 'apline'; el.setAttribute('aria-hidden', 'true');
@@ -71,17 +71,21 @@ export class ApronLine {
     const who = (s.who.textContent || '').replace(/\s+\u00b7 AD-LIB$/, '').trim();
     const kind = / director\b/.test(s.line.className) ? 'director' : / adlib\b/.test(s.line.className) ? 'adlib' : '';
     const fs = r.h / 1.42;
-    const k = [r.x, r.y, r.w, r.h].map(Math.round).join(',') + '|' + who + '|' + kind;
+    // (round 16 stall hunt: the row followed the camera with a new box, and new pages, several times a second, each a fresh raster
+    // on software GL: it moves by transform, and keeps its width while within 6 px of the apron's)
+    const rw = this.rw && Math.abs(r.w - this.rw) < 6 ? this.rw : (this.rw = Math.round(r.w));
+    const pos = 'translate(' + Math.round(r.x + (r.w - rw) / 2) + 'px,' + Math.round(r.y) + 'px)'; if (pos !== this.pos) { this.pos = pos; this.el.style.transform = pos; }
+    const k = [rw, Math.round(r.h)].join(',') + '|' + who + '|' + kind;
     if (k !== this.key) {
       this.key = k; this.pageKey = '';
-      Object.assign(this.el.style, { display: 'flex', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: fs.toFixed(1) + 'px' });
+      Object.assign(this.el.style, { display: 'flex', width: rw + 'px', height: r.h + 'px', fontSize: fs.toFixed(1) + 'px' });
       this.el.className = kind; this.who.textContent = who; if (!this.shown) document.documentElement.classList.add('apl'); this.shown = true;
       this.emW = this.who.getBoundingClientRect().width;
     }
     // pages of whole words, each one row: Courier Prime's advance is 0.6 em; the name takes its own width first
     // (and never more than the name's measured width leaves, less one letter for rounding: r144 caught a 1366 page one letter too long)
     const nameW = Math.max((who.length * 0.66 + 0.55) * fs * 0.78, this.emW + fs * 0.55);
-    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - nameW) / (fs * 0.6)) - 1);
+    const cap = Math.max(12, Math.floor((rw - fs * 1.1 - nameW) / (fs * 0.6)) - 1);
     let first = -1; const ws: string[] = []; const said: boolean[] = [];
     words.forEach((w, i) => { ws.push(w.textContent || ''); const sd = w.classList.contains('said'); said.push(sd); if (!sd && first < 0) first = i; });
     if (first < 0) first = ws.length - 1;
