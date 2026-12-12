@@ -8,7 +8,7 @@ import { AudioEngine } from './game/audio.ts';
 import { EP1_PROPS, EP2_PROPS, type PropInfo } from './game/props.ts';
 import EP1 from './data/episode1.json';
 import EP2 from './data/episode2.json';
-import { ApronCue, type ApronRect } from './ui/apron.ts';
+import { ApronCue, ApronLine, type ApronRect } from './ui/apron.ts';
 import { ReplayBand, type ReplayLike } from './ui/replay.ts';
 import { AttractDirector } from './ui/attract.ts';
 import { UI, buildDom, showGallery, howMadeHtml, ENDING_ORDER, nextEnding } from './ui/ui.ts';
@@ -347,14 +347,24 @@ function placeBandExtras() {
 }
 /** the launch prompt: big, on the empty lower playfield while a ball waits in the plunger lane (nothing to cover there), with the pull meter;
  *  in the rehearsal it also says S skips it. The skip hint stays in the free margin beside the table for the whole rehearsal. */
-let apron: ApronCue | null = null; let apMode = false;
+let apron: ApronCue | null = null; let apMode = false; let apLine: ApronLine | null = null; let apLineR: ApronRect | null = null;
 /** the apron card on screen, while the band is up in play and at least 30 px of it is in view (else null: the band keeps the cue) */
 function apronRect(): ApronRect | null {
+  apLineR = null;
   if (!view || !game || state !== 'play' || game.attractMode || game.over || !document.documentElement.classList.contains('band')) return null;
   const tl = view.screenOf(-0.215, 0.062, 0.018), br = view.screenOf(0.215, -0.052, 0.018);
   const top = tl.y + 2, bot = Math.min(br.y, innerHeight - 3), h = Math.min(bot - top, 110);
   if (top < innerHeight * 0.5 || h < 30) return null;
-  return { x: tl.x + 4, y: top, w: br.x - tl.x - 8, h };
+  const r = { x: tl.x + 4, y: top, w: br.x - tl.x - 8, h };
+  // the line on the air gets one row above it, in the dead space under the flipper tips and the centre post (table y 0.096,
+  // only a draining ball passes there); short of room the card steps down for it, never below a 30 px card
+  const dr = view.screenOf(0, 0.096, 0).y + 1, hL = Math.round(Math.max(13, Math.min(24, innerHeight * 0.02)) * 1.42);
+  let y = top - 3 - hL;
+  if (y < dr) { const push = dr - y; if (bot - top - push < 30) return r; y = dr; r.y += push; r.h = Math.min(bot - r.y, 110); }
+  // between the table's left wall and the plunger lane's inner wall: never over the ball waiting in the lane
+  const lx = view.screenOf(-0.232, 0.08, 0).x, rx = view.screenOf(0.229, 0.08, 0).x;
+  apLineR = { x: lx, y, w: rx - lx, h: hL };
+  return r;
 }
 let nagAnim: Animation | null = null; let launchEl: HTMLElement | null = null; let skipEl: HTMLElement | null = null; let launchKey = ''; let skipKey = ''; let skillKey = '-';
 const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -393,6 +403,7 @@ function placeLaunch() {
   else if (!nag && nagAnim) { nagAnim.cancel(); nagAnim = null; }
   const apOn = !!ar; if (apOn !== apMode) { apMode = apOn; document.documentElement.classList.toggle('apcue', apOn); }
   (apron ||= new ApronCue()).update(ar, wait || paused);
+  (apLine ||= new ApronLine()).update(paused ? null : apLineR, performance.now());
   // the rehearsal skip, beside the table (the margin left of the cabinet), while there is room for it
   let sk = 'off';
   if (live && g.rehearsal && !g.skipReh && !coarse && v.backglassW > 0) {

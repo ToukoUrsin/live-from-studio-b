@@ -39,3 +39,58 @@ export class ApronCue {
     return true;
   }
 }
+
+/** The line on the air where the eyes are (u8 judge: the story ran on the top band while the ball was at the flippers): one
+ *  row just above the apron card, in the dead space under the flipper tips and the centre post where only a draining ball
+ *  passes, wider than the apron (its ends run over the outlane walls). It mirrors the band's line (ui.ts keeps #who/#text
+ *  current, word by word): who says it, then the words, paged so a page is one row; the page with the next word to be said
+ *  shows. The director's calls are teal like the band's. It holds a finished line for 2.5 s, then goes. */
+export class ApronLine {
+  readonly el: HTMLElement; private who: HTMLElement; private txt: HTMLElement;
+  private key = ''; private pageKey = ''; private shown = false; private endT = 0;
+  private src: { line: HTMLElement; who: HTMLElement; text: HTMLElement } | null = null;
+  constructor() {
+    const el = this.el = document.createElement('div'); el.id = 'apline'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<em></em><span></span>'; this.who = el.querySelector('em')!; this.txt = el.querySelector('span')!;
+    document.body.appendChild(el);
+  }
+  private hide() { if (this.shown) { this.shown = false; this.el.style.display = 'none'; this.key = ''; this.pageKey = ''; } }
+  update(r: ApronRect | null, now: number) {
+    const s = this.src ||= (() => { const q = (id: string) => document.getElementById(id); const line = q('line'), who = q('who'), text = q('text'); return line && who && text ? { line, who, text } : null; })();
+    if (!r || !s) { this.hide(); return; }
+    const on = s.line.classList.contains('on');
+    if (on) this.endT = 0; else if (!this.endT) this.endT = now;
+    const words = s.text.querySelectorAll('.sent > span');
+    if (!words.length || (!on && now - this.endT > 2500)) { this.hide(); return; }
+    const who = (s.who.textContent || '').replace(/\s+\u00b7 AD-LIB$/, '').trim();
+    const kind = / director\b/.test(s.line.className) ? 'director' : / adlib\b/.test(s.line.className) ? 'adlib' : '';
+    const fs = r.h / 1.42;
+    const k = [r.x, r.y, r.w, r.h].map(Math.round).join(',') + '|' + who + '|' + kind;
+    if (k !== this.key) {
+      this.key = k; this.pageKey = '';
+      Object.assign(this.el.style, { display: 'flex', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: fs.toFixed(1) + 'px' });
+      this.el.className = kind; this.who.textContent = who; this.shown = true;
+    }
+    // pages of whole words, each one row: Courier Prime's advance is 0.6 em; the name takes its own width first
+    const cap = Math.max(12, Math.floor((r.w - fs * 1.1 - (who.length * 0.66 + 0.55) * fs * 0.78) / (fs * 0.6)));
+    let first = -1; const ws: string[] = []; const said: boolean[] = [];
+    words.forEach((w, i) => { ws.push(w.textContent || ''); const sd = w.classList.contains('said'); said.push(sd); if (!sd && first < 0) first = i; });
+    if (first < 0) first = ws.length - 1;
+    // (a new sentence starts a new page: the row never shows the end of one and the start of the next; with more than one page,
+    // three letters are kept for the ellipses)
+    const paginate = (c: number) => { const pg = [0]; let n = 0; for (let i = 0; i < ws.length; i++) { const L = ws[i].length + (n ? 1 : 0); if (n && (n + L > c || /[.!?]["'\u201d\u2019)]*$/.test(ws[i - 1]))) { pg.push(i); n = ws[i].length; } else n += L; } return pg; };
+    let pages = paginate(cap); if (pages.length > 1) pages = paginate(cap - 3);
+    let p0 = 0;
+    for (const p of pages) if (p <= first) p0 = p;
+    const p1 = pages.find(p => p > p0) ?? ws.length;
+    let saidN = 0; for (let i = p0; i < p1; i++) if (said[i]) saidN++;
+    const pk = ws.length + '|' + p0 + '|' + saidN + '|' + ws[p0];
+    if (pk !== this.pageKey) {
+      this.pageKey = pk; let h = '';
+      for (let i = p0; i < p1; i++) h += (i > p0 ? ' ' : '') + '<i' + (said[i] ? ' class="s"' : '') + '>' + ws[i].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</i>';
+      const end = (w: string) => /[.!?]["'\u201d\u2019)]*$/.test(w);
+      this.txt.innerHTML = (p0 > 0 && !end(ws[p0 - 1]) ? '\u2026' : '') + h + (p1 < ws.length && !end(ws[p1 - 1]) ? ' \u2026' : '');
+    }
+    this.el.style.opacity = on ? '' : '0.7';
+  }
+}
