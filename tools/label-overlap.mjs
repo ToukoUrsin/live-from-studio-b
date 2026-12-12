@@ -37,7 +37,12 @@ for (const ep of ['ep1', 'ep2', 'ep3']) for (const sz of parts) { const [w, h] =
   const page = await open(w, h, '?show=' + ep); const o = {}; o.title = await measure(page);
   await play(page); await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; }); await sleep(3500); o.play = await measure(page);
   await sleep(2500); o.play2 = await measure(page);
-  for (const k of ['title', 'play', 'play2']) total += o[k].bad.length;
+  // every name called in turn: the called one keeps its plate and its name, and touches no other plate or disc
+  o.called = await page.evaluate(async () => { const v = window.__b36.view; window.__plqDebug = 1; const raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const bad = [];
+    for (const L of v.plq) { window.__plqCue = L.id; await raf(); await raf(); const q = window.__plqDbg?.q.find(q => q.id === L.id); if (!q) { bad.push(L.id + ' no data'); continue; } if (q.bare) bad.push(L.label + ' called but bare'); if (q.why.length) bad.push(L.label + ' called x ' + q.why.join('+')); }
+    window.__plqCue = undefined; window.__plqDebug = 0; return { n: v.plq.length, bad }; });
+  if (ep === 'ep2' && (w === 390 || w === 1280)) { await page.evaluate(() => { window.__plqDebug = 1; window.__plqCue = window.__b36.view.plq.find(L => /^MOTOR/.test(L.label))?.id; }); await sleep(300); await page.screenshot({ path: OUT + '/called-motor-ep2-' + w + '.png' }); await page.evaluate(() => { window.__plqCue = undefined; window.__plqDebug = 0; }); }
+  for (const k of ['title', 'play', 'play2', 'called']) total += o[k].bad.length;
   if (o.play.bad.length || o.title.bad.length) await page.screenshot({ path: OUT + '/overlap-' + ep + '-' + w + '.png' });
   if (ep === 'ep2' && w === 1280) await page.screenshot({ path: OUT + '/labels-ep2-1280.png', clip: { x: 300, y: 250, width: 680, height: 330 } });
   R.ov[ep + '-' + sz] = o; console.log('step overlap ' + ep + ' ' + sz + ' ' + JSON.stringify(o)); await page.close();
