@@ -218,6 +218,7 @@
   {
    "k": "cue",
    "id": "K03",
+   "first": true,
    "prop": "door_slam",
    "label": "DOOR CLOSES",
    "miss": {
@@ -235,6 +236,7 @@
   {
    "k": "cue",
    "id": "KP3",
+   "first": true,
    "prop": "coconuts",
    "label": "THE RANGERS' HORSES AT THE HITCHING RAIL",
    "pencil": true,
