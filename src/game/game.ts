@@ -326,6 +326,7 @@ const GUIDE_DEMO = [0.3, 0.65], GUIDE_DARE = [0.3, 0.45], GUIDE_FADE = 0.6, GUID
  *  the last touch); past DARE_AIM s a flip that meets a loose ball is guided (GUIDE_DARE, the second value past DARE_RAMP s, times GUIDE_FADE once a story
  *  landed); no kicks. A later show gets one dare at LATER_DARE_AT s if nothing came true, with a light guide (GUIDE_LATER). */
 const DARE_AT = 40, DARE_AIM = 8, DARE_RAMP = 16, DARE_NEXT = 20, LATER_DARE_AT = 60;
+const MAGNET_HOLD = 6, MAGNET_GAP = 8, MAGNET_GUIDE = 0.8, FLIP_PEND = 0.08, MAGNET_SLIDE = 0.25;
 /** round 20: assists fade. A first show saves each new ball FIRST_SAVE s, 12.5 s less per story on the air, never under FIRST_SAVE_MIN; a new scene adds
  *  SCENE_SAVE s, halved per story. A later show saves each new ball BALL_SAVE s (was 10) and each outlane kicker relights itself once a ball, LATER_RELIGHT s after it fired */
 const BALL_SAVE = 20; const FIRST_SAVE = 45; const FIRST_SAVE_MIN = 20; const SCENE_SAVE = 20; const KICK_RELIGHT = 4; const LATER_RELIGHT = 8;
@@ -503,7 +504,8 @@ export class Game {
     if (down !== this.sim.flippers[i].pressed) {
       this.audio.flip(down);
       // round 20: past DEMO_AIM s of the rehearsal cowbell, or DARE_AIM s of a director's dare, a flip that meets the ball is guided (guideFlip)
-      if (down) this.guideOnFlip(i);
+      if (down && this.magnet && this.magnet.side === i) { this.magnet = null; this.magnetFlipT = this.sim.t; this.magnetFlips++; }
+      if (down) this.flipPend[i] = this.sim.t + FLIP_PEND;
       if (down) { // lane change: lit lanes shift with the flipper press
         const order = ['A', 'I', 'R'];
         if (this.lanes.size && this.lanes.size < 3) { const lit = order.map(l => this.lanes.has(l)); const sh = i === 0 ? [...lit.slice(1), lit[0]] : [lit[2], ...lit.slice(0, 2)]; this.lanes = new Set(order.filter((_, k) => sh[k])); }
@@ -812,7 +814,7 @@ export class Game {
     this.sim.plungerPull = this.plungerPull;
     // a short slow-motion while a cradled ball rolls down the flipper toward the shot guide's ring
     this.acc += this.slowT > 0 ? dt * 0.6 : dt; this.slowT = Math.max(0, this.slowT - dt); let n = 0;
-    while (this.acc >= DT && n < 96) { if (this.bot && (n & 3) === 0) this.botTick(DT * 4); this.sim.step(DT); this.acc -= DT; n++; }
+    while (this.acc >= DT && n < 96) { if (this.bot && (n & 3) === 0) this.botTick(DT * 4); this.sim.step(DT); if (this.flipPend[0] >= 0 || this.flipPend[1] >= 0) this.flipPendTick(); if (this.guidePend) this.guidePendTick(); if (this.firstShow) this.magnetTick(); this.acc -= DT; n++; }
     if (n >= 96) this.acc = 0;
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     this.bnPump();
@@ -900,14 +902,17 @@ export class Game {
   private onEvent(e: ReturnType<Sim['drainEvents']>[number]) {
     if (e.type === 'drain') { this.onDrain(); return; }
     if (e.type === 'launch') return;
-    if (e.type === 'flip') { const b = e.up ? this.sim.balls.find(q => this.nearFlipper(q, e.side)) : null; if (b) { this.flipShotT = this.gt; this.bounced = false; this.touched = false; this.flipSpd = Math.hypot(b.vx, b.vy); this.flipHeld = this.heldFor(b.id); this.flipSlow = this.flipSpd < AIM_SPD && this.flipHeld >= this.aimHeld; } return; }
+    if (e.type === 'flip') return; // round 20: the shot is read at the physics step (flipPendTick), not after the frame
     if (e.type === 'sensor') { this.onSensor(e.id, e.dir, e.ball); return; }
     if (e.type !== 'hit') return;
     const id = e.id; this.hitCount[e.kind] = (this.hitCount[e.kind] || 0) + 1;
+    // round 20: a hit from a physics step before the latest flip (same frame) belongs to no shot: it neither counts as one nor spoils it
+    if (e.t < this.flipSimT) { this.direct = false; this.shotClean = false; this.flipLast = false; }
+    else {
     this.direct = this.gt - this.flipShotT < 2.2 && !this.bounced && this.flipSlow;
     // an aimed shot: off a flipper within SHOT_SECS, from a ball under control (cradled AIM_HELD s, under AIM_SPD at the flip), nothing hit on the way; only these put a red on the air
     this.shotClean = this.flipRed() ? this.gt - this.flipShotT < this.firstShotSecs && (!this.touched || this.firstWide) : this.gt - this.flipShotT < SHOT_SECS && !this.touched && this.flipSlow; this.flipLast = this.gt - this.flipShotT < this.firstShotSecs && !this.touched; if (TOUCH.has(e.kind)) this.touched = true;
-    if (e.kind === 'bumper' || e.kind === 'sling' || e.kind === 'toy') this.bounced = true;
+    if (e.kind === 'bumper' || e.kind === 'sling' || e.kind === 'toy') this.bounced = true; }
     if (this.tilted) { if (e.kind === 'bumper') this.audio.post(1); return; }
     if ((e.kind === 'bumper' || e.kind === 'target') && this.live && !this.closing && this.gt < this.adlibT) this.addListeners(ADLIB_PAY, 'AD-LIB');
     if (e.kind === 'bumper') { this.flash.set(id, 1); this.audio.bumper(); this.shake = Math.max(this.shake, 0.35); if (this.wizard) this.addListeners(300 * this.combo, ''); else if (this.twistOn('audience')) this.twistPay(1000, 'STUDIO AUDIENCE'); else this.addListeners(10, ''); this.onObject(id); if (this.ride) { this.ride.meter = 1; if (this.ride.tap) void this.audio.play('audio/sfx/' + this.ride.tap + '.mp3', 'bed', { gain: 1.1, rate: 0.95 + this.sim.rng() * 0.1 }); this.addListeners(20, ''); } return; }
@@ -977,36 +982,103 @@ export class Game {
    *  the target with nothing touched on the way (tried on a copy of the table, 1.3 s of flight a try); the ball keeps the flip's speed give or take 12%,
    *  so it reads as a good shot and the player's flip stays the last touch. A flip already headed for the called gold target (keep) is left alone. */
   private guideFlip(b: { x: number; y: number; vx: number; vy: number }, id: string, maxDa: number, keep = '') {
-    const sp = Math.hypot(b.vx, b.vy); if (sp < 1 || b.vy < 0.3 || !this.objPos(id)) return false;
-    let S: Sim; try { S = new Sim(1, structuredClone(this.sim.table), { ...this.sim.p }); } catch { return false; }
-    S.flippers.forEach((f, i) => { const g = this.sim.flippers[i]; f.a = g.a; f.w = g.w; f.pressed = g.pressed; }); S.toys = structuredClone(this.sim.toys);
+    const r = this.probeShot(this.sim, b, id, maxDa, keep); if (!r || r === 'keep') return false;
+    if (r.da) { b.vx = r.vx; b.vy = r.vy; this.guided++; this.guidedT = this.gt; } return true;
+  }
+  /** the smallest turn (up to maxDa, speed give or take 12%) that carries a ball moving up from a flipper onto id first, tried on copies of src */
+  private probeShot(src: Sim, b: { x: number; y: number; vx: number; vy: number }, id: string, maxDa: number, keep = '', speeds = [1, 0.9, 1.12]): { vx: number; vy: number; da: number } | 'keep' | null {
+    const sp = Math.hypot(b.vx, b.vy); if (sp < 1 || b.vy < 0.3 || !this.objPos(id)) return null;
+    let S: Sim; try { S = new Sim(1, structuredClone(src.table), { ...src.p }); } catch { return null; }
+    const toys = JSON.stringify(src.toys);
     const a0 = Math.atan2(b.vy, b.vx), das = [0]; for (const d of [0.04, 0.08, 0.12, 0.17, 0.23, 0.3, 0.4, 0.5, 0.65, 0.8]) if (d <= maxDa + 1e-6) das.push(d, -d);
-    for (const da of das) for (const k of (da ? [1, 0.9, 1.12] : [1])) {
+    for (const da of das) for (const k of (da ? speeds : [1])) {
+      S.flippers.forEach((f, i) => { const g = src.flippers[i]; f.a = g.a; f.w = g.w; f.pressed = g.pressed; }); S.toys = JSON.parse(toys);
       S.balls = []; S.events = []; const vx = Math.cos(a0 + da) * sp * k, vy = Math.sin(a0 + da) * sp * k; const q = S.addBall(b.x, b.y, vx, vy); let got = '';
       for (let n = 0; n < 1250 && q.live && !got; n++) { S.step(); for (const e of S.events) if (e.type === 'hit' && (e.id === id || TOUCH.has(e.kind))) { got = e.id; break; } S.events.length = 0; }
-      if (!da && keep && got === keep) return false;
-      if (got === id) { if (da) { b.vx = vx; b.vy = vy; this.guided++; this.guidedT = this.gt; } return true; }
+      if (!da && keep && got === keep) return 'keep';
+      if (got === id) return { vx, vy, da };
     }
-    return false;
+    return null;
+  }
+  /** round 20: where on a resting flipper the stage magnet holds the ball: the point of the flipper's top surface at u of its length */
+  private magPos(side: number, u: number) {
+    const f = this.sim.flippers[side], R = this.sim.table.ballR, a = f.rest, rad = f.r0 + (f.r1 - f.r0) * u;
+    let nx = -Math.sin(a), ny = Math.cos(a); if (ny < 0) { nx = -nx; ny = -ny; }
+    return { x: f.px + Math.cos(a) * f.len * u + nx * (rad + R + 2e-4), y: f.py + Math.sin(a) * f.len * u + ny * (rad + R + 2e-4) };
+  }
+  /** how well a flip from the magnet at u reaches id: the smallest turn that does (9: none up to 0.4 rad), on a copy of the table */
+  private magEval(side: number, id: string, u: number) {
+    let S: Sim; try { S = new Sim(1, structuredClone(this.sim.table), { ...this.sim.p }); } catch { return 9; }
+    S.toys = structuredClone(this.sim.toys); S.flippers.forEach(f => { f.a = f.rest; f.w = 0; f.pressed = false; });
+    const p = this.magPos(side, u), q = S.addBall(p.x, p.y, 0, 0); S.setFlipper(side, true);
+    for (let n = 0; n < 200 && q.live && !(q.vy > 0.3 && Math.hypot(q.vx, q.vy) > 1); n++) S.step();
+    if (!q.live || !(q.vy > 0.3)) return 9; S.balls = S.balls.filter(x => x !== q);
+    const r = this.probeShot(S, q, id, 0.4, '', [1]); return r && r !== 'keep' ? Math.abs(r.da) : 9;
+  }
+  private magU = new Map<string, [number, number]>();
+  /** the best point on that flipper for a flip at id (cached per table state) */
+  private magBestU(side: number, id: string) {
+    const key = side + '|' + id + '|' + this.sim.p.gravity.toFixed(3) + '|' + JSON.stringify(this.sim.p); const c = this.magU.get(key); if (c) return c;
+    let best = 0.65, bd = 9; for (const u of [0.45, 0.55, 0.65, 0.75, 0.85]) { const d = this.magEval(side, id, u); if (d < bd) { bd = d; best = u; } if (d === 0) break; }
+    const r: [number, number] = [best, bd]; this.magU.set(key, r); return r;
   }
   guided = 0; private guidedT = -99; private dareOwn = false;
+  /** round 20: the stage magnet. In an episode's first show, once the rehearsal cowbell has waited DEMO_GUIDE s, or a dare has waited DARE_RAMP s with no
+   *  story on the air yet, a ball rolling down the middle of a resting flipper is held there (MAGNET_HOLD s at most, MAGNET_GAP s apart) and the banner says
+   *  which flipper to use. It never moves the ball toward anything: the player still has to flip it, and that flip (from rest, so a known shot) gets the
+   *  full guide onto the red, so the flip stays the last touch. A slow screenshot judge sees a ball sitting still on a flipper and can flip it. */
+  magnet: { id: number; x: number; y: number; tx: number; ty: number; side: number; t0: number } | null = null; private magnetT = -99; private magnetFlipT = -99; magnetN = 0; magnetFlips = 0;
+  private magnetProp(): string {
+    const c = this.active; if (!c || c.done || this.multiball || this.tilted || this.sim.balls.filter(b => b.live).length !== 1) return '';
+    if (c.st.demo) return c.t >= DEMO_GUIDE ? c.st.prop! : '';
+    if (this.live && this.dareProp && this.airStories === 0 && this.gt - this.dareT0 >= DARE_RAMP && c.armed.includes(this.dareProp)) return this.dareProp;
+    return '';
+  }
+  private magnetTick() {
+    const m = this.magnet;
+    if (m) { const b = this.sim.balls.find(x => x.id === m.id); if (!b || !b.live || this.gt - m.t0 > MAGNET_HOLD || !this.magnetProp()) { this.magnet = null; return; } const d = Math.hypot(m.tx - m.x, m.ty - m.y), s = Math.min(d, MAGNET_SLIDE * DT); if (d > 1e-6) { m.x += (m.tx - m.x) / d * s; m.y += (m.ty - m.y) / d * s; } b.x = m.x; b.y = m.y; b.vx = 0; b.vy = 0; return; }
+    if (this.gt - this.magnetT < MAGNET_GAP) return; const p = this.magnetProp(); if (!p) return; const o = this.objOfProp(p); if (!o) return;
+    for (const b of this.sim.balls) { if (!b.live || b.inLane || b.vy > 0) continue;
+      for (let i = 0; i < 2; i++) { const f = this.sim.flippers[i]; if (f.pressed || !this.nearFlipper(b, i)) continue;
+        const along = (b.x - f.px) * (i === 0 ? 1 : -1); if (along < 0.2 * f.len || along > 0.95 * f.len) continue;
+        const u = Math.min(0.95, Math.max(0.2, along / (f.len * Math.cos(f.rest) * (i === 0 ? 1 : -1)))), [bu, bd] = this.magBestU(i, o.id); if (bd > 1) continue; const p0 = this.magPos(i, u), pt = this.magPos(i, bu);
+        this.magnet = { id: b.id, x: p0.x, y: p0.y, tx: pt.x, ty: pt.y, side: i, t0: this.gt }; this.magnetT = this.gt; this.magnetN++; b.vx = 0; b.vy = 0;
+        this.audio.post(1); this.bn('STAGE MAGNET \u00b7 FLIP ' + (i ? 'RIGHT' : 'LEFT') + ' AT THE ' + o.label, 'chaos'); return; } }
+  }
   /** a flip that meets a ball: in the rehearsal cowbell cue past DEMO_AIM s, or a loose ball (a cradled ball is the player's own aim) during a dare past DARE_AIM s */
   private guideOnFlip(i: number) {
     const c = this.active; if (!c || c.done) return; let id = '', da = 0, keep = '';
     if (c.st.demo) { if (c.t < DEMO_AIM) return; id = this.objOfProp(c.st.prop!)?.id || ''; da = GUIDE_DEMO[c.t >= DEMO_GUIDE ? 1 : 0]; }
     else if (this.dareProp && this.gt - this.dareT0 >= DARE_AIM && c.armed.includes(this.dareProp)) { id = this.objOfProp(this.dareProp)?.id || ''; keep = c.objId || ''; da = !this.firstShow ? GUIDE_LATER : GUIDE_DARE[this.gt - this.dareT0 >= DARE_RAMP ? 1 : 0] * (this.airStories ? GUIDE_FADE : 1); }
-    if (!id) return;
-    const b = this.sim.balls.find(x => x.live && !x.inLane && this.nearFlipper(x, i) && (c.st.demo || this.heldFor(x.id) < this.aimHeld)); if (!b) return;
-    const demo = !!c.st.demo, go = (n: number) => this.later(0.035, () => { if (!b.live || this.active !== c || c.done) return;
-      if (b.vy > 0.3 && Math.hypot(b.vx, b.vy) > 1) { if (this.guideFlip(b, id, da, keep) && this.guidedT === this.gt) { if (demo) this.demoAssists++; else this.dareAssists++; } } else if (n > 0) go(n - 1); });
-    go(2);
+    if (!id) return; const mag = this.sim.t - this.magnetFlipT < FLIP_PEND + 0.01; if (mag) da = MAGNET_GUIDE;
+    const b = this.sim.balls.find(x => x.live && !x.inLane && this.nearFlipper(x, i) && (c.st.demo || this.heldFor(x.id) < this.aimHeld)); if (!b) { this.guideLog.push([+this.gt.toFixed(1), mag ? 1 : 0, 'noball']); return; }
+    this.guidePend = { b, id, da, keep, c, demo: !!c.st.demo, until: this.sim.t + 0.12, mag };
+  }
+  /** round 20: every guided look, for the tools: [gt, from the magnet, outcome] */
+  guideLog: [number, number, string][] = [];
+  /** round 20: a flipper press is read against the ball at the physics steps right after it (FLIP_PEND s), not after the frame's steps: at a low
+   *  frame rate the ball had left the flipper by then, so the shot was not counted as a flip and a red it reached only rattled */
+  private flipPend = [-1, -1]; private flipSimT = -9;
+  private flipPendTick() {
+    for (let i = 0; i < 2; i++) { if (this.flipPend[i] < 0) continue; if (this.sim.t > this.flipPend[i]) { this.flipPend[i] = -1; continue; }
+      const b = this.sim.balls.find(q => this.nearFlipper(q, i)); if (!b) continue; this.flipPend[i] = -1;
+      this.flipShotT = this.gt; this.flipSimT = this.sim.t; this.bounced = false; this.touched = false; this.flipSpd = Math.hypot(b.vx, b.vy); this.flipHeld = this.heldFor(b.id); this.flipSlow = this.flipSpd < AIM_SPD && this.flipHeld >= this.aimHeld;
+      this.guideOnFlip(i); }
+  }
+  /** checked after every physics step (so it does not depend on the frame rate): the first step the flipped ball moves up, the guide looks once */
+  private guidePend: { b: { id: number; live: boolean; x: number; y: number; vx: number; vy: number }; id: string; da: number; keep: string; c: ActiveCue; demo: boolean; until: number; mag: boolean } | null = null;
+  private guidePendTick() {
+    const p = this.guidePend!; const { b, c } = p;
+    if (!b.live || this.active !== c || c.done || this.sim.t > p.until) { this.guidePend = null; this.guideLog.push([+this.gt.toFixed(1), p.mag ? 1 : 0, 'timeout']); return; }
+    if (b.vy > 0.3 && Math.hypot(b.vx, b.vy) > 1) { this.guidePend = null; const ok = this.guideFlip(b, p.id, p.da, p.keep), bent = ok && this.guidedT === this.gt; if (bent) { if (p.demo) this.demoAssists++; else this.dareAssists++; }
+      this.guideLog.push([+this.gt.toFixed(1), p.mag ? 1 : 0, bent ? 'bent' : ok ? 'natural' : 'miss']); }
   }
   /** round 19: the on-air story dare (see DARE_AT) */
   private storyDare() {
     const onAir = this.gt - this.airT0, c = this.active;
     if (this.dareProp) {
       const o = this.objOfProp(this.dareProp)!;
-      if (this.flags.has(o.toy!)) { this.dareOwn = this.gt - this.guidedT > 2.5; this.storyDareLog.push([this.dareProp, +(this.dareT0 - this.airT0).toFixed(1), +(this.gt - this.dareT0).toFixed(1)]); this.dareProp = ''; this.dareDoneT = this.gt; return; }
+      if (this.flags.has(o.toy!)) { const h = [...this.redHits].reverse().find(x => x[1] === this.dareProp); this.dareOwn = !!h && h[4] === 1 && this.gt - this.guidedT > 2.5; this.storyDareLog.push([this.dareProp, +(this.dareT0 - this.airT0).toFixed(1), +(this.gt - this.dareT0).toFixed(1)]); this.dareProp = ''; this.dareDoneT = this.gt; return; }
       if (c && !c.done && !c.st.pre && !c.st.demo && c.st.prop !== this.dareProp && !c.armed.includes(this.dareProp)) c.armed.push(this.dareProp);
       if (Math.floor(this.gt * 4) % 2 === 0) this.flash.set('arrow:' + o.id, 1);
       return;

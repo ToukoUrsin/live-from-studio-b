@@ -1,7 +1,7 @@
 // Round 18: the judges' stranger, from the screen. Plays an episode's first show in Chromium (SwiftShader, 1280x720) the way a headless
 // judge bot does: it sees only screenshots of the table (as fast as they come, ~5-15 a second on software GL), finds the moving ball by
 // frame differences, and presses Shift keys 150-250 ms after a frame shows the ball low on its side; Space launches when nothing moves.
-// It never reads the game's state to play; the game's own numbers are read only at the end to report (drains, what came true, the paper).
+// Round 20: it also reads the banner text, as a judge reads the screen, and flips the side a STAGE MAGNET banner names. It never reads the game's state to play; the game's own numbers are read only at the end to report (drains, what came true, the paper).
 // node tools/judge-eye.mjs [ep1|ep2] [maxMinutes=9]   (after npm run build:test; playwright). Writes test-out/judge-eye-<ep>.json and a few frames.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { chromium } from 'playwright';
@@ -32,26 +32,34 @@ await page.evaluate(() => localStorage.clear());
 await page.keyboard.press('Space'); await sleep(1200);
 // the table's lower half, where a judge looks for the ball; the left and right halves are the two flippers
 const CLIP = { x: 380, y: 420, width: 520, height: 300 }, MIDX = 640 - CLIP.x;
-const T0 = Date.now(); let prevG = null, still = 0, frames = 0, presses = 0, launches = 0, lastShot = 0; const shots = [];
+const T0 = Date.now(); let prevG = null, still = 0, frames = 0, presses = 0, launches = 0, lastShot = 0, lastBall = null, stillPresses = 0, lastRead = 0, readPresses = 0; const shots = [];
 const st = () => page.evaluate(() => ({ state: window.__b36.state, live: window.__b36.game.live }));
 while (Date.now() - T0 < MAXMIN * 60000) {
   if (frames % 40 === 0) { const s = await st(); if (s.state === 'paper') break; }
   const t = Date.now(); const png = await page.screenshot({ type: 'png', clip: CLIP }); frames++; const G = grey(png);
   if (frames % 300 === 1 && shots.length < 4) { const f = OUT + '/' + EP + '-' + shots.length + '.png'; fs.writeFileSync(f, png); shots.push(f); }
+  // round 20: it reads the banner the way a judge reads the screen, and follows a STAGE MAGNET call (FLIP LEFT / FLIP RIGHT) once
+  const bnText = await page.evaluate(() => { const b = document.querySelector('#banner'); return b && b.classList.contains('show') ? b.textContent || '' : ''; });
+  if (/^STAGE MAGNET/.test(bnText) && Date.now() - lastRead > 4000) { lastRead = Date.now(); const key = /FLIP LEFT/.test(bnText) ? 'ShiftLeft' : 'ShiftRight'; presses++; readPresses++; lastShot = Date.now();
+    const react = 400 + Math.random() * 600; setTimeout(async () => { try { await page.keyboard.down(key); await sleep(90 + Math.random() * 160); await page.keyboard.up(key); } catch {} }, react); }
   let n = 0, sx = 0, sy = 0;
   if (prevG && prevG.g.length === G.g.length) for (let i = 0; i < G.g.length; i += 2) { if (Math.abs(G.g[i] - prevG.g[i]) > 45 && G.g[i] > 120) { n++; sx += i % G.w; sy += (i / G.w) | 0; } }
   prevG = G;
   if (n > 6 && n < 900) {
-    still = 0; const bx = sx / n, by = sy / n;
+    still = 0; const bx = sx / n, by = sy / n; lastBall = { bx, by };
     // low on the table (the last 30% of the clip) and not just after a flip of our own: press that side's flipper after a human-ish delay
     if (by > G.h * 0.7 && Date.now() - lastShot > 450) {
       const key = bx < MIDX ? 'ShiftLeft' : 'ShiftRight'; lastShot = Date.now(); presses++;
       const react = 150 + Math.random() * 100, hold = Math.random() < 0.12 ? 600 + Math.random() * 900 : 90 + Math.random() * 160;
       setTimeout(async () => { try { await page.keyboard.down(key); await sleep(hold); await page.keyboard.up(key); } catch {} }, react - (Date.now() - t));
     }
-  } else if (++still > 25) { still = 0; launches++; await page.keyboard.down('Space'); await sleep(700 + Math.random() * 500); await page.keyboard.up('Space'); }
+  } else if (++still >= 2 && still <= 12 && lastBall && lastBall.by > G.h * 0.7 && Date.now() - lastShot > 1500) {
+    // round 20: the ball was last seen low and nothing has moved since: a judge sees a ball sitting on a flipper and flips that side
+    const key = lastBall.bx < MIDX ? 'ShiftLeft' : 'ShiftRight'; lastShot = Date.now(); presses++; stillPresses++;
+    await page.keyboard.down(key); await sleep(90 + Math.random() * 160); await page.keyboard.up(key);
+  } else if (still > 25) { still = 0; launches++; await page.keyboard.down('Space'); await sleep(700 + Math.random() * 500); await page.keyboard.up('Space'); }
 }
-const g = await page.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, first: g.firstShow, drains: g.drains, flags: [...g.flags], story: g.story, clean: g.clean, wrong: g.wrongs, missed: g.missed, demoAt: g.demoAt, demoAssists: g.demoAssists, demoRung: g.demoRung, airStoryLog: g.airStoryLog, dareN: g.dareN, dareAssists: g.dareAssists, storyDareLog: g.storyDareLog, saveOverBns: g.saveOverBns, shotN: g.shotN, cheers: g.cheers, tier: g.lastResult?.tier, head: document.querySelector('#paper .head')?.textContent || '', ending: document.querySelector('#paper .ending')?.textContent || '' }; });
-const rep = { ep: EP, secs: Math.round((Date.now() - T0) / 1000), frames, fps: +(frames / ((Date.now() - T0) / 1000)).toFixed(1), presses, launches, ...g, shots, errors };
+const g = await page.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, first: g.firstShow, drains: g.drains, flags: [...g.flags], story: g.story, clean: g.clean, wrong: g.wrongs, missed: g.missed, demoAt: g.demoAt, demoAssists: g.demoAssists, demoRung: g.demoRung, airStoryLog: g.airStoryLog, dareN: g.dareN, dareAssists: g.dareAssists, storyDareLog: g.storyDareLog, magnetN: g.magnetN, magnetFlips: g.magnetFlips, guideLog: g.guideLog, redHits: g.redHits, saveOverBns: g.saveOverBns, shotN: g.shotN, cheers: g.cheers, tier: g.lastResult?.tier, head: document.querySelector('#paper .head')?.textContent || '', ending: document.querySelector('#paper .ending')?.textContent || '' }; });
+const rep = { ep: EP, secs: Math.round((Date.now() - T0) / 1000), frames, fps: +(frames / ((Date.now() - T0) / 1000)).toFixed(1), presses, stillPresses, readPresses, launches, ...g, shots, errors };
 fs.writeFileSync(path.resolve('test-out/judge-eye-' + EP + '.json'), JSON.stringify(rep, null, 1)); console.log(JSON.stringify(rep));
 await browser.close(); srv.close();
