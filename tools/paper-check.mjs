@@ -88,6 +88,8 @@ export const CLAIMS = [
   // round 13: the headline and its subline against the stories (a judge found "No cow, no horse, no rain." over "1 thing came true")
   [/no cow, no horse, no rain/i, 'no cow, horse or storm on the air', (L) => L.toys.size === 0],
   [/not a cow in sight/i, 'no cow on the air', (L) => !L.toys.has('cow')],
+  // round 20: the subhead names the fire brigade beside a cow, horse or storm headline
+  [/and the fire brigade came( twice| (three|four|five|\d+) times)?\./i, 'the fire brigade that many times', (L, r, g, m) => L.fire === (!m[1] ? 1 : /twice/.test(m[1]) ? 2 : ({ three: 3, four: 4, five: 5 })[m[2]] ?? +m[2])],
   [/only the fire brigade got loose/i, 'the fire brigade and nothing else came true', (L) => L.fire > 0 && L.toys.size === 0],
   [/station cut to the closing early/i, 'the station ran out of balls and cut to the closing', (L) => L.outOfBalls],
 ];

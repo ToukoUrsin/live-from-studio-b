@@ -1,6 +1,6 @@
 // The README's GIF: the cow coming true (run through drun after a build, with playwright and ffmpeg-static): node tools/cow-gif.mjs
 // The page runs in real time (the backglass banners animate on the wall clock) and Chromium's screencast hands over every frame it draws,
-// each stamped with its time, so the GIF plays at the pace the game was seen. An episode's first show (round 16): a stray ball rattles the lit red COWBELL (its arrow blinks, the banner says to flip the ball straight at it), then one plain flipper shot at it sets the cow loose (from the second show it takes a held ball).
+// each stamped with its time, so the GIF plays at the pace the game was seen. An episode's first show (round 16): a stray ball rattles the lit red COWBELL (its arrow blinks, the banner says to flip the ball straight at it), then a held ball flipped straight at it sets the cow loose (round 20: every show takes an aimed shot for a red).
 // Frames much brighter than their neighbours (the white flash as a toy lands) are left out of the GIF: they strobe at GIF frame rates.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
@@ -27,7 +27,7 @@ const shoot = (aimed) => page.evaluate((aimed) => {
   const sx = f.px + f.len * 0.75, sy = f.py + 0.035; const dx = mx - sx, dy = my - sy, d = Math.hypot(dx, dy), v = 3.2;
   g.flipper(0, true); setTimeout(() => g.flipper(0, false), 180);
   b.x = sx; b.y = sy; b.vx = dx / d * v; b.vy = dy / d * v + 0.25;
-  if (aimed) { g.flipShotT = g.gt; g.touched = false; g.bounced = false; g.flipSlow = false; g.flipHeld = 0; } else { g.touched = true; g.flipSlow = false; g.flipHeld = 0; }
+  if (aimed) { g.flipShotT = g.gt; g.touched = false; g.bounced = false; g.flipSlow = true; g.flipHeld = 0.6; } else { g.touched = true; g.flipSlow = false; g.flipHeld = 0; }
   g.saveUntil = g.gt + 30; return true;
 }, aimed);
 const cdp = await page.context().newCDPSession(page); const shots0 = []; let k = 0; const frames = [];

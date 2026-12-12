@@ -88,7 +88,7 @@ export function buildDom(root: HTMLElement) {
 </aside>
 <div id="title" class="ov">
   <div class="tcard">
-    <div class="t-pre">NBC &middot; SATURDAY &middot; 1936 &middot; LIVE</div>
+    <div class="t-pre">NBC &middot; FRIDAY &middot; 1936 &middot; LIVE</div>
     <h1>BUMPER <span>'36</span></h1>
     <div class="t-sub">A pinball table that is a live radio western</div>
     <p class="t-pitch">Shoot the lit sound and it goes out on the air. Shoot a red one and it comes true on the table, and the cast has to play along.</p>
@@ -266,7 +266,7 @@ export class UI implements UIHooks {
     <div>best clean run <b>\u00d7${r.bestCombo}</b> &middot; <b>${r.adlibs}</b> ${pl(r.adlibs, 'ad-lib')}${r.combos ? ' &middot; <b>' + r.combos + '</b> ' + pl(r.combos, 'combo') : ''}${r.skill ? ' &middot; <b>' + r.skill + '</b> skill ' + pl(r.skill, 'shot') : ''}</div>${r.finale?.steps ? '<div>gold run at the close <b>' + r.finale.hits + '</b> of ' + r.finale.steps + '</div>' : ''}${r.dare ? '<div>director\'s dare <b>' + (r.dare.made ? 'MADE' : 'missed') + '</b> &middot; ' + esc(r.dare.short || r.dare.text) + '</div>' : ''}${r.twist ? '<div>twist <b>' + esc(r.twist.name) + '</b> &middot; ' + (r.twist.pts ? '+' + fmt(r.twist.pts) : 'not paid') + '</div>' : ''}
   </div>
 </div>
-<div class="ending">${r.tier === 'good' ? 'A GOOD SHOW \u00b7 ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + esc((r.why || '') + (r.how ? ' (' + r.how + ')' : '')) : r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why + (r.how ? ' (' + r.how + ')' : '')) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.5 * (r.clean + r.wrong + r.missed) ? 'answer half the cues' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
+<div class="ending">${r.tier === 'good' ? 'A GOOD SHOW \u00b7 ' + (r.tease ? esc(r.tease.toUpperCase()) + ' AND ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' IS YOURS' + (r.how ? ' (' + esc(r.how) + ')' : '') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ' STAYS LOCKED: ' + esc((r.why || '') + (r.how ? ' (' + r.how + ')' : ''))) : r.tier === 'flop' ? 'ENDING ' + ENDING_ORDER.length + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(ENDINGS.rough.name) + '</b> \u00b7 ENDING ' + n + ' STAYS LOCKED: ' + (r.why ? esc(r.why + (r.how ? ' (' + r.how + ')' : '')) : !(r.clean + r.wrong) || (r.clean + r.wrong) < 0.5 * (r.clean + r.wrong + r.missed) ? 'answer half the cues' : r.standby ? 'it needs a show with no stand-by ball' : 'it needs three clean cues in a row') : 'ENDING ' + n + ' OF ' + ENDING_ORDER.length + ': <b>' + esc(e.name) + '</b>'}</div>
 ${(() => { const nx = nextEnding(r.endingsFound); return nx ? '<div class="next">NEXT: <b>ENDING ' + nx.n + '</b> &middot; ' + esc(nx.text) + '</div>' : ''; })()}
 <div class="gal small">${galleryHtml(r.endingsFound, r.tier === 'flop' ? 'rough' : r.ending)}</div>
 <div class="board" id="board">Leaderboard: checking&hellip;</div>

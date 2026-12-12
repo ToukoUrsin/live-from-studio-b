@@ -1,5 +1,5 @@
-// Round 18: two frames of a first-show red coming true on a late, ricocheting shot (the ball reaches the red COWBELL 3 s after
-// the flip, having touched the table on the way, inside the first show's 5 s window): it must still read as the player's shot.
+// Two frames of a first-show red coming true on the player's aimed shot (round 20: a held ball flipped straight at the red
+// COWBELL; from round 20 every show takes an aimed shot for a red): it must read as the player's shot.
 // node tools/shot-frames.mjs   (after npm run build:test; playwright). Writes test-out/shot/a-hit.png, b-after.png and shot.json
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
@@ -16,13 +16,13 @@ await page.evaluate(() => localStorage.clear());
 await page.keyboard.press('Space'); await sleep(1500); await page.keyboard.press('KeyS');
 await page.waitForFunction(() => window.__b36.game.live, null, { timeout: 120000 });
 await page.waitForFunction(() => { const g = window.__b36.game; if (g.sim.ballOnPlunger()) g.release(0.62); const c = g.active; return c && !c.done && c.armed.includes('cowbell') && g.sim.balls.length === 1 && !g.sim.ballOnPlunger(); }, null, { timeout: 240000, polling: 250 });
-// the ball heads for the red from beside the left flipper; the shot state says: flipped 3 s ago, and it touched the table on the way
+// the ball heads for the red from beside the left flipper; the shot state says: a held ball, flipped just now (round 20: an aimed shot in every show)
 const n0 = await page.evaluate(() => {
   const g = window.__b36.game; const all = Object.values(g.sim).filter(Array.isArray).flat().concat(Object.values(g.sim.table || {}).filter(Array.isArray).flat());
   const s = all.find(o => o && o.id === 't_cowbell' && o.ax !== undefined); const b = g.sim.balls[0]; const f = g.sim.flippers[0];
   const mx = (s.ax + s.bx) / 2, my = (s.ay + s.by) / 2; const sx = f.px + f.len * 0.75, sy = f.py + 0.035; const dx = mx - sx, dy = my - sy, d = Math.hypot(dx, dy), v = 3.2;
   b.x = sx; b.y = sy; b.vx = dx / d * v; b.vy = dy / d * v + 0.25;
-  g.flipShotT = g.gt - 3; g.touched = true; g.bounced = true; g.flipSlow = false; g.flipHeld = 0; g.saveUntil = g.gt + 30; return g.shotN;
+  g.flipShotT = g.gt; g.touched = false; g.bounced = false; g.flipSlow = true; g.flipHeld = 0.6; g.saveUntil = g.gt + 30; return g.shotN;
 });
 await page.waitForFunction(n0 => window.__b36.game.shotN > n0, n0, { timeout: 8000, polling: 'raf' });
 const st = () => page.evaluate(() => { const g = window.__b36.game; return { gt: +g.gt.toFixed(2), sinceFlip: +(g.gt - g.flipShotT).toFixed(2), flags: [...g.flags], banner: document.querySelector('#banner, .banner')?.textContent || '', ev: (document.querySelector('#evT')?.textContent || '') }; });
