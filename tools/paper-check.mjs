@@ -139,7 +139,7 @@ export function checkPaper(r, log, cueLog, g) {
   for (const [re, what, ok] of CLAIMS) if (re.test(text) && !ok(L, r, g, re.exec(text))) bad.push('claim "' + re.exec(text)[0] + '" needs ' + what + ' (' + r.tier + ' ' + (r.ending || 'clean') + ')');
   // round 16: the how-close numbers on the ending line match the log
   if (r.how) { const h = r.how; const c = (re, v, name) => { const m = re.exec(h); if (m && +m[1] !== v) bad.push('how ' + name + ': paper ' + m[1] + ', log ' + v); };
-    c(/(?:^|; )(\d+) on the mark/, L.clean - L.both, 'on the mark'); c(/(\d+) drains?;/, L.drains, 'drains'); c(/(\d+) stand-by/, L.standby, 'stand-by'); c(/best run \u00d7(\d+)/, L.bestCombo, 'best run'); c(/(\d+) red shots/, L.wrongShots, 'red shots'); }
+    c(/(?:^|; )(\d+)(?: of \d+)? on the mark/, L.clean - L.both, 'on the mark'); c(/(\d+) drains?;/, L.drains, 'drains'); c(/(\d+) stand-by/, L.standby, 'stand-by'); c(/best run \u00d7(\d+)/, L.bestCombo, 'best run'); c(/(\d+) red shots/, L.wrongShots, 'red shots'); }
   if (r.tier === 'flop' && !/^answer half|dead air/.test(r.why || '')) bad.push('a rough night for a show that only missed: ' + r.why);
   if (r.why) { const w = WHY.find(([re]) => re.test(r.why || '')); if (!w) bad.push('why: no rule for "' + r.why + '"'); else if (!w[1](L, r, g, w[0].exec(r.why))) bad.push('why "' + r.why + '" is not what held it back'); }
   return { bad, text: P };

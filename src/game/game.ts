@@ -207,7 +207,7 @@ export function lockedWhy(r: TierIn): string {
 export function lockedHow(r: TierIn): string {
   const { b, n, ans, sb, dr, cap, cues } = tierNums(r); const sw = shotWrongs(r), bc = r.bestCombo ?? 5;
   const up = (x: number) => Math.ceil(x - 1e-9), pl = (k: number, w: string) => k + ' ' + w + (k === 1 ? '' : 's');
-  const mark = (r.clean - b) + ' on the mark' + (b ? ' + ' + b + ' saved' : ''), need70 = up(0.7 * n);
+  const mark = (r.clean - b) + ' of ' + n + ' on the mark' + (b ? ' + ' + b + ' saved' : ''), need70 = up(0.7 * n);
   if (!n || n < 0.6 * (r.cues || 0)) return n + ' of ' + cues + ' cues came up; ' + up(0.6 * cues) + ' needed';
   if (ans / n < ANSWER_SHARE) return ans + ' of ' + n + ' answered; ' + up(ANSWER_SHARE * n) + ' needed';
   if (dr > cap) return pl(dr, 'drain') + '; ' + cap + ' at most';
@@ -216,7 +216,7 @@ export function lockedHow(r: TierIn): string {
   if (sb) return sb + ' stand-by; none allowed';
   if (bc < 4) return 'best run \u00d7' + bc + ', \u00d74 needed; or ' + need70 + ' of ' + n + (r.first ? ' answered (' + ans + ' so far)' : ' cues on the mark (' + r.clean + ' so far' + (b ? ', saved ones count' : '') + ')');
   if (r.clean < cleanMin(r)) return mark + '; ' + cleanMin(r) + ' needed';
-  return r.first ? ans + ' of ' + n + ' answered; ' + need70 + ' needed' : mark + ' of ' + n + '; ' + need70 + ' needed';
+  return r.first ? ans + ' of ' + n + ' answered; ' + need70 + ' needed' : mark + '; ' + need70 + ' needed';
 }
 /** the paper's own sentence on what went wrong, with the show's numbers (the same order as lockedWhy, so it names the reason the ending stays locked) */
 export function flopLine(r: TierIn): string {
@@ -1735,8 +1735,8 @@ export class Game {
       if (human) {
         // tools (round 14): a jittery human: flips 30-80 ms after the ball reaches a flipper give or take 100 ms (never before it is seen), and one flip in seven is a double flip
         for (const b of this.sim.balls) if (b.y > 0.085 && b.y < 0.15 && Math.abs(b.x) < 0.045 && b.vy < -0.15 && (b.x < 0) === (i === 0)) near = true;
-        // tools (round 16): a weaker stranger (show-sim weak): humLate s later on every flip, and humMiss of the flips never come
-        if (near && this.botPend[i] < 0 && this.botCool[i] <= 0) { if (this.humMiss && this.sim.rng() < this.humMiss) this.botCool[i] = 0.35; else this.botPend[i] = Math.max(0, 0.03 + this.humLate + this.sim.rng() * 0.05 + (this.sim.rng() * 2 - 1) * 0.1); }
+        // tools (round 16): a weaker stranger (show-sim weak): humLate s later on every flip, and humMiss of the balls reaching a flipper get no flip at all (that flipper stays still 1.2 s)
+        if (near && this.botPend[i] < 0 && this.botCool[i] <= 0) { if (this.humMiss && this.sim.rng() < this.humMiss) this.botCool[i] = 1.2; else this.botPend[i] = Math.max(0, 0.03 + this.humLate + this.sim.rng() * 0.05 + (this.sim.rng() * 2 - 1) * 0.1); }
         if (this.botPend[i] >= 0) { this.botPend[i] -= dt; if (this.botPend[i] < 0) { this.flipper(i, true); this.botHold[i] = 0.1 + this.sim.rng() * 0.12; this.botCool[i] = 0.25; if (this.sim.rng() < 0.15) this.humDbl[i] = this.botHold[i] + 0.08; } }
         if (this.humDbl[i] >= 0) { this.humDbl[i] -= dt; if (this.humDbl[i] < 0) { this.flipper(i, true); this.botHold[i] = 0.12; } }
       } else if (this.botSkill === 'track' || this.botSkill === 'curious') {
