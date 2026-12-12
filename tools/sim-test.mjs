@@ -6,13 +6,15 @@
 //    shot hits first. Every target must be reachable on purpose.
 // 3) Plunger table: launch power -> where the ball goes (skill shot lanes).
 import fs from 'node:fs';
-import { Sim, DT, MAX_SPEED, WET_PARAMS } from '../src/sim/physics.ts';
+import { Sim, DT, MAX_SPEED, WET_PARAMS, FIRST_GRAV } from '../src/sim/physics.ts';
 import { mulberry32 } from '../src/sim/rng.ts';
 const N = +(process.argv[2] || 10000);
 // a table variant for tuning: node tools/sim-test.mjs 0 dry b64:<base64 JSON of TABLE_OPTS overrides>
 { const { TABLE_OPTS } = await import('../src/sim/table.ts'); const tv = process.argv[4] || ''; if (tv.startsWith('b64:')) Object.assign(TABLE_OPTS, JSON.parse(Buffer.from(tv.slice(4), 'base64').toString())); }
 // node tools/sim-test.mjs 0 wet: the cradle-aim table on the wet table (after the storm), written to test-out/sim-report-wet.json
-const WET = process.argv[3] === 'wet'; const aimSim = seed => { const s = new Sim(seed); if (WET) Object.assign(s.p, WET_PARAMS); return s; };
+// round 18: node tools/sim-test.mjs 0 slow | slowwet: the same on a first show's slower table (gravity × FIRST_GRAV), to test-out/sim-report-slow[wet].json
+const MODE = process.argv[3] || 'dry'; const WET = /wet/.test(MODE), SLOW = /slow/.test(MODE);
+const aimSim = seed => { const s = new Sim(seed); if (WET) Object.assign(s.p, WET_PARAMS); if (SLOW) s.p.gravity *= FIRST_GRAV; return s; };
 const out = { tunnelling: {}, aim: {}, plunger: [] };
 
 function insideCabinet(T, x, y) {
@@ -140,4 +142,4 @@ function aimShot(side, delayMs, holdMs = 400, mode = 'cradle') {
   }
   console.log('plunger', out.plunger.map(r => r.join(': ')).join('\n'));
 }
-fs.writeFileSync(process.argv[5] ? 'test-out/sim-report-' + process.argv[5] + '.json' : WET ? 'test-out/sim-report-wet.json' : 'test-out/sim-report.json', JSON.stringify(out, null, 1));
+fs.writeFileSync(process.argv[5] ? 'test-out/sim-report-' + process.argv[5] + '.json' : MODE !== 'dry' ? 'test-out/sim-report-' + MODE + '.json' : 'test-out/sim-report.json', JSON.stringify(out, null, 1));

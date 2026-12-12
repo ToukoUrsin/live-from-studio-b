@@ -21,6 +21,8 @@ export type SimEvent =
 export interface SimParams { gravity: number; roll: number; kickScale: number; slingKick: number; grip: number; wallGrip: number; flipUpW: number; flipDownW: number; flipAlpha: number; flipE: number; }
 /** the wet table once the storm comes true: a third of the rolling drag, rubber that barely grips, hotter kickers */
 export const WET_PARAMS: Partial<SimParams> = { roll: 0.015, grip: 0.1, wallGrip: 0.15, kickScale: 1.15 };
+/** round 17: an episode's first show on the air plays on a slower table (gravity × FIRST_GRAV); round 18: its own cradle-aim tables (aim-slow*.json) */
+export const FIRST_GRAV = 0.85;
 export const DEFAULT_PARAMS: SimParams = { gravity: G_PLANE, roll: 0.035, kickScale: 1, slingKick: 1.05, grip: 0.15, wallGrip: 0.25, flipUpW: 50, flipDownW: 24, flipAlpha: 9000, flipE: 0.5 };
 
 let nextBallId = 1;

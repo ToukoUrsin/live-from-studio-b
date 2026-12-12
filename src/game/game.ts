@@ -1,5 +1,5 @@
 // Bumper '36 rules: the table (balls, saves, tilt, multiball, lanes, toys) and the live show it plays.
-import { Sim, DT, WET_PARAMS, DEFAULT_PARAMS, type SimParams } from '../sim/physics.ts';
+import { Sim, DT, WET_PARAMS, DEFAULT_PARAMS, FIRST_GRAV, type SimParams } from '../sim/physics.ts';
 import type { Circle } from '../sim/table.ts';
 import type { ViewState, ViewToy } from '../render/scene.ts';
 import { AudioEngine } from './audio.ts';
@@ -8,6 +8,8 @@ import GENERIC from '../data/generic.json';
 import ALIGN from '../data/align.json';
 import AIM_DRY from '../data/aim.json';
 import AIM_WET from '../data/aim-wet.json';
+import AIM_SLOW from '../data/aim-slow.json';
+import AIM_SLOW_WET from '../data/aim-slow-wet.json';
 // the cow's walk: over the microphone between the slingshots, clear of every target plaque (look pass)
 // the tin cow grazes in the painted hills behind the centre target (a toy on the table, clear of the flippers' lane)
 const COW_LANE_Y = 0.6, COW_LANE_X = 0.03, COW_LANE_C = -0.012;
@@ -25,8 +27,10 @@ function sweetOf(A: AimTable) {
   }
   return S;
 }
-const AIMS = { dry: AIM_DRY as unknown as AimTable, wet: AIM_WET as unknown as AimTable };
-const SWEETS = { dry: sweetOf(AIMS.dry), wet: sweetOf(AIMS.wet) };
+// round 18: a first show's slower table (gravity × FIRST_GRAV) has its own tables, so the shot guide's ring and the clean bot's timings stay true there
+const AIMS = { dry: AIM_DRY as unknown as AimTable, wet: AIM_WET as unknown as AimTable, slow: AIM_SLOW as unknown as AimTable, slowwet: AIM_SLOW_WET as unknown as AimTable };
+type AimKey = keyof typeof AIMS;
+const SWEETS = Object.fromEntries(Object.entries(AIMS).map(([k, v]) => [k, sweetOf(v)])) as Record<AimKey, ReturnType<typeof sweetOf>>;
 
 export interface Step { k: string; id: string; who?: string; text?: string; file?: string; trim?: number[][]; mute?: boolean; demo?: { file: string; who: string; text: string }; prop?: string; label?: string; pre?: boolean; first?: boolean; pencil?: boolean; toy?: string; toys?: string[]; cut?: boolean; dc?: boolean; keep?: number[][]; flag?: string; track?: string; under?: number; stopBeds?: boolean; title?: string;
   miss?: { who: string; text: string; skip?: number }; wrong?: Record<string, { who: string; text: string; flag?: string; skip?: number }>; alt?: Record<string, string>;
@@ -287,8 +291,8 @@ const CUE_LEAD = 2.5;
 /** seconds of ball save once a new ball reaches the playfield (and for the first ball on the air) */
 /** while the cast covers a wrong sound on the air: every bumper and target pays ADLIB_PAY for ADLIB_SECS */
 const ADLIB_SECS = 12; const ADLIB_PAY = 250;
-/** round 17: a first show saves each new ball for 45 s (round 16: 30) and relights a fired outlane kicker after 4 s (round 16: 10); a judge bot playing at 22 fps with a 150-250 ms reaction drained 6 a show before */
-const BALL_SAVE = 10; const FIRST_SAVE = 45; const SCENE_SAVE = 15; const KICK_RELIGHT = 4;
+/** round 18: a first show saves each new ball for 60 s and every new scene adds 25 s (round 17: 45 and 15), relights a fired outlane kicker after 4 s; the judge bot (22 fps, 150-250 ms reaction) lost a median 5 balls a show in The Lost Mine with a 75th percentile of 6 before (now 5) */
+const BALL_SAVE = 10; const FIRST_SAVE = 60; const SCENE_SAVE = 25; const KICK_RELIGHT = 4;
 /** round 16: the cue clock waits LAUNCH_HOLD s after a ball reaches the playfield (nobody can aim a ball still coming out of the lane) */
 export const LAUNCH_HOLD = 2;
 /** extra seconds on every cue clock in a player's first show of a session (the called target is hard to reach in 15 s the first time) */
@@ -402,7 +406,7 @@ export class Game {
   /** a new ball gets a ball save once it is on the playfield (newcomer audit: late flippers lost balls 2-4 in 3-10 s) */
   saveArm = false; ballSave = BALL_SAVE;
   /** a visit's first show is a newcomer's: each new ball's save lasts firstSave s and every new scene gives sceneSave s more */
-  firstPost = 30; firstShotSecs = 5; firstWide = true; firstArm = 2;
+  firstPost = 45; firstShotSecs = 5; firstWide = true; firstArm = 2;
   firstSave = FIRST_SAVE; sceneSave = SCENE_SAVE; kickRelight = KICK_RELIGHT; newBallKick = true; launchHold = LAUNCH_HOLD; playT = 0; callFor: Step | null = null; cueCalls = 0;
   private newBallSave() { return this.firstShow ? Math.max(this.ballSave, this.firstSave) : this.ballSave; }
   bob = 0; warnings = 0; tilted = false;
@@ -750,7 +754,7 @@ export class Game {
   dispose() { this.runToken++; this.stopRide(); if (this.musicSrc) this.audio.fadeOut(this.musicSrc, 0.6); this.timers = []; this.over = true; }
   // ---------------- per frame ----------------
   /** round 17: a first show on the air runs the table slower (gravity scale; rehearsal and later shows run at full tilt) */
-  firstGrav = 0.85;
+  firstGrav = FIRST_GRAV;
   update(dtReal: number) {
     { const gw = DEFAULT_PARAMS.gravity * (this.firstShow && this.live && !this.attractMode ? this.firstGrav : 1); if (this.sim.p.gravity !== gw) this.sim.p.gravity = gw; }
     if (!this.started || this.paused) return;
@@ -937,7 +941,7 @@ export class Game {
       // a scripted wrong sound with no toy is a cast ad-lib
       if (c.armed.includes(info.prop)) this.redHits.push([+this.gt.toFixed(2), info.prop, this.cueN, +(this.gt - this.flipShotT).toFixed(2), this.shotClean ? 1 : 0, +this.flipSpd.toFixed(2), +this.flipHeld.toFixed(2)]);
       if (c.armed.includes(info.prop) && !this.shotClean) { this.rattle(info); return; }
-      if (c.armed.includes(info.prop)) { const fresh = !this.flags.has(info.toy || ''); this.redLog.push([this.gt - this.flipShotT < 2.2 && !this.bounced ? 1 : 0, +this.flipSpd.toFixed(2), fresh ? 1 : 0, this.shotClean ? 1 : 0, +(this.gt - (this.rung.get(info.prop) ?? -99)).toFixed(2)]); this.coverHitAt = this.audio.now; this.endCue('wrong', info.prop, this.direct ? 'direct' : this.bounced ? 'bounce' : 'flip'); return; }
+      if (c.armed.includes(info.prop)) { this.shotId = id; this.shotN++; this.flash.set('arrow:' + id, 2); this.flash.set(id, 1); const fresh = !this.flags.has(info.toy || ''); this.redLog.push([this.gt - this.flipShotT < 2.2 && !this.bounced ? 1 : 0, +this.flipSpd.toFixed(2), fresh ? 1 : 0, this.shotClean ? 1 : 0, +(this.gt - (this.rung.get(info.prop) ?? -99)).toFixed(2)]); this.coverHitAt = this.audio.now; this.endCue('wrong', info.prop, this.direct ? 'direct' : this.bounced ? 'bounce' : 'flip'); return; }
       // any other prop: a stray noise the cast ignores
       this.flash.set('arrow:' + id, 1);
       if (info.toy !== 'fire' || !(this.mbLit || this.multiball)) return;
@@ -981,9 +985,13 @@ export class Game {
   private endCue(outcome: 'hit' | 'wrong' | 'miss' | 'abort', prop?: string, via?: string) {
     const c = this.active; if (!c || c.done) return; c.done = true; if (!c.st.pre) this.cueLog.push([c.st.id, +c.t.toFixed(2), outcome, outcome !== 'wrong' ? '' : via === 'bounce' ? 'r' : via === 'direct' ? 'd' : '']); if (outcome === 'hit' && HURRY.has(c.st.id)) this.lastHurry = this.hurryValue(c); if (outcome === 'hit') this.lastHitSecs = c.t; this.active = null; this.ui.cue(null); c.res({ outcome, prop, via });
   }
-  comeTrue(toy: 'cow' | 'storm' | 'horse' | 'fire', propLabel: string) {
+  /** round 18: the red the player's shot put on the air (the view's gold set piece starts from it: v.shot) */
+  shotId = ''; shotN = 0;
+  comeTrue(toy: 'cow' | 'storm' | 'horse' | 'fire', propLabel: string, shot = false) {
     const tt = TOY_TEXT[toy];
-    this.ev(propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn(tt.banner, 'chaos');
+    // round 18: a story the player's own shot set off says so (a red can come true up to 5 s after a flip in a first show: it must still read as the shot)
+    if (shot) { this.ev('YOUR SHOT: ' + propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn('YOUR SHOT: ' + propLabel + ' \u00b7 ' + tt.banner, 'chaos'); }
+    else { this.ev(propLabel + ' ON AIR', tt.banner, 'chaos'); this.bn(tt.banner, 'chaos'); }
     this.shake = 1;
     // chaos pays in story, not listeners: the toy itself is the payoff (cow hits, the gallop lane, a faster wet table)
     if (toy === 'fire') { this.startMultiball(); this.story++; return; }
@@ -1027,7 +1035,8 @@ export class Game {
     await this.say(st.id, st.who || 'DIRECTOR', st.text || '', 'director', { mute: true });
     await this.wait(Math.max(0.3, 0.3 + toys.length * 1.5 - (this.gt - t0)));
   }
-  private get aimT(): AimTable { return AIMS[this.storm > 0 ? 'wet' : 'dry']; }
+  private get aimKey(): AimKey { const slow = this.sim.p.gravity < DEFAULT_PARAMS.gravity * 0.97; return ((slow ? 'slow' : '') + (this.storm > 0 ? 'wet' : (slow ? '' : 'dry'))) as AimKey; }
+  private get aimT(): AimTable { return AIMS[this.aimKey]; }
   /** what a story does to the table (also used, silently, when a show resumes) */
   private applyToy(toy: string) {
     if (toy === 'cow') this.spawnCow();
@@ -1145,7 +1154,7 @@ export class Game {
   }
 
   view(v: ViewState) {
-    v.guide = this.guide; v.upPost = this.upPostK; v.cast = this.reaction ? { who: this.reaction.who, text: this.reaction.text, age: this.gt - this.reaction.t0, len: this.reaction.len } : null;
+    v.guide = this.guide; (v as unknown as { shot: { id: string; n: number } | null }).shot = this.shotN ? { id: this.shotId, n: this.shotN } : null; v.upPost = this.upPostK; v.cast = this.reaction ? { who: this.reaction.who, text: this.reaction.text, age: this.gt - this.reaction.t0, len: this.reaction.len } : null;
     const c = this.active; v.cue = c && !c.done && c.objId ? { id: c.objId, armed: c.armed.map(p => { const o = this.objOfProp(p)!; return { id: o.id, rung: this.isRung(p), what: this.flags.has(o.toy!) ? 'adlib' : o.toy || 'adlib' }; }), frac: Math.max(0, 1 - c.t / c.T), secs: Math.max(0, c.T - c.t), rehearsal: !!c.st.pre } : null;
     v.balls = this.sim.balls.map(b => ({ id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy }));
     v.flip = this.sim.flippers.map(f => f.a); v.plunger = this.plungerPull;
@@ -1466,9 +1475,9 @@ export class Game {
       const flag = w?.flag || (toy && toy !== 'fire' ? toy : undefined);
       // the wild ending credits the stories taken on purpose: straight off a flipper, no bumper or sling on the way
       if (flag && toy !== 'fire' && r.via === 'direct' && !this.flags.has(flag)) this.aimedStories++;
-      if (toy === 'fire') this.comeTrue('fire', winfo!.label);
-      else if (flag) this.comeTrue(flag as any, winfo!.label);
-      else { this.ev((winfo?.label || r.prop!.toUpperCase()) + ' ON AIR', 'Wrong sound. The cast covers for you.', 'chaos'); this.addListeners(-300, 'WRONG SOUND'); }
+      if (toy === 'fire') this.comeTrue('fire', winfo!.label, true);
+      else if (flag) this.comeTrue(flag as any, winfo!.label, true);
+      else { this.ev('YOUR SHOT: ' + (winfo?.label || r.prop!.toUpperCase()) + ' ON AIR', 'Wrong sound. The cast covers for you.', 'chaos'); this.addListeners(-300, 'WRONG SOUND'); }
       if (w && !this.usedLines.has('W_' + st.id + '_' + r.prop)) { await this.cover('W_' + st.id + '_' + r.prop, w.who, w.text); if (w.skip) this.skipLines += w.skip; }
       else {
         // a cover the cast has not used yet this show (either voice); none left: the moment passes in silence
@@ -1659,7 +1668,7 @@ export class Game {
         if (along > -0.012 && along < f.len + 0.01 && dy > -0.01 && dy < 0.06) side = i;   // a cradled ball rests ~5 mm along the flipper, on the crown of its base
       }
     }
-    const sw = tgt && side >= 0 ? SWEETS[this.storm > 0 ? 'wet' : 'dry'][tgt]?.[side] : null; const pos = sw ? this.objPos(tgt!) : null;
+    const sw = tgt && side >= 0 ? SWEETS[this.aimKey][tgt]?.[side] : null; const pos = sw ? this.objPos(tgt!) : null;
     if (sw && pos) {
       this.guide = { x: sw[0], y: sw[1], tx: pos[0], ty: pos[1], on: 1 }; this.guideSide = side; this.guideHold = 0.9;
       if (!this.guideHinted && !this.bot) { this.guideHinted = true; this.ev('BALL CAUGHT', 'Let go, then flip again as it crosses the gold ring', 'info'); }
