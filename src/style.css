@@ -267,9 +267,9 @@ html:not(.portrait) .paper { width: min(740px, calc(100vw - var(--bgw) - 24px));
   text-shadow: 0 0 2px rgba(0,0,0,.95), 0 1px 1px rgba(0,0,0,.9); transition: color .15s; }
 #plq .pl.center { translate: -50% -50%; } #plq .pl.left { translate: 0 -50%; } #plq .pl.right { translate: -100% -50%; }
 #plq .pl.toy { color: #ffb08f; }
-#plq .pl.cue { color: #ffd86e; text-shadow: 0 0 2px #000, 0 0 9px rgba(255,190,70,1), 0 0 3px rgba(255,210,120,.9); }
+#plq .pl.called { color: #ffd86e; text-shadow: 0 0 2px #000, 0 0 9px rgba(255,190,70,1), 0 0 3px rgba(255,210,120,.9); }
 #plq .pl.arm { color: #ff8a6a; text-shadow: 0 0 2px #000, 0 0 7px rgba(255,60,30,.9); }
-#plq.dim .pl:not(.cue) { opacity: .3; }
+#plq.dim .pl:not(.called) { opacity: .3; }
 #plq .pl { transition: opacity .12s linear; } #plq .pl.hid, #plq.dim .pl.hid { opacity: 0; }
 #cring { position: absolute; left: 0; top: 0; will-change: transform; display: none; }
 #cring i { position: absolute; inset: 0; margin: 0; translate: -50% -50%; border: 3px solid #ffd47a; border-radius: 50%; box-shadow: 0 0 10px rgba(255,200,90,.8);
@@ -507,9 +507,9 @@ html.band #stat .mode.rpdup { visibility: hidden; }
 
 /* the plaques' pictogram discs, crisp over the painted ones (scene.ts placePlaques): 64 css px, scaled flat onto the table */
 #plq .ic { position: absolute; left: 0; top: 0; width: 64px; height: 64px; transform-origin: 0 0; will-change: transform; border-radius: 50%; transition: opacity .12s linear; }
-#plq .ic.cue { box-shadow: 0 0 0 3px #ffd86e, 0 0 18px 4px rgba(255,190,70,.9); }
+#plq .ic.called { box-shadow: 0 0 0 3px #ffd86e, 0 0 18px 4px rgba(255,190,70,.9); }
 #plq .ic.arm { box-shadow: 0 0 0 3px #ff8a6a, 0 0 14px 3px rgba(255,60,30,.8); }
-#plq.dim .ic:not(.cue) { opacity: .3; } #plq .ic.hid { opacity: 0; }
+#plq.dim .ic:not(.called) { opacity: .3; } #plq .ic.hid { opacity: 0; }
 
 /* r11 attract mode: on the title the table plays itself and runs the twist (src/ui/attract.ts); the card is smaller and stands
    at the right so the table and the cast show, and the dark wash sits behind the card only */
@@ -567,8 +567,8 @@ html.softgl #castcap.big { box-shadow: 0 8px 18px rgba(0,0,0,.6), 0 0 0 1px rgba
 body.first-show #stat .cln, body.first-show #evS { display: none; }
 /* the plaque plates (u7: soft plates at 1280): disc and name on one dark pill with a gold rule, in screen space */
 #plq .pp { position: absolute; left: 0; top: 0; box-sizing: border-box; background: linear-gradient(rgba(30,20,10,.88), rgba(8,5,3,.88)); border: 1px solid rgba(216,178,90,.85); box-shadow: 0 1px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,150,.12); transition: opacity .12s linear, border-color .15s; }
-#plq .pp.hid { opacity: 0; } #plq.dim .pp:not(.cue) { opacity: .35; }
-#plq .pp.cue { border-color: #ffd86e; box-shadow: 0 0 9px 1px rgba(255,190,70,.85); } #plq .pp.arm { border-color: #ff8a6a; box-shadow: 0 0 7px 1px rgba(255,60,30,.8); }
+#plq .pp.hid { opacity: 0; } #plq.dim .pp:not(.called) { opacity: .35; }
+#plq .pp.called { border-color: #ffd86e; box-shadow: 0 0 9px 1px rgba(255,190,70,.85); } #plq .pp.arm { border-color: #ff8a6a; box-shadow: 0 0 7px 1px rgba(255,60,30,.8); }
 #plq .pl { text-shadow: 0 1px 0 rgba(0,0,0,.9); letter-spacing: .03em; }
 /* ---- u8 judge: the line on the air in one row just above the apron card (src/ui/apron.ts ApronLine), under the flipper tips ---- */
 #apline { position: fixed; z-index: 4; display: none; pointer-events: none; box-sizing: border-box; align-items: center; gap: .55em; padding: 0 .55em;

@@ -773,7 +773,7 @@ export class TableView {
     for (const q of PQs) {
       const { L, p, fs, cls } = q;
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
-      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : '') + (L.hid ? ' hid' : ''); }
+      if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (L.hid ? ' hid' : ''); }
       let hid = q.bare;
       if (!hid && bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
         for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
@@ -781,7 +781,7 @@ export class TableView {
       if (L.pp) {
         const pk = q.x0.toFixed(0) + ',' + q.y0.toFixed(0) + ',' + (q.x1 - q.x0).toFixed(0) + ',' + (q.y1 - q.y0).toFixed(0);
         if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; s.width = (q.x1 - q.x0).toFixed(0) + 'px'; s.height = (q.y1 - q.y0).toFixed(0) + 'px'; s.borderRadius = ((q.y1 - q.y0) * 0.3).toFixed(1) + 'px'; s.transform = 'translate(' + q.x0.toFixed(0) + 'px,' + q.y0.toFixed(0) + 'px)'; }
-        const pc = 'pp' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (pc !== L.pc) { L.pc = pc; L.pp.className = pc; }
+        const pc = 'pp' + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (hid ? ' hid' : ''); if (pc !== L.pc) { L.pc = pc; L.pp.className = pc; }
       }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
     }
@@ -790,7 +790,7 @@ export class TableView {
       const rx = Math.hypot(px.x - p.x, px.y - p.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(py.y - p.y) / Math.max(1e-3, Math.abs(px.x - p.x)));
       const cls = hi === I.id ? 'arm' : live && v.cueId === I.id ? 'cue' : live && armed?.some(q => q.id === I.id) ? 'arm' : '';
       let hid = this.plqYield.has(I.id); if (!hid) for (const b of bs) if (Math.hypot(b.x - p.x, (b.y - p.y) * rx / Math.max(1, ry)) < rx + b.r * 0.9) { hid = true; break; }
-      const c2 = 'ic' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (c2 !== I.cls) { I.cls = c2; I.el.className = c2; }
+      const c2 = 'ic' + (cls ? ' ' + (cls === 'cue' ? 'called' : cls) : '') + (hid ? ' hid' : ''); if (c2 !== I.cls) { I.cls = c2; I.el.className = c2; }
       const n = rasterFit(I, 2 * rx, 1), cw = n / RDPR;
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + rx.toFixed(2) + ',' + ry.toFixed(2) + ',' + n;
       if (key !== I.key) { I.key = key; I.el.style.transform = 'translate(' + (p.x - rx).toFixed(1) + 'px,' + (p.y - ry).toFixed(1) + 'px) scale(' + (2 * rx / cw).toFixed(4) + ',' + (2 * ry / cw).toFixed(4) + ')'; }
