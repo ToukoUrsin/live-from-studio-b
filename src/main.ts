@@ -18,6 +18,8 @@ const root = document.getElementById('root')!;
 buildDom(root);
 let canvas = document.getElementById('table') as HTMLCanvasElement;
 const q = new URLSearchParams(location.search);
+/** round 16: test hooks (window.__b36, __ready, __perf, __boot, __js) and the ?speed knob ship only in a test build (npm run build:test, VITE_TEST=1) or the dev server; npm run build has none */
+const TEST = !!(import.meta.env.VITE_TEST || import.meta.env.DEV);
 let halfRate = q.has('half'); // software GL's last quality rung: the view draws every other frame
 
 function pickTier(): Tier {
@@ -58,7 +60,8 @@ function resize() {
 }
 
 function attract() {
-  ui.enabled = false; audio.tableOn(false);
+  // round 16: the title is silent until a show starts (a key pressed on the title, R included, never lets the attract loop's sounds out)
+  ui.enabled = false; audio.tableOn(false); void audio.ctx.suspend();
   game = new Game(audio, ui, ep, props, 7); game.startAttract();
   void muteUI;
 }
@@ -269,12 +272,12 @@ function adapt(dt: number) {
     else if (pr > prFloor() + 0.01) { pr = Math.max(prFloor(), pr - 0.1); view.setPixelRatio(pr); }
     else if (soft && !halfRate && !halfDone && avg > 0.034) { halfRate = true; view.setRenderEvery(2); fullDraws = 1 / avg; halfTrial = 2.5; halfD0 = view.draws; halfT0 = performance.now(); } // only below 30 draws a second: halving never costs drawn frames
   } else if (fastFor >= 5 && ups < 2 && pr < Math.min(devicePixelRatio || 1, PR_MAX[tier])) { fastFor = 0; ups++; pr = Math.min(PR_MAX[tier], pr + 0.1); view.setPixelRatio(pr); }
-  (window as any).__perf = { avg, pr, tier, half: halfRate, deep };
+  if (TEST) (window as any).__perf = { avg, pr, tier, half: halfRate, deep };
 }
 
 // ---------------- loop ----------------
 const titleEl = document.getElementById('title')!;
-let last = performance.now(); let frames = 0; const speed = Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1));
+let last = performance.now(); let frames = 0; const speed = TEST ? Math.min(8, Math.max(0.25, Number(q.get('speed')) || 1)) : 1;
 /** banners never print over play: beside a side strip they sit in the strip, in the gap under the sound-cue card; with no strip
  *  (portrait) they become a plate over the apron while the apron is on screen, else they keep their slot at the bottom of the playfield */
 let bannerEl: HTMLElement | null = null; let bannerOn = ''; let cueCard: HTMLElement | null = null; let castCap: HTMLElement | null = null; let bandMarq: HTMLElement | null = null; let bgEl: HTMLElement | null = null;
@@ -434,9 +437,9 @@ function frame(now: number) {
   view.render(v, paused ? 0 : dt);
   placeBanner(); placeLaunch(); placeBandExtras();
   const c = performance.now(); jsT.upd += b - a; jsT.ren += c - b; jsT.n++;
-  if (jsT.n >= 60) { (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
+  if (jsT.n >= 60) { if (TEST) (window as any).__js = { upd: +(jsT.upd / jsT.n).toFixed(2), ren: +(jsT.ren / jsT.n).toFixed(2) }; jsT.upd = jsT.ren = jsT.n = 0; }
   ui.tick(dt); adapt(dt);
-  if (++frames === 2) { platform.ready(); (window as any).__ready = true; bootT.frame2 = performance.now(); (window as any).__boot = bootT; }
+  if (++frames === 2) { platform.ready(); bootT.frame2 = performance.now(); if (TEST) { (window as any).__ready = true; (window as any).__boot = bootT; } }
   requestAnimationFrame(frame);
 }
 
@@ -452,6 +455,6 @@ async function boot() {
   // audio streams in the background in show order once the table is drawn; nothing on the page waits for it
   requestAnimationFrame(() => setTimeout(() => audio.prefetch(showAssets(ep, props)), 50));
 }
-// test hooks (headless checks drive the real game through these)
-(window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, get v() { return v; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers, AudioEngine };
+// test hooks (headless checks drive the real game through these): test builds only
+if (TEST) (window as any).__b36 = { get game() { return game; }, get view() { return view; }, get state() { return state; }, get show() { return showId; }, get v() { return v; }, switchShow, start: startShow, setPaused, get tier() { return tier; }, recovers, AudioEngine };
 void boot();

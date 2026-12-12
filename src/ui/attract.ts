@@ -40,7 +40,7 @@ export class AttractDirector {
   private cache = new Map<string, Shot | null>(); private path: number[][] = []; private pathLen = 0; private glideT = 0; private ballId = -1;
   constructor() {
     const e = this.el = document.createElement('div'); e.id = 'attbn'; e.setAttribute('aria-hidden', 'true');
-    e.innerHTML = '<i></i><b></b>'; document.body.append(e); (window as unknown as { __demo: unknown }).__demo = this;
+    e.innerHTML = '<i></i><b></b>'; document.body.append(e); if (import.meta.env.VITE_TEST || import.meta.env.DEV) (window as unknown as { __demo: unknown }).__demo = this;
   }
   /** per frame while the title is up (the wall clock, capped like the game's); null hides everything. vb: this frame's view
    *  (already built from the sim), patched with the played-back ball and flipper so the picture is the shot's own frame */
