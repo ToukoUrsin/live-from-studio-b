@@ -51,7 +51,7 @@ while (Date.now() - T0 < MAXMIN * 60000) {
     }
   } else if (++still > 25) { still = 0; launches++; await page.keyboard.down('Space'); await sleep(700 + Math.random() * 500); await page.keyboard.up('Space'); }
 }
-const g = await page.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, first: g.firstShow, drains: g.drains, flags: [...g.flags], story: g.story, clean: g.clean, wrong: g.wrongs, missed: g.missed, demoAt: g.demoAt, demoAssists: g.demoAssists, demoRung: g.demoRung, saveOverBns: g.saveOverBns, shotN: g.shotN, cheers: g.cheers, tier: g.lastResult?.tier, head: document.querySelector('#paper .head')?.textContent || '', ending: document.querySelector('#paper .ending')?.textContent || '' }; });
+const g = await page.evaluate(() => { const g = window.__b36.game; return { state: window.__b36.state, first: g.firstShow, drains: g.drains, flags: [...g.flags], story: g.story, clean: g.clean, wrong: g.wrongs, missed: g.missed, demoAt: g.demoAt, demoAssists: g.demoAssists, demoRung: g.demoRung, airStoryLog: g.airStoryLog, dareN: g.dareN, dareAssists: g.dareAssists, storyDareLog: g.storyDareLog, saveOverBns: g.saveOverBns, shotN: g.shotN, cheers: g.cheers, tier: g.lastResult?.tier, head: document.querySelector('#paper .head')?.textContent || '', ending: document.querySelector('#paper .ending')?.textContent || '' }; });
 const rep = { ep: EP, secs: Math.round((Date.now() - T0) / 1000), frames, fps: +(frames / ((Date.now() - T0) / 1000)).toFixed(1), presses, launches, ...g, shots, errors };
 fs.writeFileSync(path.resolve('test-out/judge-eye-' + EP + '.json'), JSON.stringify(rep, null, 1)); console.log(JSON.stringify(rep));
 await browser.close(); srv.close();
