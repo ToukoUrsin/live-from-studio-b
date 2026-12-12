@@ -229,6 +229,7 @@ export function lockedHow(r: TierIn): string {
 export function flopLine(r: TierIn): string {
   const n = r.clean + r.wrong + r.missed - (r.both || 0), ans = r.clean + r.wrong - (r.both || 0), sb = r.standby || 0, dr = r.drains || 0;
   const pl = (k: number, w: string) => k + ' ' + w + (k === 1 ? '' : 's');
+  if (r.endedEarly) return 'The sound man ran out of balls.';
   if (!n || n < 0.6 * (r.cues || 0)) return 'Most of the cues never came up.';
   if (ans / n < ANSWER_SHARE) return pl(r.missed, 'cue') + ' went by unanswered.';
   if (dr > (r.maxDrains ?? AIR_DRAINS)) return 'The station went to dead air ' + pl(dr, 'time') + '.';
@@ -240,10 +241,15 @@ export function flopLine(r: TierIn): string {
 }
 /** round 16: the banner queue (Game.bn): at least BN_GAP s between banners, and score notices only while fewer than BN_BUDGET showed in the last 10 s */
 export const BN_GAP = 1.5, BN_BUDGET = 3;
+/** round 18 (u9 judge 2: OUTLANE SAVE, BALL SAVED, ON AIR BONUS, FOOTSTEPS... every 1.5 s): on the air at most one banner every BN_GAP_AIR s,
+ *  and an episode's first show shows only the must-see ones (bnPri 2: the story, the player's shot, balls, the on-air switch, teaching hints) */
+export const BN_GAP_AIR = 4;
+/** round 18 (u9 judge 2: a non-aiming stranger got 18 stand-by balls in one show): after SB_CAP stand-by balls the next drain signs the show off (the closing line, then the paper) */
+export const SB_CAP = 3;
 /** 2 = must be seen (the story, stand-by balls, tilt, the dare and twist calls, the on-air switch, teaching hints, the gold run), 0 = a score notice, 1 = the rest (saves, jackpots, extra ball, combos: the ball and the counter show them too) */
 export function bnPri(text: string, kind: string): number {
   if (kind === 'chaos' || kind === 'bad') return 2;
-  if (/^(FREE BALL|SHOOT AGAIN|ONE MORE BALL|ON THE AIR|BACK ON THE AIR|OFF THE AIR|THE CLOSING LINE|DARE MADE|DIRECTOR'S DARE|TWIST|STILL ON CUE|GOLD RUN|CRADLE|HOLD |REHEARSAL)/.test(text) || / RATTLES /.test(text)) return 2;
+  if (/^(FREE BALL|SHOOT AGAIN|ONE MORE BALL|LAST BALL|ON THE AIR|BACK ON THE AIR|OFF THE AIR|THE CLOSING LINE|DARE MADE|DIRECTOR'S DARE|TWIST|STILL ON CUE|GOLD RUN|CRADLE|HOLD |REHEARSAL)/.test(text) || / RATTLES /.test(text)) return 2;
   if (/^(QUICK DRAW|BACK TO BACK|ROUND TRIP) /.test(text)) return 1;
   if (/^(BALL \d|BALL SEARCH|FOOTSTEPS|SPONSOR'S MINUTE|ON AIR BONUS|HURRY-UP|GALLOP|DARE: |SKILL SHOT|THE COWBELL STAYS LIT)/.test(text) || / \+[\d,]+$/.test(text) || / \u00b7 \d+ OF \d+$/.test(text)) return 0;
   return 1;
@@ -695,7 +701,7 @@ export class Game {
     // the last ball is gone
     this.audio.drain(); this.shake = 0.4;
     if (this.multiball) this.endMultiball();
-    if (this.live && !this.closing) { this.drains++; if (!this.standby) this.addListeners(-1500, 'DEAD AIR: BALL DRAINED'); }
+    if (this.live && !this.closing && !this.endedEarly) { this.drains++; if (!this.standby) this.addListeners(-1500, 'DEAD AIR: BALL DRAINED'); }
     // a reload after a drain must not give the ball back: the save follows every drain (score and balls now, the story at the last cue)
     if (this.saveAt >= 0) this.later(0, () => this.saveShow(this.saveAt));
     this.tilted = false; this.warnings = 0; this.bob = 0; this.sim.flippers.forEach(f => (f.dead = false));
@@ -708,13 +714,16 @@ export class Game {
       // out of balls: the show never stops. A stand-by ball costs listeners and the clean broadcast, and play goes on to the sign-off
       this.ball = this.ballsTotal;
       if (this.live && !this.closing) {
+        // round 18: SB_CAP stand-by balls, then the station signs off (the closing line still plays; the ball is served for it)
+        if (this.endedEarly) { this.drainHold = DRAIN_HOLD; this.status(); return; }
+        if (this.standby >= SB_CAP) { this.signOffEarly(); this.drainHold = DRAIN_HOLD; this.status(); return; }
         // the first show is forgiving: stand-by balls cost nothing and the screen only says ONE MORE BALL (round 13).
         // From the second show on every stand-by ball costs listeners to the end, and the screen says so
         this.standby++;
         const each = !this.firstShow;
-        if (this.firstShow) this.bn('ONE MORE BALL', 'info');   // the first show: the show goes on, no stand-by rules on screen (the paper still counts it)
-        else if (this.standby === 1) { this.addListeners(-SB_COST, 'STAND-BY BALL'); this.bn('STAND-BY BALL \u00b7 -2,500', 'bad'); this.ev('STAND-BY BALL', 'Out of balls: -2,500 listeners and no Clean Broadcast. Every drain from here costs 2,500 more. About ' + this.minsLeft() + ' min to sign-off.', 'bad'); }
-        else if (each) { this.addListeners(-SB_COST, 'STAND-BY BALL'); this.bn('STAND-BY BALL \u00b7 -2,500', 'bad'); }
+        if (this.firstShow) this.bn(this.standby === SB_CAP ? 'LAST BALL · THEN WE SIGN OFF' : 'ONE MORE BALL', 'info');   // the first show: the show goes on, no stand-by rules on screen (the paper still counts it)
+        else if (this.standby === 1) { this.addListeners(-SB_COST, 'STAND-BY BALL'); this.bn('STAND-BY BALL \u00b7 -2,500', 'bad'); this.ev('STAND-BY BALL', 'Out of balls: -2,500 listeners and no Clean Broadcast. Every drain from here costs 2,500 more, and after ' + SB_CAP + ' stand-by balls the station signs off.', 'bad'); }
+        else if (each) { this.addListeners(-SB_COST, 'STAND-BY BALL'); this.bn(this.standby === SB_CAP ? 'LAST BALL \u00b7 -2,500 \u00b7 THEN WE SIGN OFF' : 'STAND-BY BALL \u00b7 -2,500', 'bad'); }
       }
       this.drainHold = DRAIN_HOLD; this.status(); return;
     }
@@ -744,7 +753,7 @@ export class Game {
   nextGoal(): string {
     if (this.wizard) return 'THE CLOSING LINE: HIT EVERYTHING';
     if (this.rehearsal) return 'REHEARSAL: HIT THE CALLED TARGETS \u00b7 S SKIPS';
-    if (this.standby && this.live && !this.closing && !this.firstShow) return 'STAND-BY \u00b7 EACH DRAIN -2,500 \u00b7 ABOUT ' + this.minsLeft() + ' MIN TO SIGN-OFF';
+    if (this.standby && this.live && !this.closing && !this.firstShow) return this.standby >= SB_CAP ? 'LAST BALL \u00b7 A DRAIN SIGNS THE SHOW OFF' : 'STAND-BY \u00b7 EACH DRAIN -2,500 \u00b7 ' + (SB_CAP - this.standby) + ' MORE, THEN WE SIGN OFF';
     if (!this.live) return 'STAND BY';
     const tw = this.twist && this.twistOn(this.twist.id) ? this.twist : null;
     if (tw) return 'TWIST: ' + (TWISTS.find(x => x.id === tw.id)?.goal || tw.name) + ' \u00b7 ' + Math.ceil(tw.t0 + tw.T - this.gt) + ' S';
@@ -817,6 +826,8 @@ export class Game {
     // round 16: a cue the director has words for (phone, knock) is called by voice as it lights, once the line leading into it is done (within its first 4 s)
     if (c && !c.done && !c.st.pre && this.live && !this.closing && this.callFor !== c.st && c.t < 4 && !this.audio.speaking && this.gt >= this.musicT) {
       this.callFor = c.st; const p = callWords(c.st.prop || '', c.st.label); if (p) { this.cueCalls++; this.quietT = 0; void this.audio.play('audio/lines/' + p.f + '.mp3', 'voice', { gain: 0.85, segs: p.segs }); this.ui.line('DIRECTOR', p.text, '', 'director'); }
+      // round 18 (u9 judge 2: the director voices every call): a sound he never recorded by name gets his talkback "Stand by." (his own rehearsal words)
+      else if (this.standByCall()) { this.callsVoiced++; this.quietT = 0; this.ui.line('DIRECTOR', 'Stand by.', '', 'director'); }
     }
     // never stall the broadcast: on the air, FILL_SECS of silence (no voice, no music bridge) and the director whispers over the talkback
     if (this.live && !this.closing && !this.over && !this.wizard && !this.endedEarly) {
@@ -925,7 +936,7 @@ export class Game {
   /** how long the ball was cradled: the hold still going, or the last one if it ended under HELD_GAP s ago */
   private heldFor(id: number) { const k = this.heldT.get(id) ?? 0; if (k > 0) return k; const l = this.heldLast.get(id); return l && this.gt - l[1] < HELD_GAP ? l[0] : 0; } redHits: [number, string, number, number, number, number, number][] = []; flipSlow = false; flipSpd = 9; redLog: [number, number, number, number, number][] = [];
   /** the rehearsal demo after its 20 s: any hit at all puts the cowbell on the air */
-  private nagShown = false; saveOverBns = 0;
+  private nagShown = false; saveOverBns = 0; demoKeep = true;
   private demoDrop = false; keepCowbell = false; private assistT = -9; demoAssists = 0; demoRung = 0;
   /** round 18: the rehearsal's cowbell is never missed. Past DEMO_AIM s of play a flip that meets the ball aims it (flipper()); past DEMO_KICK s a ball
    *  coming down at the flippers is kicked up at it; at DEMO_RING s the sound man rings it himself. The cow walks on and the cast ad-libs every time. */
@@ -1204,7 +1215,11 @@ export class Game {
   private lastDelta: { n: number; why: string; t: number } | null = null; private lastOut: { kind: 'hit' | 'wrong' | 'miss'; target: string; t: number } | null = null;
   private lineNow: { who: string; text: string; kind: 'line' | 'adlib' | 'director'; words: number[]; t0: number; len: number; mute: boolean } | null = null;
   private linePrev: { who: string; text: string } | null = null; sceneTitle = '';
-  ev(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') { this.lastEv = { title, sub, kind, t: this.gt }; this.ui.event(title, sub, kind); }
+  ev(title: string, sub: string, kind: 'good' | 'bad' | 'chaos' | 'info') {
+    // round 18: the first show on the air keeps its event card for the story and the ball (no score notices)
+    if (this.firstShow && this.live && !this.closing && /^(SKILL SHOT|FOOTSTEPS|COMBO: |OUTLANE SAVE|EXTRA BALL|SPONSOR BREAK)/.test(title)) return;
+    this.lastEv = { title, sub, kind, t: this.gt }; this.ui.event(title, sub, kind);
+  }
   /** round 16: banners go through a queue (a jittery-human bot saw 5+ banners inside 10 s in 30 of 48 shows). One shows at a time, at least
    *  BN_GAP s apart; a newer banner of the same kind replaces a queued one (GOLD RUN 3/8 over 2/8); must-see ones (bnPri 2: the story, saves,
    *  balls, tilt, the dare and twist calls, the on-air switch, teaching hints) always show; the rest (bnPri 1) only while fewer than BN_BUDGET
@@ -1215,6 +1230,8 @@ export class Game {
     const pri = bnPri(text, kind), key = bnKey(text), q = this.bnQ;
     // round 18: the player's shot shows on its own frame, ahead of the queue
     if (text.startsWith('YOUR SHOT')) { this.bnQ = q.filter(x => x.key !== key); this.bnTimes.push(this.gt); this.bnShow(text, kind); return; }
+    // round 18: the first show on the air shows only what the story and the ball need; score notices and the rest never queue
+    if (pri < 2 && this.firstShow && this.live && !this.closing) { this.bnDropped++; return; }
     const i = q.findIndex(x => x.key === key); if (i >= 0) { const o = q[i]; q[i] = { text, kind, pri: Math.max(pri, o.pri), key, t: o.t }; } else q.push({ text, kind, pri, key, t: this.gt });
     this.bnPump();
   }
@@ -1223,8 +1240,8 @@ export class Game {
     while (this.bnTimes.length && now - this.bnTimes[0] > 10) this.bnTimes.shift();
     const recent = this.bnTimes.length, last = recent ? this.bnTimes[recent - 1] : -1e9;
     // drop what waited too long or would crowd the screen
-    for (let k = q.length - 1; k >= 0; k--) { const x = q[k]; const waited = now - x.t; if ((x.pri === 0 && (waited > 1 || recent >= BN_BUDGET - 1 || q.some(y => y.pri > 0))) || (x.pri === 1 && (waited > 3 || recent >= BN_BUDGET))) { q.splice(k, 1); this.bnDropped++; } }
-    if (!q.length || now - last < BN_GAP) return;
+    for (let k = q.length - 1; k >= 0; k--) { const x = q[k]; const waited = now - x.t; if ((x.pri === 0 && (waited > 1 || recent >= BN_BUDGET - 1 || q.some(y => y.pri > 0))) || (x.pri === 1 && (waited > (this.live ? BN_GAP_AIR + 0.5 : 3) || recent >= BN_BUDGET))) { q.splice(k, 1); this.bnDropped++; } }
+    if (!q.length || now - last < (this.live && !this.closing ? BN_GAP_AIR : BN_GAP)) return;
     let b = 0; for (let k = 1; k < q.length; k++) if (q[k].pri > q[b].pri) b = k;
     const x = q.splice(b, 1)[0]; this.bnTimes.push(now); this.bnShow(x.text, x.kind);
   }
@@ -1346,8 +1363,6 @@ export class Game {
       this.ui.cue({ prop: st.prop!, label: (st.label || '').replace(/\s*\(REHEARSAL\)\s*$/i, ''), objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre && this.rehearsal, hurry: HURRY.has(st.id), toyHint, demo: !!st.demo });
       this.audio.cueCall();
       if (st.demo && !this.bot) { this.bn('CRADLE ON THE LEFT FLIPPER \u00b7 LET GO \u00b7 FLIP AT THE GOLD RING', 'info'); this.ev('RING THE COWBELL', 'Catch the ball on the raised left flipper. Let go, then flip again as it crosses the gold ring.', 'info'); }
-      // the director's talkback "Stand by." on the first calls of a show (his own recorded words from the rehearsal), so a call is heard, not only read
-      if (!st.pre && this.live && this.callsVoiced < 3 && !callWords(st.prop || '', st.label)) { this.callsVoiced++; this.standByCall(); }
     });
   }
   callsVoiced = 0; quietT = 0; musicT = -1; whispers = 0; private whisperN = 0;
@@ -1367,11 +1382,12 @@ export class Game {
     void this.audio.play('audio/lines/' + pick.f + '.mp3', 'voice', { gain: 0.8, segs: (pick as { segs?: [number, number][] }).segs ?? [pick.seg] });
     this.ui.line('DIRECTOR', pick.text, '', 'director');
   }
-  private standByCall() {
-    const s = this.ep.steps.find(x => x.pre && x.who === 'DIRECTOR' && /stand by/i.test(x.text || '')); if (!s) return;
+  private standByCall(): boolean {
+    const s = this.ep.steps.find(x => x.pre && x.who === 'DIRECTOR' && /stand by/i.test(x.text || '')); if (!s) return false;
     const f = s.file || s.id; const w = (ALIGN as any)[f]?.w as number[][] | undefined; const words = (s.text || '').split(/\s+/); const i = words.findIndex(x => /^stand$/i.test(x));
-    if (!w || w.length !== words.length || i < 0 || !w[i + 1]) return;
-    void this.audio.play('audio/lines/' + f + '.mp3', 'voice', { gain: 0.8, segs: [[Math.max(0, w[i][0] - 0.03), w[i + 1][1] - w[i][0] + 0.12]] });
+    if (!w || w.length !== words.length || i < 0 || !w[i + 1]) return false;
+    const t0 = (ALIGN as any)[f]?.t0 || 0;
+    void this.audio.play('audio/lines/' + f + '.mp3', 'voice', { gain: 0.8, segs: [[Math.max(0, t0 + w[i][0] - 0.03), w[i + 1][1] - w[i][0] + 0.12]] }); return true;
   }
   private async startRide(st: Step) {
     const r = st.ride!; this.ride = { st, meter: 1, loop: null, tap: r.tap, until: r.until, drop: r.drop };
@@ -1496,6 +1512,8 @@ export class Game {
       // the rehearsal demo: the cowbell goes out, the cow walks on, a cast member covers (no score; the cow is led off before air)
       await this.audio.play('audio/sfx/' + st.prop + '.mp3', 'onair').then(p => p && this.wait(Math.min(p.dur, 0.55)));
       const winfo = this.objOfProp(st.prop!); if (winfo?.toy && winfo.toy !== 'fire') this.comeTrue(winfo.toy, winfo.label); this.demoAt = this.gt;
+      // round 18: the bell the player just rang is the first red on the air too (the cow is led off before the air)
+      this.keepCowbell = this.demoKeep;
       await this.cover(st.demo.file, st.demo.who, st.demo.text);
     } else if (r.outcome === 'wrong') {
       // a wrong sound is always the player's choice now (an aimed shot at a lit red), so it breaks the run; the 'bounce' branch is kept for saved shows

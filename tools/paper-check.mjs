@@ -33,7 +33,7 @@ export function fromLog(log, cueLog, labelOf) {
     if (e.k === 'event') {
       if (/^(STILL )?ON CUE: /.test(e.title)) { L.onCueSeen++; L.hitLabels.push(e.title.replace(/^(STILL )?ON CUE: /, '')); }
       if (/^MISSED: /.test(e.title)) { L.missedSeen++; L.missedLabels.push(e.title.slice(8)); }
-      if (e.title === 'OUT OF BALLS') L.outOfBalls = true;
+      if (e.title === 'OUT OF BALLS') { L.outOfBalls = true; L.drains++; }   // round 18: the drain past the stand-by cap signs the show off
       continue;
     }
     if (e.k === 'banner') {
@@ -46,7 +46,7 @@ export function fromLog(log, cueLog, labelOf) {
       if (/^STAND-BY \u00b7 /.test(e.text)) { L.standby++; L.drains++; }
       if (e.text === 'SHOOT AGAIN' && L.standby > 0) L.drains++;
       // round 13: the first show's stand-by ball says only ONE MORE BALL (no cost); the drain that ran out of balls was a DEAD AIR line, the later ones are not
-      if (e.text === 'ONE MORE BALL') { L.standby++; if (L.standby > 1) L.drains++; }
+      if (e.text === 'ONE MORE BALL' || /^LAST BALL \u00b7 THEN/.test(e.text)) { L.standby++; if (L.standby > 1) L.drains++; }
       continue;
     }
     if (e.k === 'line' && e.kind === 'adlib') L.adlibs++;
