@@ -897,7 +897,25 @@ export class TableView {
     c.layout(this.w, this.h, f.ay, x0, wr - x1, x1, !!v.attract); c.update((v as unknown as { board?: unknown }).board, now);
   }
   private castEl: HTMLElement | null = null; private castKey = ''; private castOp = 0; private castBox = { t: 0, x: 0, y: 0, w: 0 };
-  private castLine: HTMLElement | null = null;
+  private castLine: HTMLElement | null = null; private momKey2 = ''; private momPY = 0.6;
+  /** the story plate's playfield height: candidates every 4 cm up the table, scored by the screen area they would cover */
+  private plateSpot(v: ViewState, x: number, w: number, h: number, tT: number, tB: number) {
+    const obs: { x0: number; y0: number; x1: number; y1: number; k: number }[] = [];
+    const disc = (cx: number, cy: number, r: number, up: number, k: number) => { const c = this.screenOf(cx, cy, 0), e = this.screenOf(cx + r, cy, 0), rp = Math.hypot(e.x - c.x, e.y - c.y); obs.push({ x0: c.x - rp, x1: c.x + rp, y0: c.y - rp * (0.8 + up), y1: c.y + rp * 0.8, k }); };
+    for (const c of this.table.circles) if (c.kind === 'bumper') disc(c.x, c.y, c.r * 1.25, 1.2, 1.5);
+    for (const t of this.table.targets) disc(t.x, t.y, t.w / 2 + 0.01, 1, 1);
+    for (const b of v.balls) if (b) disc(b.x, b.y, 0.03, 0, 2);
+    disc(this.mom.x, this.mom.y, 0.07, 1.2, 6);
+    const fl = this.screenOf(0, 0.22, 0).y; obs.push({ x0: -1e4, x1: 1e4, y0: fl, y1: 1e4, k: 2 });
+    let best = this.mom.y, bestS = 1e18;
+    for (let ty = 0.2; ty <= 1.08; ty += 0.04) {
+      const yc = this.screenOf(0, ty, 0).y, y0 = Math.max(tT, Math.min(tB - h, yc - h / 2)), y1 = y0 + h;
+      let s = Math.abs(ty - this.mom.y) * w * h * 0.15;   // nearer the toy is better, all else equal
+      for (const o of obs) s += o.k * Math.max(0, Math.min(x + w, o.x1) - Math.max(x, o.x0)) * Math.max(0, Math.min(y1, o.y1) - Math.max(y0, o.y0));
+      if (s < bestS) { bestS = s; best = ty; }
+    }
+    return best;
+  }
   private placeCast(v: ViewState) {
     if (!this.castEl) this.castEl = document.getElementById('castcap'); const el = this.castEl; if (!el || !this.fit) return;
     const c = v.cast; const on = !!c && (!v.attract || !!v.demo) && c.age < c.len;
@@ -918,9 +936,12 @@ export class TableView {
         const tT = Math.max(f.ay + 4, this.screenOf(0, 1.1, 0).y), tB = Math.min(H - 6, this.screenOf(0, 0.14, 0).y);
         const w = Math.max(200, Math.min(560, xr - xl - 8)); el.style.width = w.toFixed(0) + 'px';
         const bfs = Math.max(15, Math.min(40, w / 13.5)); el.style.setProperty('--bfs', bfs.toFixed(1) + 'px');
-        const h = el.offsetHeight || 120, gap = Math.max(26, H * 0.045);
-        let y = p.y - gap - h; if (y < tT) y = p.y + gap; y = Math.max(tT, Math.min(tB - h, y));
+        const h = el.offsetHeight || 120;
+        // where on the table (u8 4): once per moment, the playfield height whose plate covers the least of what is in play
+        // (bumpers, targets, the flippers, the balls, the toy itself most of all); then it rides the camera at that height
         const x = Math.max(xl + 4, Math.min(xr - w - 4, p.x - w / 2));
+        if (this.momKey2 !== this.mom.sx + ',' + this.mom.sy) { this.momKey2 = this.mom.sx + ',' + this.mom.sy; this.momPY = this.plateSpot(v, x, w, h, tT, tB); }
+        const y = Math.max(tT, Math.min(tB - h, this.screenOf(0, this.momPY, 0).y - h / 2));
         el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; el.style.opacity = '1'; return;
       }
       this.momKey = 'back'; el.className = ''; void el.offsetWidth; el.className = 'show'; this.castBox.t = 0;
