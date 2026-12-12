@@ -1,17 +1,13 @@
 {
- "generated": "2026-12-12T03:25:33.696Z",
+ "generated": "2026-12-12T03:58:21.940Z",
  "tool": "tools/make-numbers.mjs",
  "build": {
-  "jsKB": 1112,
-  "jsGzipKB": 332,
+  "jsKB": 1118,
+  "jsGzipKB": 334,
   "audioKB": 11814,
-  "siteKB": 13060,
+  "siteKB": 13067,
   "files": 351,
-  "testHooksInPublicBuild": [
-   "__crop",
-   "__gpu",
-   "__sceneT"
-  ],
+  "testHooksInPublicBuild": [],
   "note": "npm run build (the public build); test tools run on npm run build:test (VITE_TEST=1), which adds the window.__ hooks"
  },
  "tunnelTest": {
@@ -22,7 +18,7 @@
   "stepHz": 960,
   "tunnels": 0,
   "first": [],
-  "secs": 138.49
+  "secs": 152.006
  },
  "aimTable": {
   "reachable": 20,
@@ -12028,37 +12024,37 @@
   "rttMs": 40,
   "runs": [
    {
-    "readyMs": 5690,
-    "navLoadEventMs": 592,
-    "domContentLoadedMs": 490,
-    "firstFrameMs": 5666,
-    "kBBeforeReady": 413,
+    "readyMs": 6487,
+    "navLoadEventMs": 625,
+    "domContentLoadedMs": 524,
+    "firstFrameMs": 6458,
+    "kBBeforeReady": 415,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 159,
+    "spaceToFirstLineMs": 144,
     "afterShowSecs": 45,
-    "gt": 40.9,
+    "gt": 35.1,
     "step": "K001",
     "late": [],
-    "played": 11,
+    "played": 9,
     "loadedKB": 6070,
-    "kBTotal": 6511,
+    "kBTotal": 6514,
     "errors": []
    },
    {
-    "readyMs": 2963,
-    "navLoadEventMs": 552,
-    "domContentLoadedMs": 450,
-    "firstFrameMs": 2929,
-    "kBBeforeReady": 413,
+    "readyMs": 3524,
+    "navLoadEventMs": 578,
+    "domContentLoadedMs": 471,
+    "firstFrameMs": 3516,
+    "kBBeforeReady": 424,
     "firstLine": "KRL1.mp3",
-    "spaceToFirstLineMs": 152,
+    "spaceToFirstLineMs": 176,
     "afterShowSecs": 45,
-    "gt": 42.9,
-    "step": "K001",
+    "gt": 37.4,
+    "step": "KP1",
     "late": [],
-    "played": 10,
+    "played": 12,
     "loadedKB": 6070,
-    "kBTotal": 6511,
+    "kBTotal": 6514,
     "errors": []
    }
   ]
