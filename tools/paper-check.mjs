@@ -33,12 +33,12 @@ export function fromLog(log, cueLog, labelOf) {
     if (e.k === 'event') {
       if (/^(STILL )?ON CUE: /.test(e.title)) { L.onCueSeen++; L.hitLabels.push(e.title.replace(/^(STILL )?ON CUE: /, '')); }
       if (/^MISSED: /.test(e.title)) { L.missedSeen++; L.missedLabels.push(e.title.slice(8)); }
-      if (e.title === 'OUT OF BALLS') L.outOfBalls = true;
+      if (e.title === 'OUT OF BALLS') { L.outOfBalls = true; L.drains++; }   // round 18: the drain past the stand-by cap signs the show off
       continue;
     }
     if (e.k === 'banner') {
       if (/^DARE MADE/.test(e.text)) L.dareMade = true;
-      const toy = TOY_BANNER[e.text];
+      const toy = TOY_BANNER[e.text.replace(/^YOUR SHOT: .*? \u00b7 /, '')];   // round 18: a story the player's shot set off is announced as YOUR SHOT: COWBELL · THE COW IS IN THE SHOW
       if (toy === 'fire') { L.story++; L.fire++; } else if (toy && !L.toys.has(toy)) { L.toys.add(toy); L.story++; }
       const m = /^GOLD RUN (\d+)\//.exec(e.text); if (m) L.goldHits = Math.max(L.goldHits, +m[1]);
       // first show: later stand-by balls cost nothing more, the banner is all the player sees of them.
@@ -46,7 +46,7 @@ export function fromLog(log, cueLog, labelOf) {
       if (/^STAND-BY \u00b7 /.test(e.text)) { L.standby++; L.drains++; }
       if (e.text === 'SHOOT AGAIN' && L.standby > 0) L.drains++;
       // round 13: the first show's stand-by ball says only ONE MORE BALL (no cost); the drain that ran out of balls was a DEAD AIR line, the later ones are not
-      if (e.text === 'ONE MORE BALL') { L.standby++; if (L.standby > 1) L.drains++; }
+      if (e.text === 'ONE MORE BALL' || /^LAST BALL \u00b7 THEN/.test(e.text)) { L.standby++; if (L.standby > 1) L.drains++; }
       continue;
     }
     if (e.k === 'line' && e.kind === 'adlib') L.adlibs++;

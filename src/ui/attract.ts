@@ -57,10 +57,10 @@ export class AttractDirector {
       const u = t - at; if (u < 0 || u > 7) continue;
       const k = 'G_' + b.key + '_' + b.who, al = AL[k], text = GL[b.key]?.[b.who] || ''; const len = al ? al.t1 - al.t0 + 0.2 : 2;
       const la = u - SAY;
-      board = { event: { kind: 'chaos', title: p.label + ' ON AIR', sub: b.head, age: u }, result: null,
-        line: la >= 0 && text ? { who: b.who, text, kind: 'adlib', words: al ? al.w.map(w => w[0]) : [], ends: al ? al.w.map(w => w[1]) : [], said: 0, age: la, len, mute: true } : null };
+      board = { event: { kind: 'chaos', title: 'DEMO \u00b7 ' + p.label + ' ON AIR', sub: b.head, age: u }, result: null,   // round 18: the title's self-playing table says it is a demo (judge u9 read its cover line as a real show)
+        line: la >= 0 && text ? { who: 'DEMO \u00b7 ' + b.who, text, kind: 'adlib', words: al ? al.w.map(w => w[0]) : [], ends: al ? al.w.map(w => w[1]) : [], said: 0, age: la, len, mute: true } : null };
       if (la >= 0 && la < len + 1.8 && text) cast = { who: b.who, text, age: la, len: len + 1.8 };
-      if (u < 3.6) { bn = b.head; sub = 'WRONG SOUND \u00b7 ' + p.label; }
+      if (u < 3.6) { bn = b.head; sub = 'DEMO \u00b7 WRONG SOUND \u00b7 ' + p.label; }
     }
     this.show(bn, tableX, top, sub);
     return { board, cast, hi };
