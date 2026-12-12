@@ -570,3 +570,12 @@ body.first-show #stat .cln, body.first-show #evS { display: none; }
 #plq .pp.hid { opacity: 0; } #plq.dim .pp:not(.cue) { opacity: .35; }
 #plq .pp.cue { border-color: #ffd86e; box-shadow: 0 0 9px 1px rgba(255,190,70,.85); } #plq .pp.arm { border-color: #ff8a6a; box-shadow: 0 0 7px 1px rgba(255,60,30,.8); }
 #plq .pl { text-shadow: 0 1px 0 rgba(0,0,0,.9); letter-spacing: .03em; }
+/* ---- u8 judge: the line on the air in one row just above the apron card (src/ui/apron.ts ApronLine), under the flipper tips ---- */
+#apline { position: fixed; z-index: 4; display: none; pointer-events: none; box-sizing: border-box; align-items: center; gap: .55em; padding: 0 .55em;
+  background: linear-gradient(180deg, rgba(20,13,6,.9), rgba(10,7,3,.92)); border: 1px solid rgba(201,162,74,.75); border-radius: 6px; white-space: nowrap; overflow: hidden;
+  box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+#apline em { flex: none; font-style: normal; font-family: 'Limelight', serif; font-size: .78em; letter-spacing: .08em; color: var(--gold, #e8c06a); }
+#apline span { flex: 1 1 auto; min-width: 0; overflow: hidden; font-family: 'Courier Prime', monospace; font-weight: 700; color: rgba(246,234,208,.45); line-height: 1; }
+#apline span i { font-style: normal; } #apline span i.s { color: #f6ead0; }
+#apline.director { border-color: rgba(127,230,214,.8); } #apline.director em { color: #7fe6d6; } #apline.director span i.s { color: #e6fffa; }
+#apline.adlib em { color: #ff9f7a; }

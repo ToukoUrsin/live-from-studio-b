@@ -262,15 +262,19 @@ if (parts.includes('cast2')) {
 if (parts.includes('apron')) {
   R.apron = {};
   const probe = () => { const r = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); };
-    const ap = document.getElementById('apcue'); return { wait: !!window.__b36.game.sim.ballOnPlunger(), apcue: r('#apcue'), apCls: ap && ap.className, apText: ap && ap.textContent, launch: r('#launch'), launchCls: document.getElementById('launch')?.className, bandCue: r('#bg .cue'), line: r('#line'), html: document.documentElement.className, call: !!window.__b36.v.board?.call }; };
-  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [3440, 1440], [1366, 1024], [390, 844]]) {
+    const ap = document.getElementById('apcue'); return { wait: !!window.__b36.game.sim.ballOnPlunger(), apcue: r('#apcue'), apCls: ap && ap.className, apText: ap && ap.textContent, launch: r('#launch'), launchCls: document.getElementById('launch')?.className, bandCue: r('#bg .cue'), line: r('#line'), apline: r('#apline'), apLineText: document.getElementById('apline')?.textContent, tipY: Math.round(Math.min(window.__b36.view.screenOf(-0.022, 0.1045, 0.017).y, window.__b36.view.screenOf(0, 0.1, 0.012).y)), html: document.documentElement.className, call: !!window.__b36.v.board?.call }; };
+  for (const [w, h] of (process.env.AP_SIZES || '1280x720,1366x768,1920x1080,3440x1440,1366x1024,390x844').split(',').map(s => s.split('x').map(Number))) {
     const page = await open(w, h, '?show=ep1'); await play(page); await page.waitForFunction(() => { const g = window.__b36.game; return g.started && g.sim.ballOnPlunger() && g.sim.balls.length === 1; }, null, { timeout: 30000 }).catch(() => console.log('step apron no wait')); await sleep(400);
     const a = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-launch.png' });
     await page.keyboard.down('Space'); await sleep(450); const a2 = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-pull.png' }); await page.keyboard.up('Space');
     await page.evaluate(() => { const g = window.__b36.game; g.skipReh = true; g.bot = true; });
     await page.waitForFunction(() => !!window.__b36.v.board?.call && document.querySelector('#cue.live'), null, { timeout: 30000 }).catch(() => {}); await sleep(600);
     const b = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-cue.png' });
-    R.apron[w + 'x' + h] = { launch: a, pull: a2, cue: b }; console.log('step apron ' + w + 'x' + h + ' ' + JSON.stringify(R.apron[w + 'x' + h]).slice(0, 1400)); await page.close();
+    await sleep(2500); const b2 = await page.evaluate(probe); await page.screenshot({ path: OUT + '/apron-' + w + 'x' + h + '-cue2.png' });
+    // the line row never reaches up over the flipper tips or the centre post, and never touches the cue card
+    const bad = []; for (const q of [a, a2, b, b2]) { if (q.apline && q.apline[1] < q.tipY) bad.push('line over tips ' + q.apline[1] + '<' + q.tipY); for (const o of [q.apcue, q.launch]) if (q.apline && o && o[1] < q.apline[1] + q.apline[3] && o[1] + o[3] > q.apline[1] && o[0] < q.apline[0] + q.apline[2] && o[0] + o[2] > q.apline[0]) bad.push('line over card'); }
+    if (bad.length) R.errors.push('apron ' + w + 'x' + h + ': ' + bad.join('; '));
+    R.apron[w + 'x' + h] = { launch: a, pull: a2, cue: b, cue2: b2, bad }; console.log('step apron ' + w + 'x' + h + ' ' + JSON.stringify(R.apron[w + 'x' + h]).slice(0, 1400)); await page.close();
   }
 }
 if (parts.includes('rp')) {
