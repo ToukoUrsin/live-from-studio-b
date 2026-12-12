@@ -696,17 +696,18 @@ export class TableView {
    *  on the called target. Only transforms change per frame (compositor work); size and class only when they change. */
   private plq: (PlaqueLabel & { el: HTMLElement; pp?: HTMLElement; pk?: string; pc?: string; key: string; fs: number; cls: string; w: number; hid?: boolean })[] = []; private plqBox: HTMLElement | null = null;
   private ring: { el: HTMLElement; key: string; on: boolean } | null = null;
+  /** names dropped this frame to keep the plates apart (the overlap check reads it) */
+  plqOv = 0; private plqFont = false;
   private plqIc: (PlaqueIcon & { el: HTMLCanvasElement; m?: HTMLCanvasElement; n?: number; key: string; cls: string; hid: boolean })[] = [];
   private cards: { el: HTMLCanvasElement; m: HTMLCanvasElement; n: number; tl: number[]; tr: number[]; bl: number[]; key: string; cls: string }[] = [];
   private placePlaques(v: ViewState) {
     const f = this.fit; if (!f || !this.plq.length) return;
     if (!this.plqBox) {
       const box = this.plqBox = document.createElement('div'); box.id = 'plq'; box.setAttribute('aria-hidden', 'true');
-      // widths from the font's own metrics (per em), so the ball test never reads layout
-      const mg = document.createElement('canvas').getContext('2d')!; mg.font = '100px Limelight';
       // the plates under the names (disc and name on one dark pill with a gold rule), drawn here rather than in the soft texture
       for (const L of this.plq) { const pp = L.pp = document.createElement('i'); pp.className = 'pp'; box.append(pp); }
-      for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); L.w = mg.measureText(L.label).width / 100 + 0.01 * L.label.length; }
+      for (const L of this.plq) { const el = L.el = document.createElement('span'); el.textContent = L.label; box.append(el); }
+      this.plqFont = false;
       // the pictogram discs too: painted once at 2x, laid flat on the playfield by the view's foreshortening, so they stay sharp at
       // any pixel ratio (the playfield texture under them is soft on the low tier)
       const dpr = Math.min(2, window.devicePixelRatio || 1), N = Math.round(64 * Math.max(1.5, dpr));
@@ -728,31 +729,53 @@ export class TableView {
       const r = document.createElement('div'); r.id = 'cring'; r.innerHTML = '<i></i><i></i>'; box.append(r); this.ring = { el: r, key: '', on: false };
       document.body.append(box);
     }
+    // the names' widths (per em) from the font's own metrics plus the .03em letter-spacing, measured again once Limelight has loaded
+    // (measured on the fallback face, a plate came out narrower than its name)
+    if (!this.plqFont) { const ok = !document.fonts || document.fonts.check('12px Limelight'); const mg = document.createElement('canvas').getContext('2d')!; mg.font = '100px Limelight';
+      for (const L of this.plq) { L.w = mg.measureText(L.label).width / 100 + 0.045 * L.label.length; L.pk = ''; } this.plqFont = ok; }
     this.plqBox.classList.toggle('dim', v.lightsOut > 0.5);
     const armed = v.cue?.armed; const live = !!v.cueId && !v.attract; const hi = v.attract ? v.demoHi ?? null : null;
     // a name steps aside (fades) while a ball rolls over it: the names sit above the canvas, the ball under them
     const R0 = this.table.ballR; const bs: { x: number; y: number; r: number }[] = [];
     for (const b of v.balls) if (b) { const p = this.screenOf(b.x, b.y, R0), p2 = this.screenOf(b.x + 0.02, b.y, R0); bs.push({ x: p.x, y: p.y, r: Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02 * R0 }); }
-    for (const L of this.plq) {
-      const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001);
-      const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
+    // the names and their plates (u8): first where each wants to be (10.5 px in play), then crowded ones step down toward their
+    // printed size, half a pixel at a time, until no plate touches another plate or another target's disc; one still touching
+    // at its printed size drops its name (its disc stays, the cue card carries the name), the called one last
+    const floor = v.attract ? 6 : 10.5, low = v.attract ? 6 : 8;   // (Chrome sets type under 6 px at 6 px: a smaller name would outgrow its plate)
+    // (each disc as drawn: an ellipse foreshortened by the view, the same sums as the icons below)
+    const discs = this.plqIc.map(I => { const q = this.screenOf(I.x, I.y, 0.001), qx = this.screenOf(I.x + 0.02, I.y, 0.001), qy = this.screenOf(I.x, I.y + 0.02, 0.001);
+      const rx = Math.hypot(qx.x - q.x, qx.y - q.y) / 0.02 * I.r, ry = rx * Math.min(1, Math.abs(qy.y - q.y) / Math.max(1e-3, Math.abs(qx.x - q.x))); return { id: I.id, x0: q.x - rx, x1: q.x + rx, y0: q.y - ry, y1: q.y + ry }; });
+    type PQ = { L: TableView['plq'][number]; p: { x: number; y: number }; fs: number; min: number; cls: string; pri: number; bare: boolean; d?: typeof discs[number]; x0: number; y0: number; x1: number; y1: number };
+    const box = (q: PQ) => { const L = q.L, fs = q.fs, w = L.w * fs + 2, tx0 = L.align === 'center' ? q.p.x - w / 2 : L.align === 'left' ? q.p.x : q.p.x - w;
+      let x0 = tx0, x1 = tx0 + w, y0 = q.p.y - fs * 0.52, y1 = q.p.y + fs * 0.52; const d = q.d;
+      if (d) { x0 = Math.min(x0, d.x0); x1 = Math.max(x1, d.x1); y0 = Math.min(y0, d.y0); y1 = Math.max(y1, d.y1); }
+      const pad = Math.max(2, fs * 0.3); q.x0 = x0 - pad; q.x1 = x1 + pad; q.y0 = y0 - pad * 0.55; q.y1 = y1 + pad * 0.55; };
+    const PQs: PQ[] = this.plq.map(L => {
+      const p = this.screenOf(L.x, L.y, 0.001), p2 = this.screenOf(L.x + 0.02, L.y, 0.001); const ppu = Math.hypot(p2.x - p.x, p2.y - p.y) / 0.02;
+      const nat = Math.round(ppu * L.size * 2) / 2, fs = Math.max(floor, nat);
       const cls = hi === L.id ? 'arm' : live && v.cueId === L.id ? 'cue' : live && armed?.some(q => q.id === L.id) ? 'arm' : '';
-      // in play a name never prints under 10.5 px (1280x720 printed them at 8-9 px); its plate grows round it
-      const fs = Math.max(v.attract ? 6 : 10.5, Math.round(ppu * L.size * 2) / 2);
+      const q: PQ = { L, p, fs, min: Math.min(fs, Math.max(low, nat * 0.82)), cls, pri: cls === 'cue' ? 2 : cls ? 1 : 0, bare: false, d: discs.find(d => d.id === L.id), x0: 0, y0: 0, x1: 0, y1: 0 }; box(q); return q; });
+    const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
+    // (the solver keeps a pixel of air: plates are placed on whole pixels, so two that just touch here could overlap by one there)
+    const near = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 + 1 && b.x0 < a.x1 + 1 && a.y0 < b.y1 + 1 && b.y0 < a.y1 + 1;
+    const clash = (q: PQ) => PQs.some(o => o !== q && !o.bare && near(q, o)) || discs.some(d => d !== q.d && hit(q, d));
+    for (let it = 0; it < 12; it++) { let ch = false;
+      for (const q of PQs) if (q.fs > q.min && clash(q)) { q.fs = Math.max(q.min, q.fs - 0.5); box(q); ch = true; }
+      if (!ch) break; }
+    for (const q of [...PQs].sort((a, b) => a.pri - b.pri)) if (clash(q)) q.bare = true;
+    this.plqOv = PQs.filter(q => q.bare).length;
+    if ((window as any).__plqDebug) (window as any).__plqDbg = { q: PQs.map(q => ({ id: q.L.id, fs: q.fs, min: q.min, bare: q.bare, r: [q.x0, q.y0, q.x1, q.y1].map(Math.round), why: PQs.filter(o => o !== q && near(q, o)).map(o => o.L.id).concat(discs.filter(d => d !== q.d && hit(q, d)).map(d => 'disc:' + d.id)) })) };
+    for (const q of PQs) {
+      const { L, p, fs, cls } = q;
       if (fs !== L.fs) { L.fs = fs; L.el.style.fontSize = fs + 'px'; }
       if (cls !== L.cls) { L.cls = cls; L.el.className = 'pl ' + L.align + (L.toy ? ' toy' : '') + (cls ? ' ' + cls : '') + (L.hid ? ' hid' : ''); }
-      let hid = false;
-      if (bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
+      let hid = q.bare;
+      if (!hid && bs.length) { const w = L.w * fs, x0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w, y0 = p.y - fs * 0.55;
         for (const b of bs) { const dx = b.x - Math.max(x0, Math.min(b.x, x0 + w)), dy = b.y - Math.max(y0, Math.min(b.y, y0 + fs * 1.1)); if (dx * dx + dy * dy < b.r * b.r * 0.64) { hid = true; break; } } }
       if (hid !== !!L.hid) { L.hid = hid; L.el.classList.toggle('hid', hid); }
       if (L.pp) {
-        const w = L.w * fs, tx0 = L.align === 'center' ? p.x - w / 2 : L.align === 'left' ? p.x : p.x - w;
-        let x0 = tx0, x1 = tx0 + w, y0 = p.y - fs * 0.52, y1 = p.y + fs * 0.52;
-        const I = this.plqIc.find(q => q.id === L.id);
-        if (I) { const q = this.screenOf(I.x, I.y, 0.001), qx = this.screenOf(I.x + I.r, I.y, 0.001), r = Math.hypot(qx.x - q.x, qx.y - q.y); x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r * 0.78); y1 = Math.max(y1, q.y + r * 0.78); }
-        const pad = Math.max(2, fs * 0.3); x0 -= pad; x1 += pad; y0 -= pad * 0.55; y1 += pad * 0.55;
-        const pk = x0.toFixed(0) + ',' + y0.toFixed(0) + ',' + (x1 - x0).toFixed(0) + ',' + (y1 - y0).toFixed(0);
-        if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; s.width = (x1 - x0).toFixed(0) + 'px'; s.height = (y1 - y0).toFixed(0) + 'px'; s.borderRadius = ((y1 - y0) * 0.3).toFixed(1) + 'px'; s.transform = 'translate(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px)'; }
+        const pk = q.x0.toFixed(0) + ',' + q.y0.toFixed(0) + ',' + (q.x1 - q.x0).toFixed(0) + ',' + (q.y1 - q.y0).toFixed(0);
+        if (pk !== L.pk) { L.pk = pk; const s = L.pp.style; s.width = (q.x1 - q.x0).toFixed(0) + 'px'; s.height = (q.y1 - q.y0).toFixed(0) + 'px'; s.borderRadius = ((q.y1 - q.y0) * 0.3).toFixed(1) + 'px'; s.transform = 'translate(' + q.x0.toFixed(0) + 'px,' + q.y0.toFixed(0) + 'px)'; }
         const pc = 'pp' + (cls ? ' ' + cls : '') + (hid ? ' hid' : ''); if (pc !== L.pc) { L.pc = pc; L.pp.className = pc; }
       }
       const key = p.x.toFixed(1) + ',' + p.y.toFixed(1); if (key !== L.key) { L.key = key; L.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; }
