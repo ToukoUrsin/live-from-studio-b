@@ -366,7 +366,7 @@ if (parts.includes('ballfx')) {
 if (parts.includes('moment')) {
   // the story moment (u7 A): slow motion, push-in on the toy, the cover line big beside it, the cast jumping; then back
   R.moment = {};
-  for (const [w, h, toys] of [[1280, 720, ['cow', 'storm', 'horse', 'fire']], [1920, 1080, ['cow']], [1366, 768, ['horse']]]) {
+  for (const [w, h, toys] of [[1280, 720, ['cow', 'fire', 'storm', 'horse']], [1920, 1080, ['cow']], [1366, 768, ['horse']]]) {
     const page = await open(w, h); await play(page); await page.evaluate(() => { window.__b36.game.skipReh = true; }); await sleep(3000);
     for (const toy of toys) {
       await page.evaluate(toy => { const g = window.__b36.game; const o = g.__view0 ||= g.view.bind(g); const t0 = performance.now();
