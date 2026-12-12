@@ -42,14 +42,16 @@ try {
   await waitFor(page, () => { const g = window.__b36.game; return g.live && g.active && !g.active.done && g.active.objId; }, 90000);
   await waitFor(page, () => window.__b36.game.sim.balls.length === 1 && !window.__b36.game.sim.ballOnPlunger(), 20000);
   const gd = await page.evaluate(async () => {
-    const g = window.__b36.game; g.flipper(0, true); const f = g.sim.flippers[0]; const b = g.sim.balls[0];
-    b.x = f.px + 0.03; b.y = f.py + 0.04; b.vx = 0; b.vy = 0;
+    // round 20: a resumed first show keeps its slower table, whose aim table can reach the cue from one flipper only: cradle on a side the cue has a guide ring for
+    const g = window.__b36.game; const id = g.active && g.active.objId; const rows = (g.aimT && g.aimT[id]) || []; const side = rows.some(o => o[0] === 0 && o.length >= 4) ? 0 : 1; window.__gdSide = side;
+    g.flipper(side, true); const f = g.sim.flippers[side]; const b = g.sim.balls[0]; const sx = side === 0 ? 1 : -1;
+    b.x = f.px + sx * 0.03; b.y = f.py + 0.04; b.vx = 0; b.vy = 0;
     await new Promise(r => setTimeout(r, 1500));
-    return { guide: g.guide, ball: [b.x, b.y], pivot: [f.px, f.py], cue: g.active && g.active.objId };
+    return { guide: g.guide, side, ball: [b.x, b.y], pivot: [f.px, f.py], cue: id, first: g.firstShow };
   });
   await page.screenshot({ path: OUT + '/guide.png' });
   ok('guideShows', gd.guide && gd.guide.on > 0, gd);
-  await page.evaluate(() => window.__b36.game.flipper(0, false)); await sleep(250); await page.screenshot({ path: OUT + '/guide-release.png' });
+  await page.evaluate(() => window.__b36.game.flipper(window.__gdSide, false)); await sleep(250); await page.screenshot({ path: OUT + '/guide-release.png' });
   // 1b) a click on the title off the buttons does nothing (clicks are flippers); the GO button starts the show with EVERY LINE on
   page = await open(); await page.evaluate(() => localStorage.removeItem('bumper36.resume'));
   const lab2 = await page.textContent('#tCut'); await page.mouse.click(640, 200); await sleep(800); const stray = await G(page);

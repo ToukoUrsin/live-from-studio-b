@@ -155,7 +155,7 @@ export const FLOPS: Record<string, { head: string; sub: string }> = {
   'cow-horse-storm': { head: 'TOTAL CHAOS ON THE AIR, NETWORK APOLOGISES', sub: 'Cow, horse and cloudburst in one broadcast, and the sponsor wants a word.' },
 };
 /** three ways a show can read in the morning paper:
- *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues), ANSWER_SHARE (50%) of those answered and at most drainCap drains on the air (dead air: 5 per 10 cues);
+ *  both good headlines need the show mostly played (cues reached >= 60% of the show's cues), ANSWER_SHARE (50%) of those answered and at most drainCap drains on the air (dead air: FIRST_AIR_DRAINS per 10 cues in a first show, AIR_DRAINS after);
  *  wild (the chaos route, played well): two or more stories taken on purpose (since round 12 every story is: an aimed shot at a lit temptation), WILD_WRONGS (3)+ wrong sounds on the air, 6+ answered, at most one stand-by ball;
  *  great (the clean broadcast): no stand-by ball and either 70% of the reached cues on the mark (5+), or 5+ on the mark, three clean in a row (a x4 run) and at most three aimed wrong shots;
  *  flop: anything else (random flipping lets a ball drain every half minute and sets off wrong sounds, whatever it sets loose) */
