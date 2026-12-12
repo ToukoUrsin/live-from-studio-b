@@ -16,11 +16,13 @@ const S = () => page.evaluate(() => ({ st: window.__b36.state, show: window.__b3
 async function endShow() { await page.evaluate(() => window.__b36.game.signOffEarly()); await page.waitForFunction(() => window.__b36.state === 'paper', null, { timeout: 90000 }); await sleep(2500); }   // the paper ignores input for its first 2 s
 await page.keyboard.press('Space'); await sleep(1500); let s = await S(); ok('first show plays the rehearsal', s.st === 'play' && s.reh && !s.skip && s.first, s);
 await endShow(); await page.screenshot({ path: OUT + '/paper-flow-1.png' });
-const endTxt = await page.evaluate(() => document.querySelector('#paper .ending')?.textContent || ''); ok('flop paper names the rough ending', /ROUGH NIGHT/i.test(endTxt), { endTxt });
+// round 18: an episode's first show is never A Rough Night (it prints a good-show or story headline)
+const endTxt = await page.evaluate(() => document.querySelector('#paper .ending')?.textContent || ''); ok('a first show is never a rough night', !/ROUGH NIGHT/i.test(endTxt) && /GOOD SHOW/i.test(endTxt), { endTxt });
 await page.mouse.click(60, 60); await sleep(800); s = await S(); ok('click off the buttons goes to the title', s.st === 'title', s);
-ok('the title counts the rough ending', /^1\/9$/.test(s.ends || ''), { ends: s.ends });
+ok('a first show unlocks no rough ending', /^0\/9$/.test(s.ends || ''), { ends: s.ends });
 await page.keyboard.press('Space'); await sleep(2500); s = await S(); ok('second show skips the rehearsal', s.st === 'play' && s.skip && !s.first, s);
-await endShow(); await page.keyboard.press('Escape'); await sleep(800); s = await S(); ok('Esc on the paper goes to the title', s.st === 'title', s);
+await endShow(); { const t2 = await page.evaluate(() => document.querySelector('#paper .ending')?.textContent || ''); ok('a later flop names the rough ending', /ROUGH NIGHT/i.test(t2), { endTxt: t2 }); }
+await page.keyboard.press('Escape'); await sleep(800); s = await S(); ok('Esc on the paper goes to the title', s.st === 'title', s);
 await page.keyboard.press('Space'); await sleep(1500); await endShow();
 const before = (await S()).show; await page.click('#pOther'); await sleep(1500); s = await S(); ok('OTHER EPISODE on the paper switches the show', s.st === 'title' && s.show !== before, { before, ...s });
 await page.screenshot({ path: OUT + '/paper-flow-2.png' });

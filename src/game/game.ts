@@ -188,7 +188,8 @@ export const ROUGH_SHARE = 0.4;
 const tierNums = (r: TierIn) => { const b = r.both || 0, n = r.clean + r.wrong + r.missed - b; return { b, n, ans: r.clean + r.wrong - b, sb: r.standby || 0, dr: r.drains || 0, cap: r.maxDrains ?? AIR_DRAINS, cues: r.cues || n }; };
 export const isRough = (r: TierIn) => { const { n, ans, dr, cap } = tierNums(r); return !n || ans / n < ROUGH_SHARE || n < 0.6 * (r.cues || 0) || dr > cap * DEAD_ROUGH; };
 export function endingTier(r: TierIn): Tier {
-  const { n, ans, sb, dr, cap } = tierNums(r); if (isRough(r)) return 'flop';
+  // round 18: an episode's first show never ends on A Rough Night: it prints a good-show (or its stories') headline
+  const { n, ans, sb, dr, cap } = tierNums(r); if (isRough(r)) return r.first ? 'good' : 'flop';
   if (dr > cap) return 'good';
   if ((r.flags || 0) >= 2 && r.wrong >= WILD_WRONGS && ans >= 6 && sb <= 1) return 'wild';
   // most of the cues on the mark is always the clean broadcast, whatever ricochets and streaks did
@@ -292,6 +293,8 @@ const CUE_LEAD = 2.5;
 /** while the cast covers a wrong sound on the air: every bumper and target pays ADLIB_PAY for ADLIB_SECS */
 const ADLIB_SECS = 12; const ADLIB_PAY = 250;
 /** round 18: a first show saves each new ball for 60 s and every new scene adds 25 s (round 17: 45 and 15), relights a fired outlane kicker after 4 s; the judge bot (22 fps, 150-250 ms reaction) lost a median 5 balls a show in The Lost Mine with a 75th percentile of 6 before (now 5) */
+/** round 18: the rehearsal cowbell's help, in seconds of play: a flip aims the ball at it, then a kick from the flippers, then the sound man rings it */
+const DEMO_AIM = 8, DEMO_KICK = 16, DEMO_RING = 24;
 const BALL_SAVE = 10; const FIRST_SAVE = 60; const SCENE_SAVE = 25; const KICK_RELIGHT = 4;
 /** round 16: the cue clock waits LAUNCH_HOLD s after a ball reaches the playfield (nobody can aim a ball still coming out of the lane) */
 export const LAUNCH_HOLD = 2;
@@ -465,6 +468,8 @@ export class Game {
     if (this.tilted || this.over) { this.sim.setFlipper(i, false); return; }
     if (down !== this.sim.flippers[i].pressed) {
       this.audio.flip(down);
+      // round 18: past DEMO_AIM s of the rehearsal cowbell, a flip that meets the ball sends it at the cowbell
+      if (down) { const c = this.active; if (c && !c.done && c.st.demo && c.t >= DEMO_AIM) { const b = this.sim.balls.find(x => x.live && !x.inLane && this.nearFlipper(x, i)); if (b) this.later(0.06, () => { if (b.live && this.active === c && !c.done) this.aimAtCowbell(b); }); } }
       if (down) { // lane change: lit lanes shift with the flipper press
         const order = ['A', 'I', 'R'];
         if (this.lanes.size && this.lanes.size < 3) { const lit = order.map(l => this.lanes.has(l)); const sh = i === 0 ? [...lit.slice(1), lit[0]] : [lit[2], ...lit.slice(0, 2)]; this.lanes = new Set(order.filter((_, k) => sh[k])); }
@@ -656,13 +661,17 @@ export class Game {
     this.audio.chime(1046, 0.22); this.audio.chime(1318, 0.22, 0.09); this.audio.chime(1568, 0.3, 0.18);
     this.flash.set('onair', 1); this.shake = Math.max(this.shake, 0.4);
     // the studio reacts: the cast's own recorded words ("All right!", "Nice work") when nobody is speaking, else a short burst of applause
-    const say = name === 'BACK TO BACK' ? ['K059', 0, 1] as const : ['L039', 0, 1] as const;
-    const al = (ALIGN as any)[say[0]];
-    if (!this.audio.speaking && al?.w && this.gt - this.comboVoice > 8) {
-      this.comboVoice = this.gt; const w0 = al.w[say[1]], w1 = al.w[say[2]];
-      void this.audio.play('audio/lines/' + say[0] + '.mp3', 'voice', { gain: 0.85, deadline: 0.4, segs: [[Math.max(0, (al.t0 || 0) + w0[0] - 0.04), w1[1] - w0[0] + 0.14]] });
-    } else void this.audio.play('audio/sfx/applause.mp3', 'onair', { gain: 0.35, deadline: 0.4, segs: [[0.2, 1.6]] });
+    if (!this.cheer(name === 'BACK TO BACK' ? 'K059' : 'L039')) void this.audio.play('audio/sfx/applause.mp3', 'onair', { gain: 0.35, deadline: 0.4, segs: [[0.2, 1.6]] });
   }
+  /** the cast's own recorded first two words ("All right!" L039, "Nice work" K059) when nobody is speaking, at most every 8 s; round 18: multiball too */
+  private cheer(file: string): boolean {
+    const al = (ALIGN as any)[file];
+    if (this.audio.speaking || !al?.w || this.gt - this.comboVoice <= 8) return false;
+    this.comboVoice = this.gt; const w0 = al.w[0], w1 = al.w[1]; this.cheers++;
+    void this.audio.play('audio/lines/' + file + '.mp3', 'voice', { gain: 0.85, deadline: 0.4, segs: [[Math.max(0, (al.t0 || 0) + w0[0] - 0.04), w1[1] - w0[0] + 0.14]] });
+    return true;
+  }
+  cheers = 0;
   ballInPlay() { return this.sim.balls.some(b => b.live && !b.inLane); }
   private autoLaunch(delay = 0.9) { this.autoLaunchAt = this.gt + delay; }
   /** measured play: how long each ball lived (launch to the drain that cost it) and each flight (launch to any drain) */
@@ -719,6 +728,8 @@ export class Game {
     this.multiball = true; this.mbStarts++; this.multiUsed = true; this.mbLit = false; this.jackpots = 0; this.later(0.1, () => this.status()); this.later(2, () => this.ev('FIRE TRUCK MULTIBALL', 'Two balls. The SIREN is the jackpot', 'good')); this.cleanSinceMb = 0; this.truck.on = true; this.truck.x = 0.34; this.truckLeave = false;
     this.serve(); this.autoLaunch(1.6); this.saveUntil = this.gt + 10;
     this.audio.knocker(); this.shake = 1;
+    // round 18: the cast reacts to the table, with its own recorded words: the fire truck rolls in to "All right!"
+    if (this.live && !this.closing) this.later(0.7, () => { if (this.multiball && !this.over) this.cheer('L039'); });
   }
 
   // ---------------- score ----------------
@@ -776,7 +787,8 @@ export class Game {
     // the ball save starts when a new ball reaches the playfield, so the plunger wait does not use it up
     // round 14: the ball served after a save gets RESAVE_SECS of its own (once), so a saved ball that drains straight down again is not lost
     // round 15: in an episode's first show the ball save hands over to both outlane kickers as its insert goes dark
-    { const on = this.gt < this.saveUntil; if (this.saveOn && !on && this.firstShow && this.live && !this.multiball && !this.wizard && this.ballInPlay() && (!this.kick.L || !this.kick.R)) { this.kick.L = this.kick.R = true; this.flash.set('kick:L', 1.5); this.flash.set('kick:R', 1.5); this.saveKicks++; } this.saveOn = on; }
+    { const on = this.gt < this.saveUntil; if (this.saveOn && !on && this.firstShow && this.live && !this.multiball && !this.wizard && this.ballInPlay()) { this.saveOverBns++; this.bn('BALL SAVE OVER \u00b7 KICKERS LIT \u00b7 KEEP IT UP', 'bad'); this.ev('BALL SAVE OVER', 'From here a drain costs the ball. Both outlane kickers are lit and relight themselves.', 'info'); this.audio.chime(660, 0.25); this.audio.chime(440, 0.35, 0.15); }
+      if (this.saveOn && !on && this.firstShow && this.live && !this.multiball && !this.wizard && this.ballInPlay() && (!this.kick.L || !this.kick.R)) { this.kick.L = this.kick.R = true; this.flash.set('kick:L', 1.5); this.flash.set('kick:R', 1.5); this.saveKicks++; } this.saveOn = on; }
     if (this.saveArm && this.ballInPlay()) { this.saveArm = false; const re = this.reSaveNext; this.reSaveNext = false; this.reSaved = re; if (this.live && !this.multiball) this.saveUntil = Math.max(this.saveUntil, this.gt + (re ? RESAVE_SECS : this.newBallSave()));
       // round 16: in an episode's first show every new ball starts with both outlane kickers lit
       if (this.newBallKick && this.firstShow && this.live && !this.multiball && (!this.kick.L || !this.kick.R)) { this.kick.L = this.kick.R = true; this.flash.set('kick:L', 1.5); this.flash.set('kick:R', 1.5); } }
@@ -786,7 +798,7 @@ export class Game {
     if (this.laneIdle > (this.firstIdle ? FIRST_IDLE : LANE_IDLE) && this.autoLaunchAt < 0 && !this.over && (!this.rehearsal || this.bot || this.live || this.skipReh)) { this.laneIdle = 0; this.release2(); }
     // the rehearsal ball is the player's to plunge: after REH_NAG s the director calls for it and the launch prompt pulses (main.ts reads plungeNag); after REH_AUTO s it goes in by itself
     const rehWait = this.rehearsal && !this.live && !this.skipReh && !this.bot && !this.over && this.started && !this.attractMode;
-    if (rehWait && this.laneIdle > REH_NAG && !this.plungeNag) { this.plungeNag = true; this.plungeNags++; const p = this.dirWords(/Thirty seconds to air/i, /^Thirty$/, 4); if (p && !this.audio.speaking) void this.audio.play('audio/lines/' + p.f + '.mp3', 'voice', { gain: 0.8, segs: [p.seg] }); this.ui.line('DIRECTOR', (p ? p.text : 'Thirty seconds to air.') + ' Launch the ball, kid.', '', 'director'); this.bn(COARSE_HINT ? 'HOLD THE BOTTOM RIGHT CORNER · LET GO TO LAUNCH' : 'HOLD SPACE · LET GO TO LAUNCH', 'info'); }
+    if (rehWait && this.laneIdle > REH_NAG && !this.plungeNag) { this.plungeNag = true; this.plungeNags++; const p = this.dirWords(/Thirty seconds to air/i, /^Thirty$/, 4); if (p && !this.audio.speaking) void this.audio.play('audio/lines/' + p.f + '.mp3', 'voice', { gain: 0.8, segs: [p.seg] }); this.ui.line('DIRECTOR', (p ? p.text : 'Thirty seconds to air.') + ' Launch the ball, kid.', '', 'director'); this.nagShown = true; this.bn(COARSE_HINT ? 'HOLD THE BOTTOM RIGHT CORNER · LET GO TO LAUNCH' : 'HOLD SPACE · LET GO TO LAUNCH', 'info'); }
     if (rehWait && this.laneIdle > REH_AUTO && this.autoLaunchAt < 0) { this.laneIdle = 0; this.release2(); }
     if (this.plungeNag && (!this.sim.ballOnPlunger() || this.plungerHeld || !rehWait)) this.plungeNag = false;
     // cue clock
@@ -800,7 +812,7 @@ export class Game {
       const hv = HURRY.has(c.st.id) ? this.hurryValue(c) : null;
       this.ui.cueTick(Math.max(0, 1 - c.t / c.T), Math.max(0, c.T - c.t), hv);
       // round 14: a hidden second of grace after the clock shows zero, so a shot already on its way still counts
-      if (c.t >= c.T + (c.st.demo ? 0 : CUE_GRACE)) this.endCue('miss');
+      if (c.st.demo) this.demoAssist(c); else if (c.t >= c.T + CUE_GRACE) this.endCue('miss');
     }
     // round 16: a cue the director has words for (phone, knock) is called by voice as it lights, once the line leading into it is done (within its first 4 s)
     if (c && !c.done && !c.st.pre && this.live && !this.closing && this.callFor !== c.st && c.t < 4 && !this.audio.speaking && this.gt >= this.musicT) {
@@ -913,7 +925,21 @@ export class Game {
   /** how long the ball was cradled: the hold still going, or the last one if it ended under HELD_GAP s ago */
   private heldFor(id: number) { const k = this.heldT.get(id) ?? 0; if (k > 0) return k; const l = this.heldLast.get(id); return l && this.gt - l[1] < HELD_GAP ? l[0] : 0; } redHits: [number, string, number, number, number, number, number][] = []; flipSlow = false; flipSpd = 9; redLog: [number, number, number, number, number][] = [];
   /** the rehearsal demo after its 20 s: any hit at all puts the cowbell on the air */
-  private demoDrop = false; keepCowbell = false;
+  private nagShown = false; saveOverBns = 0;
+  private demoDrop = false; keepCowbell = false; private assistT = -9; demoAssists = 0; demoRung = 0;
+  /** round 18: the rehearsal's cowbell is never missed. Past DEMO_AIM s of play a flip that meets the ball aims it (flipper()); past DEMO_KICK s a ball
+   *  coming down at the flippers is kicked up at it; at DEMO_RING s the sound man rings it himself. The cow walks on and the cast ad-libs every time. */
+  private demoAssist(c: { st: Step; t: number }) {
+    if (c.t >= DEMO_RING) { this.demoRung++; this.coverHitAt = this.audio.now; this.endCue('wrong', c.st.prop); return; }
+    if (c.t < DEMO_KICK || this.gt - this.assistT < 2.5) return;
+    const b = this.sim.balls.find(x => x.live && !x.inLane && x.vy < 0 && x.y < 0.3 && (this.nearFlipper(x, 0) || this.nearFlipper(x, 1))); if (!b) return;
+    this.aimAtCowbell(b); this.audio.knocker(); this.audio.sling(); this.shake = Math.max(this.shake, 0.4);
+  }
+  private aimAtCowbell(b: { x: number; y: number; vx: number; vy: number }) {
+    const p = this.objPos('t_cowbell'); if (!p) return; this.assistT = this.gt; this.demoAssists++;
+    const dx = p[0] - b.x, dy = p[1] - b.y, d = Math.hypot(dx, dy), v = 3.2, t = d / v;
+    b.vx = dx / d * v; b.vy = dy / d * v + 0.5 * this.sim.p.gravity * t;   // the table's pull over the flight, so it arrives on the bell
+  }
   private demoHit() { const c = this.active; if (c && !c.done && c.st.demo && this.demoDrop) { this.coverHitAt = this.audio.now; this.endCue('wrong', c.st.prop); } }
   /** how fast the cast answers: audio-clock seconds from a wrong-target hit to the first audible sample of the cover line */
   coverHitAt = -1; coverLog: number[] = [];
@@ -934,7 +960,8 @@ export class Game {
     if (c && !c.done) {
       // the rehearsal demo: the red cowbell (ricochets count), or after 20 s anything at all
       // round 13: the rehearsal cowbell needs a flipper shot (off a flipper inside SHOT_SECS, no bumper, sling or toy on the way); a stray ball only rattles it
-      if (c.st.demo) { if (plays(info, c.st.prop!)) { if (this.gt - this.flipShotT < SHOT_SECS && !this.bounced) { this.coverHitAt = this.audio.now; this.endCue('wrong', c.st.prop); } else this.rattle(info, 'COWBELL RATTLES \u00b7 FLIP THE BALL AT IT FROM THE LEFT FLIPPER'); } return; }
+      // round 18: in the rehearsal any ball that reaches the red cowbell rings it (no rattle): every player sees the cow before the air
+      if (c.st.demo) { if (plays(info, c.st.prop!)) { this.coverHitAt = this.audio.now; this.endCue('wrong', c.st.prop); } return; }
       if (plays(info, c.st.prop!)) { if (!c.st.pre) this.cleanLog.push([+(this.gt - this.flipShotT).toFixed(2), this.bounced ? 1 : 0, +this.flipSpd.toFixed(2)]); this.endCue('hit', undefined, via); return; }
       // only the armed temptations (lit red, named on the cue card) can come true, and only on purpose: one aimed shot puts it on the air.
       // A stray hit (ricochet, a slap at a moving ball) only rattles it and its arrow blinks for the rest of the cue;
@@ -1242,7 +1269,7 @@ export class Game {
     const al = (ALIGN as any)[cap]; const from = !tr && al?.w ? al.t0 || 0 : 0;
     const p = o.mute ? null : await this.audio.play('audio/lines/' + file + '.mp3', 'voice', { deadline: 0.7, segs: tr?.segs, offset: from }); this.voiceP = p;
     if (kind === 'adlib' && this.coverHitAt >= 0) { if (p?.first != null) this.coverLog.push(p.first - this.coverHitAt); this.coverHitAt = -1; }
-    this.ui.line(who, tr ? tr.text : text, cap, kind); if (kind === 'adlib') this.adlibs++;
+    this.ui.line(who, tr ? tr.text : text, cap, kind); this.nagShown = false; if (kind === 'adlib') this.adlibs++;
     const span = al ? al.t1 - from + 0.3 : 0;
     const dur = p ? (al ? Math.min(p.dur, span) : p.dur) : al ? span : 0.6 + text.split(/\s+/).length * 0.33;
     { // the backglass's word-lit line: the same word times the strip uses (ui.ts line())
@@ -1314,7 +1341,7 @@ export class Game {
     const WHAT: Record<string, string> = { cow: 'THE COW', storm: 'THE STORM', horse: 'THE HORSE' };
     const toyHint = armed.map(p => { const o = this.objOfProp(p)!; return o.label + ' \u2192 ' + (this.flags.has(o.toy!) ? 'AD-LIB' : WHAT[o.toy!] || 'AD-LIB'); });
     return new Promise<{ outcome: 'hit' | 'wrong' | 'miss' | 'abort'; prop?: string; via?: string }>(res => {
-      this.active = { st, t: 0, T: (st.demo ? 15 : HURRY.has(st.id) ? 11 : st.pre ? 12 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead + (this.firstShow && !st.pre ? FIRST_SHOW_EXTRA : !st.pre && !st.demo ? this.laterExtra : 0) + (!st.pre && !st.demo && !HURRY.has(st.id) && info ? FAR_SECS[info.id] || 0 : 0), objId: info ? info.id : null, armed, res, done: false }; this.rung.clear();
+      this.active = { st, t: 0, T: (st.demo ? DEMO_RING : HURRY.has(st.id) ? 11 : st.pre ? 12 : this.everyLine ? CUE_SECS : CUE_SECS_DC) + lead + (this.firstShow && !st.pre ? FIRST_SHOW_EXTRA : !st.pre && !st.demo ? this.laterExtra : 0) + (!st.pre && !st.demo && !HURRY.has(st.id) && info ? FAR_SECS[info.id] || 0 : 0), objId: info ? info.id : null, armed, res, done: false }; this.rung.clear();
       // the card adds its own REHEARSAL tag, so the script's "(REHEARSAL)" suffix is dropped; a rehearsal card can only show before air
       this.ui.cue({ prop: st.prop!, label: (st.label || '').replace(/\s*\(REHEARSAL\)\s*$/i, ''), objLabel: info ? info.label : st.prop!.toUpperCase(), pencil: !!st.pencil, rehearsal: !!st.pre && this.rehearsal, hurry: HURRY.has(st.id), toyHint, demo: !!st.demo });
       this.audio.cueCall();
@@ -1417,6 +1444,8 @@ export class Game {
     if (this.multiball) this.endMultiball();
     this.multiUsed = false; this.mbLit = false; this.cleanSinceMb = 0;
     this.flags.clear(); this.story = 0; this.adlibs = 0; this.wrongs = 0; this.wrongShots = 0; this.missed = 0; this.clean = 0; this.combo = 1; this.bestCombo = 1;
+    // round 18: the rehearsal's launch nag never stays on the strip under ON THE AIR (judge u9)
+    if (this.nagShown) { this.nagShown = false; this.ui.line('DIRECTOR', "We're on the air.", '', 'director'); this.ui.lineEnd(); }
     this.ui.onAir(true); this.bn('ON THE AIR', 'good'); this.ev('ON THE AIR', '10,000 listeners tuned in. Every cue counts now.', 'good');
     void this.audio.play('audio/sfx/onair.mp3', 'onair', { gain: 0.7 });
     // the ball save starts with the ball in play: going on the air with it still in the plunger lane arms it for the launch
